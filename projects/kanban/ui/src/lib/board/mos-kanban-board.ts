@@ -5,6 +5,8 @@ import {
   computed,
   contentChild,
   effect,
+  ElementRef,
+  inject,
   input,
   output,
   signal,
@@ -22,10 +24,12 @@ import { MosKanbanCardDef } from '../card/kanban-card-def';
 import {
   KanbanCardActivation,
   KanbanCardContextRequest,
+  KanbanCardKeyEvent,
   KanbanDropRejection,
   MosKanbanCell,
 } from '../cell/mos-kanban-cell';
 import { MosKanbanColumn } from '../column/mos-kanban-column';
+import { executeDrop } from '../drag/drag-controller';
 
 interface ColumnVM {
   column: KanbanGroup;
@@ -103,6 +107,8 @@ interface MenuState {
           <span class="mkb-readonly-pill">somente leitura</span>
         }
 
+        <div class="mkb-sr-only" aria-live="polite">{{ announcement() }}</div>
+
         @if (showSearch()) {
           <div class="mkb-search">
             <input
@@ -151,7 +157,8 @@ interface MenuState {
                   [selection]="selection()"
                   (cardActivate)="onActivate($event)"
                   (cardContext)="onCardContext($event)"
-                  (dropRejected)="moveRejected.emit($event)"
+                  (cardKey)="onCardKey($event)"
+                  (dropRejected)="onDropRejected($event)"
                 />
               }
             }
@@ -168,7 +175,8 @@ interface MenuState {
                 [selection]="selection()"
                 (cardActivate)="onActivate($event)"
                 (cardContext)="onCardContext($event)"
-                (dropRejected)="moveRejected.emit($event)"
+                (cardKey)="onCardKey($event)"
+                (dropRejected)="onDropRejected($event)"
               />
             }
           </div>
@@ -390,6 +398,33 @@ interface MenuState {
         opacity: 0.55;
       }
     }
+    /* visível só para leitores de tela */
+    .mkb-sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .mkb-skeleton-col {
+        animation: none;
+      }
+    }
+    /* telas estreitas: coluna ~ largura da tela (navega por "páginas") e
+     * rótulo de lane mais curto */
+    @media (max-width: 540px) {
+      .mkb-columns {
+        grid-auto-columns: minmax(78vw, 1fr);
+      }
+      .mkb-search input {
+        width: 100%;
+      }
+    }
   `,
 })
 export class MosKanbanBoard {
@@ -413,6 +448,9 @@ export class MosKanbanBoard {
   protected readonly version = MKB_VERSION;
   protected readonly cardDef = contentChild(MosKanbanCardDef);
   protected readonly menu = signal<MenuState | null>(null);
+  /** Mensagem do aria-live (movimentos por teclado e recusas). */
+  protected readonly announcement = signal('');
+  private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** Incrementado a cada mudança do board — invalida os computed. */
   private readonly revision = signal(0);
@@ -494,15 +532,178 @@ export class MosKanbanBoard {
       board.execute({ type: 'setSelection', itemIds: [request.item.id] });
     }
     this.menu.set({ item: request.item, x: request.x, y: request.y });
+    // foco no primeiro item do menu depois de renderizar
+    setTimeout(() =>
+      this.elementRef.nativeElement
+        .querySelector<HTMLElement>('.mkb-menu button:not(:disabled)')
+        ?.focus(),
+    );
   }
 
   protected invoke(item: KanbanItem, actionId: string): void {
     this.itemAction.emit({ item, actionId });
-    this.menu.set(null);
+    this.closeMenu();
   }
 
   protected closeMenu(): void {
-    if (this.menu()) this.menu.set(null);
+    const open = this.menu();
+    if (!open) return;
+    this.menu.set(null);
+    this.focusCardSoon(open.item.id); // devolve o foco ao cartão
+  }
+
+  // ---- Teclado (DnD acessível) ---------------------------------------------
+
+  /** Setas navegam o foco entre cartões; Ctrl+setas MOVEM o cartão
+   * (Ctrl+Shift+↑/↓ move entre lanes). Mesmo caminho de comando do mouse. */
+  protected onCardKey(ev: KanbanCardKeyEvent): void {
+    const board = this.board();
+    const loc = this.locate(ev.item.id);
+    if (!board || !loc) return;
+    if (ev.ctrl) this.moveByKey(board, ev, loc);
+    else this.focusByKey(ev, loc);
+  }
+
+  protected onDropRejected(rejection: KanbanDropRejection): void {
+    this.announce(`Movimento recusado: ${rejection.reason}`);
+    this.moveRejected.emit(rejection);
+  }
+
+  /** Localiza o cartão nas VMs atuais (índices de coluna/lane + posição
+   * visível na célula). */
+  private locate(
+    itemId: string,
+  ): { colIdx: number; laneIdx: number; visIdx: number } | null {
+    const lanes = this.laneVMs();
+    if (lanes) {
+      for (let l = 0; l < lanes.length; l++) {
+        const cells = lanes[l]!.cells;
+        for (let c = 0; c < cells.length; c++) {
+          const i = cells[c]!.items.findIndex((it) => it.id === itemId);
+          if (i !== -1) return { colIdx: c, laneIdx: l, visIdx: i };
+        }
+      }
+      return null;
+    }
+    const cols = this.columnVMs();
+    for (let c = 0; c < cols.length; c++) {
+      const i = cols[c]!.items.findIndex((it) => it.id === itemId);
+      if (i !== -1) return { colIdx: c, laneIdx: -1, visIdx: i };
+    }
+    return null;
+  }
+
+  private cellItems(colIdx: number, laneIdx: number): KanbanItem[] {
+    const lanes = this.laneVMs();
+    return (
+      (lanes ? lanes[laneIdx]?.cells[colIdx] : this.columnVMs()[colIdx])?.items ?? []
+    );
+  }
+
+  private focusByKey(
+    ev: KanbanCardKeyEvent,
+    loc: { colIdx: number; laneIdx: number; visIdx: number },
+  ): void {
+    let target: KanbanItem | undefined;
+    if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
+      const delta = ev.key === 'ArrowDown' ? 1 : -1;
+      target = this.cellItems(loc.colIdx, loc.laneIdx)[loc.visIdx + delta];
+    } else {
+      const dir = ev.key === 'ArrowRight' ? 1 : -1;
+      const count = this.columnVMs().length;
+      for (let c = loc.colIdx + dir; c >= 0 && c < count; c += dir) {
+        const items = this.cellItems(c, loc.laneIdx);
+        if (items.length) {
+          target = items[Math.min(loc.visIdx, items.length - 1)];
+          break;
+        }
+      }
+    }
+    if (target) this.focusCard(target.id);
+  }
+
+  private moveByKey(
+    board: KanbanBoard,
+    ev: KanbanCardKeyEvent,
+    loc: { colIdx: number; laneIdx: number; visIdx: number },
+  ): void {
+    const lanes = this.laneVMs();
+    const column = this.columnVMs()[loc.colIdx]!.column;
+    const laneId = lanes ? lanes[loc.laneIdx]!.lane.id : undefined;
+    const vertical = ev.key === 'ArrowUp' || ev.key === 'ArrowDown';
+    const down = ev.key === 'ArrowDown';
+
+    let targetColumn = column;
+    let targetLaneId = laneId;
+    let visibleIndex = Number.MAX_SAFE_INTEGER; // default: fim da célula
+    let destination: string;
+
+    if (vertical && ev.shift && lanes) {
+      const targetLane = lanes[loc.laneIdx + (down ? 1 : -1)];
+      if (!targetLane) return;
+      targetLaneId = targetLane.lane.id;
+      destination = `${column.title ?? column.id} · ${targetLane.lane.title ?? targetLane.lane.id}`;
+    } else if (vertical) {
+      const items = this.cellItems(loc.colIdx, loc.laneIdx);
+      const targetVis = loc.visIdx + (down ? 1 : -1);
+      if (targetVis < 0 || targetVis >= items.length) return;
+      visibleIndex = targetVis;
+      destination = `posição ${targetVis + 1}`;
+    } else {
+      const neighbor =
+        this.columnVMs()[loc.colIdx + (ev.key === 'ArrowRight' ? 1 : -1)]?.column;
+      if (!neighbor) return;
+      targetColumn = neighbor;
+      destination = neighbor.title ?? neighbor.id;
+    }
+
+    const result = executeDrop(
+      board,
+      ev.item.id,
+      targetColumn.id,
+      visibleIndex,
+      targetLaneId,
+    );
+    if (result.ok) {
+      const label = (this.getTitle(ev.item) ?? ev.item.id) as string;
+      this.announce(`${label} movido para ${destination}`);
+      this.focusCardSoon(ev.item.id);
+    } else {
+      this.announce(`Movimento recusado: ${result.reason}`);
+      this.moveRejected.emit({
+        itemId: ev.item.id,
+        columnId: targetColumn.id,
+        laneId: targetLaneId,
+        reason: result.reason,
+      });
+      this.focusCardSoon(ev.item.id);
+    }
+  }
+
+  private getTitle(item: KanbanItem): string | undefined {
+    const title = item['title'];
+    return typeof title === 'string' && title !== '' ? title : undefined;
+  }
+
+  private announce(message: string): void {
+    this.announcement.set(message);
+  }
+
+  private focusCard(id: string): void {
+    // comparação via dataset (CSS.escape não existe em todo ambiente)
+    const cards =
+      this.elementRef.nativeElement.querySelectorAll<HTMLElement>('[data-item]');
+    for (const el of Array.from(cards)) {
+      if (el.dataset['item'] === id) {
+        el.focus();
+        return;
+      }
+    }
+  }
+
+  /** Após um movimento o DOM re-renderiza — refoca no próximo tick. */
+  private focusCardSoon(id: string): void {
+    setTimeout(() => this.focusCard(id));
   }
 
   protected onSearch(text: string): void {

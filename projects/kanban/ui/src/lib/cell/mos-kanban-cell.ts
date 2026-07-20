@@ -39,6 +39,16 @@ export interface KanbanCardContextRequest {
   y: number;
 }
 
+/** Tecla de seta sobre um cartão focado — o board decide (navegar/mover). */
+export interface KanbanCardKeyEvent {
+  item: KanbanItem;
+  key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight';
+  /** Ctrl (ou Cmd): MOVE o cartão em vez de navegar o foco. */
+  ctrl: boolean;
+  /** Shift junto com Ctrl: move entre LANES. */
+  shift: boolean;
+}
+
 /**
  * Uma CÉLULA do board (coluna × lane; sem lanes, a coluna inteira): drop list
  * do CDK + cartões. É a unidade de drop — toda decisão de movimento é
@@ -55,7 +65,8 @@ export interface KanbanCardContextRequest {
       [cdkDropListDisabled]="readOnly()"
       [cdkDropListEnterPredicate]="enterPredicate"
       (cdkDropListDropped)="onDrop($event)"
-      role="list"
+      role="listbox"
+      aria-multiselectable="true"
       [attr.aria-label]="label()"
       [attr.data-column]="columnId()"
       [attr.data-lane]="laneId() ?? null"
@@ -66,13 +77,15 @@ export interface KanbanCardContextRequest {
           cdkDrag
           [cdkDragData]="item.id"
           [cdkDragDisabled]="readOnly()"
-          role="listitem"
+          [cdkDragStartDelay]="dragStartDelay"
+          role="option"
           tabindex="0"
           [class.is-selected]="selection().includes(item.id)"
           [attr.data-item]="item.id"
           [attr.aria-selected]="selection().includes(item.id)"
+          aria-keyshortcuts="Control+ArrowLeft Control+ArrowRight Control+ArrowUp Control+ArrowDown"
           (click)="activate(item, $event)"
-          (keydown.enter)="activate(item, $event)"
+          (keydown)="onKeydown(item, $event)"
           (contextmenu)="onContextMenu(item, $event)"
         >
           <div class="mkb-card-placeholder" *cdkDragPlaceholder></div>
@@ -107,6 +120,7 @@ export interface KanbanCardContextRequest {
       border-radius: var(--mkb-radius-sm, var(--radius-sm, 6px));
       padding: var(--mkb-card-padding, 10px 12px);
       cursor: grab;
+      -webkit-tap-highlight-color: transparent;
       transition: box-shadow var(--mkb-dur, 150ms) var(--mkb-ease, ease),
         border-color var(--mkb-dur, 150ms) var(--mkb-ease, ease);
     }
@@ -120,6 +134,25 @@ export interface KanbanCardContextRequest {
     }
     .mkb-card.cdk-drag-dragging {
       cursor: grabbing;
+    }
+    /* clone que segue o ponteiro (vai para o body; o seletor de atributo da
+     * encapsulação emulada continua casando no clone) */
+    .mkb-card.cdk-drag-preview {
+      box-shadow: 0 10px 28px rgb(0 0 0 / 0.22);
+      rotate: 2deg;
+      opacity: 0.95;
+    }
+    .mkb-card.cdk-drag-animating {
+      transition: transform 180ms var(--mkb-ease, ease);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .mkb-card,
+      .mkb-card.cdk-drag-animating {
+        transition: none;
+      }
+      .mkb-card.cdk-drag-preview {
+        rotate: none;
+      }
     }
     .mkb-card-placeholder {
       min-height: 38px;
@@ -151,7 +184,12 @@ export class MosKanbanCell {
 
   readonly cardActivate = output<KanbanCardActivation>();
   readonly cardContext = output<KanbanCardContextRequest>();
+  readonly cardKey = output<KanbanCardKeyEvent>();
   readonly dropRejected = output<KanbanDropRejection>();
+
+  /** Toque segura 250ms antes de iniciar o drag — o scroll da lista continua
+   * natural no touch; mouse arrasta imediatamente. */
+  protected readonly dragStartDelay = { touch: 250, mouse: 0 };
 
   protected label(): string {
     const lane = this.laneId();
@@ -191,6 +229,27 @@ export class MosKanbanCell {
     const toggle =
       event instanceof MouseEvent && (event.ctrlKey || event.metaKey);
     this.cardActivate.emit({ item, toggle });
+  }
+
+  protected onKeydown(item: KanbanItem, event: KeyboardEvent): void {
+    if (event.key === 'Enter') {
+      this.cardActivate.emit({ item, toggle: event.ctrlKey || event.metaKey });
+      return;
+    }
+    if (
+      event.key === 'ArrowUp' ||
+      event.key === 'ArrowDown' ||
+      event.key === 'ArrowLeft' ||
+      event.key === 'ArrowRight'
+    ) {
+      event.preventDefault(); // senão a seta rola a lista
+      this.cardKey.emit({
+        item,
+        key: event.key,
+        ctrl: event.ctrlKey || event.metaKey,
+        shift: event.shiftKey,
+      });
+    }
   }
 
   protected onContextMenu(item: KanbanItem, event: Event): void {

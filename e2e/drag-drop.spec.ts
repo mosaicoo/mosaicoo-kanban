@@ -50,10 +50,14 @@ test('reordena dentro da coluna (ordem manual)', async ({ page }) => {
   await page.waitForTimeout(200);
   await page.mouse.up();
 
-  const after = await itemsOf(page, 'todo').evaluateAll((els) =>
-    els.map((el) => el.getAttribute('data-item')),
-  );
-  expect(after).toEqual(['MKB-4', 'MKB-3']);
+  // poll: a animação de settle do preview (180ms) reinsere o item na lista
+  await expect
+    .poll(() =>
+      itemsOf(page, 'todo').evaluateAll((els) =>
+        els.map((el) => el.getAttribute('data-item')),
+      ),
+    )
+    .toEqual(['MKB-4', 'MKB-3']);
 });
 
 test('WIP limit: coluna cheia recusa o drop e avisa', async ({ page }) => {
@@ -67,10 +71,18 @@ test('WIP limit: coluna cheia recusa o drop e avisa', async ({ page }) => {
 });
 
 test('coluna travada (locked) não recebe nem libera cartões', async ({ page }) => {
+  // ENTRAR: a célula travada nunca aceita o item — ele commita no último
+  // container VÁLIDO do caminho (semântica CDK documentada no teste de
+  // swimlanes), nunca em archived.
   await dragCard(page, 'MKB-2', 'archived');
   await expect(itemsOf(page, 'archived')).toHaveCount(1); // só o MKB-9 original
-  await expect(page.locator('[data-column="backlog"] [data-item="MKB-2"]')).toBeVisible();
+  await expect(
+    page.locator('[data-column="archived"] [data-item="MKB-2"]'),
+  ).toHaveCount(0);
+  // segue no board (dentro de alguma coluna; o clone de preview fica fora)
+  await expect(page.locator('[data-column] [data-item="MKB-2"]')).toBeVisible();
 
+  // SAIR: item de coluna travada não arrasta para lugar nenhum
   await dragCard(page, 'MKB-9', 'done');
   await expect(page.locator('[data-column="archived"] [data-item="MKB-9"]')).toBeVisible();
 });
@@ -113,6 +125,28 @@ test('swimlanes: move entre células e transição proibida é recusada', async 
   await expect(
     cell('atracado', 'T1 — Granéis').locator('[data-item="NAV-101"]'),
   ).toBeVisible();
+});
+
+test('teclado: Ctrl+setas movem, setas navegam o foco', async ({ page }) => {
+  await page.locator('[data-item="MKB-1"]').focus();
+
+  await page.keyboard.press('Control+ArrowRight'); // backlog → todo
+  await expect(page.locator('[data-column="todo"] [data-item="MKB-1"]')).toBeVisible();
+  await expect(page.locator('[data-item="MKB-1"]')).toBeFocused(); // foco preservado
+
+  await page.keyboard.press('Control+ArrowUp'); // sobe na célula
+  const order = await page
+    .locator('[data-column="todo"] [data-item]')
+    .evaluateAll((els) => els.map((el) => el.getAttribute('data-item')));
+  expect(order).toEqual(['MKB-3', 'MKB-1', 'MKB-4']);
+
+  await page.keyboard.press('ArrowDown'); // sem Ctrl: só navega o foco
+  await expect(page.locator('[data-item="MKB-4"]')).toBeFocused();
+  expect(
+    await page
+      .locator('[data-column="todo"] [data-item]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('data-item'))),
+  ).toEqual(order);
 });
 
 test('somente leitura desabilita o drag', async ({ page }) => {

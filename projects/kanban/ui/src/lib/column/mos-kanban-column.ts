@@ -13,6 +13,7 @@ import { KanbanCardContext } from '../card/kanban-card-def';
 import {
   KanbanCardActivation,
   KanbanCardContextRequest,
+  KanbanCardKeyEvent,
   KanbanDropRejection,
   MosKanbanCell,
 } from '../cell/mos-kanban-cell';
@@ -46,6 +47,7 @@ import {
       [selection]="selection()"
       (cardActivate)="cardActivate.emit($event)"
       (cardContext)="cardContext.emit($event)"
+      (cardKey)="cardKey.emit($event)"
       (dropRejected)="dropRejected.emit($event)"
     />
   `,
@@ -99,6 +101,7 @@ export class MosKanbanColumn {
 
   readonly cardActivate = output<KanbanCardActivation>();
   readonly cardContext = output<KanbanCardContextRequest>();
+  readonly cardKey = output<KanbanCardKeyEvent>();
   readonly dropRejected = output<KanbanDropRejection>();
 
   protected readonly isFull = computed(() => {

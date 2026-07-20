@@ -189,6 +189,77 @@ describe('MosKanbanBoard', () => {
     expect(el.querySelector('.mkb-menu')).toBeNull();
   });
 
+  it('teclado: Ctrl+setas movem o cartão (mesmo caminho de comando do mouse)', async () => {
+    const fixture = await render();
+    const board = demoBoard();
+    host.board.set(board);
+    await fixture.whenStable();
+    const key = (id: string, key: string, init: KeyboardEventInit = {}) =>
+      (el.querySelector(`[data-item="${id}"]`) as HTMLElement).dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, ...init }),
+      );
+
+    key('1', 'ArrowRight', { ctrlKey: true }); // todo → done
+    await fixture.whenStable();
+    expect(board.getItem('1')?.['column']).toBe('done');
+    expect(el.textContent).toContain('Primeira movido para done');
+
+    key('2', 'ArrowDown', { ctrlKey: true }); // única na célula: no-op
+    await fixture.whenStable();
+    expect(board.itemsIn('todo').map((i) => i.id)).toEqual(['2']);
+
+    // foco volta ao cartão movido
+    await new Promise((r) => setTimeout(r, 1));
+    expect((document.activeElement as HTMLElement)?.dataset['item']).toBe('1');
+  });
+
+  it('teclado: reordena com Ctrl+↑ e anuncia recusa (WIP)', async () => {
+    const fixture = await render();
+    const board = createBoard({
+      columns: [{ id: 'a' }, { id: 'b', limit: 0 }],
+      items: [
+        { id: 'x', column: 'a', title: 'Xis' },
+        { id: 'y', column: 'a', title: 'Ípsilon' },
+      ],
+    });
+    host.board.set(board);
+    await fixture.whenStable();
+    const key = (id: string, key: string) =>
+      (el.querySelector(`[data-item="${id}"]`) as HTMLElement).dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, ctrlKey: true }),
+      );
+
+    key('y', 'ArrowUp');
+    await fixture.whenStable();
+    expect(board.itemsIn('a').map((i) => i.id)).toEqual(['y', 'x']);
+
+    key('y', 'ArrowRight'); // b tem limit 0
+    await fixture.whenStable();
+    expect(board.getItem('y')?.['column']).toBe('a');
+    expect(el.textContent).toContain('Movimento recusado: wip-limit');
+  });
+
+  it('teclado: setas SEM Ctrl navegam o foco entre células', async () => {
+    const fixture = await render();
+    host.board.set(demoBoard());
+    await fixture.whenStable();
+    const card1 = el.querySelector('[data-item="1"]') as HTMLElement;
+    card1.focus();
+    card1.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+    );
+    expect((document.activeElement as HTMLElement)?.dataset['item']).toBe('2');
+  });
+
+  it('a11y: células são listbox e cartões options', async () => {
+    const fixture = await render();
+    host.board.set(demoBoard());
+    await fixture.whenStable();
+    expect(el.querySelector('[role="listbox"]')).toBeTruthy();
+    expect(el.querySelector('[role="option"][data-item="1"]')).toBeTruthy();
+    expect(el.querySelector('[aria-live="polite"]')).toBeTruthy();
+  });
+
   it('emite itemMove espelhando o after:move do core', async () => {
     const fixture = await render();
     const board = demoBoard();
