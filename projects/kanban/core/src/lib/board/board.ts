@@ -1,0 +1,642 @@
+import { cancelable, Emitter } from '../events/emitter';
+import { NormalizedAxis, normalizeConfig } from '../model/normalize';
+import {
+  AddEventData,
+  BoardConfig,
+  BoardState,
+  CellRef,
+  CommandResult,
+  KanbanCommand,
+  KanbanEvents,
+  KanbanGroup,
+  KanbanGroupDef,
+  KanbanItem,
+  KanbanItemPredicate,
+  MoveEventData,
+  MoveRuleContext,
+  MoveTarget,
+  RemoveEventData,
+  UpdateEventData,
+} from '../model/types';
+import { validateConfig } from '../model/validate';
+import { KanbanRegistry } from '../registry/registry';
+import { BoardStore, freezeItem } from '../state/store';
+import { evaluateMove, MOVE_REASONS } from './rules';
+
+export interface CreateBoardOptions {
+  /** Registro de código nomeado (regras, predicados de filtro). Sem ele, o
+   * board cria um registro próprio vazio. */
+  registry?: KanbanRegistry;
+}
+
+/** Comando interno de histórico (não faz parte da API pública). */
+type HistoryCmd =
+  | KanbanCommand
+  | { type: 'insertItem'; item: KanbanItem; globalIndex: number };
+
+interface HistoryEntry {
+  undo: HistoryCmd;
+  redo: HistoryCmd;
+}
+
+interface ApplyOptions {
+  /** Registrar no histórico de undo (false em undo/redo). */
+  record: boolean;
+  /** Disparar before:* cancelável (false em undo/redo — não são vetáveis). */
+  cancelable: boolean;
+}
+
+const DO = { record: true, cancelable: true } as const;
+const REDO = { record: false, cancelable: false } as const;
+const MAX_HISTORY = 100;
+
+const str = (v: unknown): string | undefined =>
+  v === undefined || v === null ? undefined : String(v);
+
+/**
+ * O board headless: estado imutável + comandos + regras + eventos + undo/redo.
+ * Instâncias são totalmente isoladas entre si (docs/01 §8) e nada aqui toca
+ * DOM, Angular ou persistência — a UI e os adapters consomem esta API.
+ */
+export class KanbanBoard {
+  private readonly columnsAxis: NormalizedAxis;
+  private readonly lanesAxis: NormalizedAxis | null;
+  private readonly config: BoardConfig;
+  private readonly store: BoardStore;
+  private readonly emitter = new Emitter<KanbanEvents>();
+  readonly registry: KanbanRegistry;
+
+  private undoStack: HistoryEntry[] = [];
+  private redoStack: HistoryEntry[] = [];
+  private destroyed = false;
+
+  constructor(config: BoardConfig, options: CreateBoardOptions = {}) {
+    this.config = config;
+    const normalized = normalizeConfig(config);
+    this.columnsAxis = normalized.columns;
+    this.lanesAxis = normalized.lanes;
+    this.registry = options.registry ?? new KanbanRegistry();
+    this.store = new BoardStore({
+      items: config.items ?? [],
+      filters: config.filters ?? [],
+      readOnly: config.readOnly ?? false,
+    });
+    this.store.subscribe((state) => this.emitter.emit('change', state));
+  }
+
+  // ---- Estado e eventos ----------------------------------------------------
+
+  get state(): BoardState {
+    return this.store.state;
+  }
+
+  subscribe(listener: (state: BoardState) => void): () => void {
+    return this.store.subscribe(listener);
+  }
+
+  on<K extends keyof KanbanEvents>(
+    event: K,
+    handler: (payload: KanbanEvents[K]) => void,
+  ): () => void {
+    return this.emitter.on(event, handler);
+  }
+
+  // ---- Comandos --------------------------------------------------------------
+
+  execute(command: KanbanCommand): CommandResult {
+    if (this.destroyed) return fail(MOVE_REASONS.destroyed);
+    switch (command.type) {
+      case 'moveItem':
+        return this.applyMove(command.itemId, command.to, DO);
+      case 'addItem':
+        return this.applyAdd(command.item, command.to, DO);
+      case 'updateItem':
+        return this.applyUpdate(command.itemId, command.changes, DO);
+      case 'removeItem':
+        return this.applyRemove(command.itemId, DO);
+      case 'setFilters':
+        this.store.set({ filters: Object.freeze([...command.filters]) });
+        return ok();
+      case 'setSelection': {
+        const valid = new Set(this.state.items.map((i) => i.id));
+        const selection = [...new Set(command.itemIds)].filter((id) => valid.has(id));
+        this.store.set({ selection });
+        return ok();
+      }
+      case 'setReadOnly':
+        this.store.set({ readOnly: command.readOnly });
+        return ok();
+    }
+  }
+
+  // ---- Undo / redo -----------------------------------------------------------
+
+  get canUndo(): boolean {
+    return this.undoStack.length > 0;
+  }
+
+  get canRedo(): boolean {
+    return this.redoStack.length > 0;
+  }
+
+  /** Desfaz o último comando de DADOS. Regras são revalidadas (o mundo pode
+   * ter mudado); before:* não dispara — undo não é vetável, mas é auditável
+   * pelos after:*. */
+  undo(): CommandResult {
+    if (this.destroyed) return fail(MOVE_REASONS.destroyed);
+    const entry = this.undoStack.pop();
+    if (!entry) return fail('nothing-to-undo');
+    const result = this.applyHistoryCmd(entry.undo);
+    if (result.ok) this.redoStack.push(entry);
+    else this.undoStack.push(entry);
+    return result;
+  }
+
+  redo(): CommandResult {
+    if (this.destroyed) return fail(MOVE_REASONS.destroyed);
+    const entry = this.redoStack.pop();
+    if (!entry) return fail('nothing-to-redo');
+    const result = this.applyHistoryCmd(entry.redo);
+    if (result.ok) this.undoStack.push(entry);
+    else this.redoStack.push(entry);
+    return result;
+  }
+
+  private applyHistoryCmd(cmd: HistoryCmd): CommandResult {
+    switch (cmd.type) {
+      case 'moveItem':
+        return this.applyMove(cmd.itemId, cmd.to, REDO);
+      case 'addItem':
+        return this.applyAdd(cmd.item, cmd.to, REDO);
+      case 'updateItem':
+        return this.applyUpdate(cmd.itemId, cmd.changes, REDO);
+      case 'removeItem':
+        return this.applyRemove(cmd.itemId, REDO);
+      case 'insertItem': {
+        const items = [...this.state.items];
+        items.splice(Math.min(cmd.globalIndex, items.length), 0, freezeItem(cmd.item));
+        this.store.set({ items });
+        this.emitter.emit('after:add', { item: cmd.item });
+        return ok();
+      }
+      default:
+        return fail('unsupported-history-command');
+    }
+  }
+
+  // ---- Queries ---------------------------------------------------------------
+
+  /** Grupos resolvidos do eixo de colunas (estático ou derivado), com contagem. */
+  columns(): KanbanGroup[] {
+    return this.resolveGroups(this.columnsAxis);
+  }
+
+  /** Grupos do eixo de lanes; null quando o board não tem lanes. */
+  lanes(): KanbanGroup[] | null {
+    return this.lanesAxis ? this.resolveGroups(this.lanesAxis) : null;
+  }
+
+  /** Itens da célula (ordem manual ou `sort` da config). NÃO aplica filtros. */
+  itemsIn(columnId: string, laneId?: string): KanbanItem[] {
+    const items = this.state.items.filter((item) =>
+      this.inCell(item, columnId, laneId),
+    );
+    return this.applySort(items);
+  }
+
+  /** Como itemsIn, mas só os itens visíveis pelos filtros ativos. */
+  visibleItemsIn(columnId: string, laneId?: string): KanbanItem[] {
+    return this.itemsIn(columnId, laneId).filter((item) => this.isVisible(item));
+  }
+
+  isVisible(item: KanbanItem): boolean {
+    return this.state.filters.every((filter) => {
+      if ('equals' in filter) return item[filter.field] === filter.equals;
+      if ('oneOf' in filter) return filter.oneOf.includes(item[filter.field]);
+      if ('text' in filter) {
+        const needle = filter.text.toLowerCase();
+        const fields = filter.fields ?? Object.keys(item);
+        return fields.some((f) =>
+          String(item[f] ?? '')
+            .toLowerCase()
+            .includes(needle),
+        );
+      }
+      // filtro por predicado nomeado; nome não registrado NÃO filtra
+      const predicate = this.registry.get<KanbanItemPredicate>(filter.rule);
+      return predicate ? predicate(item) : true;
+    });
+  }
+
+  getItem(id: string): KanbanItem | undefined {
+    return this.state.items.find((item) => item.id === id);
+  }
+
+  find(predicate: KanbanItemPredicate): KanbanItem[] {
+    return this.state.items.filter(predicate);
+  }
+
+  /**
+   * Dry-run do moveItem: roda EXATAMENTE a mesma cadeia de regras do commit
+   * (preview == commit). Não dispara eventos nem altera estado — é o que a UI
+   * usa para indicar drop válido/inválido durante o arrasto.
+   */
+  canMove(itemId: string, to: MoveTarget): CommandResult {
+    if (this.destroyed) return fail(MOVE_REASONS.destroyed);
+    return this.validateMove(itemId, to).result;
+  }
+
+  destroy(): void {
+    this.destroyed = true;
+    this.emitter.clear();
+    this.store.clear();
+    this.undoStack = [];
+    this.redoStack = [];
+  }
+
+  // ---- Movimento ---------------------------------------------------------------
+
+  private validateMove(
+    itemId: string,
+    to: MoveTarget,
+  ): { result: CommandResult; item?: KanbanItem; from?: CellRef; target?: CellRef } {
+    const item = this.getItem(itemId);
+    if (!item) return { result: fail(MOVE_REASONS.notFound) };
+    if (this.state.readOnly) return { result: fail(MOVE_REASONS.readOnly) };
+
+    const from = this.cellOf(item);
+    const target: CellRef = {
+      column: to.column ?? from.column,
+      lane: this.lanesAxis ? (to.lane ?? from.lane) : undefined,
+    };
+    if (!this.lanesAxis && to.lane !== undefined) {
+      return { result: fail(MOVE_REASONS.unknownGroup) };
+    }
+    if (target.column === undefined) return { result: fail(MOVE_REASONS.unknownGroup) };
+    if (!this.groupExists(this.columnsAxis, target.column)) {
+      return { result: fail(MOVE_REASONS.unknownGroup) };
+    }
+    if (
+      this.lanesAxis &&
+      target.lane !== undefined &&
+      !this.groupExists(this.lanesAxis, target.lane)
+    ) {
+      return { result: fail(MOVE_REASONS.unknownGroup) };
+    }
+
+    const ctx: MoveRuleContext = {
+      item,
+      from,
+      to: target,
+      targetCount: this.countInCell(target, item.id),
+      state: this.state,
+    };
+    const verdict = evaluateMove({
+      ctx,
+      fromColumnGroup: this.groupDef(this.columnsAxis, from.column),
+      toColumnGroup: this.groupDef(this.columnsAxis, target.column),
+      fromLaneGroup: this.lanesAxis ? this.groupDef(this.lanesAxis, from.lane) : undefined,
+      toLaneGroup: this.lanesAxis ? this.groupDef(this.lanesAxis, target.lane) : undefined,
+      targetColumnCount: this.countInColumn(target.column, item.id),
+      targetLaneCount: this.lanesAxis ? this.countInLane(target.lane, item.id) : 0,
+      transitions: this.config.rules?.transitions,
+      ruleNames: this.config.rules?.rules,
+      registry: this.registry,
+    });
+    if (verdict !== true) return { result: fail(verdict) };
+    return { result: ok(), item, from, target };
+  }
+
+  /**
+   * Nota: mover grava o ID DO GRUPO (string) no campo do eixo — um campo
+   * numérico agrupado dinamicamente passa a string após um movimento.
+   */
+  private applyMove(itemId: string, to: MoveTarget, opts: ApplyOptions): CommandResult {
+    const { result, item, from, target } = this.validateMove(itemId, to);
+    if (!result.ok || !item || !from || !target) return result;
+
+    const data: MoveEventData = { item, from, to: target, index: to.index };
+    if (opts.cancelable) {
+      const ev = cancelable(data);
+      this.emitter.emit('before:move', ev);
+      if (ev.canceled) return fail(ev.reason ?? MOVE_REASONS.canceled);
+    }
+
+    const fromIndex = this.indexInCell(item);
+    const moved = freezeItem({
+      ...item,
+      [this.columnsAxis.field]: target.column,
+      ...(this.lanesAxis ? { [this.lanesAxis.field]: target.lane } : {}),
+    });
+    const without = this.state.items.filter((i) => i.id !== item.id);
+    const items = this.placeInCell(without, moved, to.index);
+
+    // no-op (mesma célula, mesma posição): não emite nem entra no histórico
+    if (items.every((it, i) => it.id === this.state.items[i]?.id) && sameCell(from, target)) {
+      return ok();
+    }
+
+    this.store.set({ items });
+    if (opts.record) {
+      this.pushHistory({
+        undo: {
+          type: 'moveItem',
+          itemId,
+          to: { column: from.column, lane: from.lane, index: fromIndex },
+        },
+        redo: { type: 'moveItem', itemId, to },
+      });
+    }
+    this.emitter.emit('after:move', { ...data, item: moved });
+    return ok();
+  }
+
+  // ---- Demais comandos de dados ---------------------------------------------
+
+  private applyAdd(
+    item: KanbanItem,
+    to: MoveTarget | undefined,
+    opts: ApplyOptions,
+  ): CommandResult {
+    if (this.state.readOnly) return fail(MOVE_REASONS.readOnly);
+    if (typeof item.id !== 'string' || item.id === '') return fail('invalid-item');
+    if (this.getItem(item.id)) return fail('duplicate-id');
+
+    let candidate: KanbanItem = { ...item };
+    if (to?.column !== undefined) {
+      candidate = { ...candidate, [this.columnsAxis.field]: to.column };
+    }
+    if (this.lanesAxis && to?.lane !== undefined) {
+      candidate = { ...candidate, [this.lanesAxis.field]: to.lane };
+    }
+    const cell = this.cellOf(candidate);
+    if (cell.column !== undefined) {
+      if (!this.groupExists(this.columnsAxis, cell.column)) {
+        return fail(MOVE_REASONS.unknownGroup);
+      }
+      const group = this.groupDef(this.columnsAxis, cell.column);
+      if (group?.locked) return fail(MOVE_REASONS.locked);
+      if (group?.limit !== undefined && this.countInColumn(cell.column) >= group.limit) {
+        return fail(MOVE_REASONS.wipLimit);
+      }
+    }
+
+    const data: AddEventData = { item: candidate };
+    if (opts.cancelable) {
+      const ev = cancelable(data);
+      this.emitter.emit('before:add', ev);
+      if (ev.canceled) return fail(ev.reason ?? MOVE_REASONS.canceled);
+    }
+
+    const frozen = freezeItem(candidate);
+    const items =
+      cell.column === undefined
+        ? [...this.state.items, frozen]
+        : this.placeInCell([...this.state.items], frozen, to?.index);
+    this.store.set({ items });
+    if (opts.record) {
+      this.pushHistory({
+        undo: { type: 'removeItem', itemId: frozen.id },
+        redo: { type: 'addItem', item: frozen, to },
+      });
+    }
+    this.emitter.emit('after:add', { item: frozen });
+    return ok();
+  }
+
+  private applyUpdate(
+    itemId: string,
+    changes: Record<string, unknown>,
+    opts: ApplyOptions,
+  ): CommandResult {
+    if (this.state.readOnly) return fail(MOVE_REASONS.readOnly);
+    const item = this.getItem(itemId);
+    if (!item) return fail(MOVE_REASONS.notFound);
+    if ('id' in changes && changes['id'] !== itemId) return fail('immutable-id');
+
+    const next = { ...item, ...changes };
+    const from = this.cellOf(item);
+    const target = this.cellOf(next);
+
+    // mudança de campo de eixo é um MOVIMENTO lógico: passa pelas regras
+    if (!sameCell(from, target)) {
+      const verdict = this.validateMove(itemId, {
+        column: target.column,
+        lane: target.lane,
+      }).result;
+      if (!verdict.ok) return verdict;
+    }
+
+    const data: UpdateEventData = { item: next, previous: item, changes };
+    if (opts.cancelable) {
+      const ev = cancelable(data);
+      this.emitter.emit('before:update', ev);
+      if (ev.canceled) return fail(ev.reason ?? MOVE_REASONS.canceled);
+    }
+
+    const frozen = freezeItem(next);
+    let items = this.state.items.map((i) => (i.id === itemId ? frozen : i));
+    if (!sameCell(from, target)) {
+      items = this.placeInCell(
+        items.filter((i) => i.id !== itemId),
+        frozen,
+        undefined,
+      );
+    }
+    this.store.set({ items });
+    if (opts.record) {
+      const previousValues: Record<string, unknown> = {};
+      for (const key of Object.keys(changes)) previousValues[key] = item[key];
+      this.pushHistory({
+        undo: { type: 'updateItem', itemId, changes: previousValues },
+        redo: { type: 'updateItem', itemId, changes },
+      });
+    }
+    this.emitter.emit('after:update', data);
+    return ok();
+  }
+
+  private applyRemove(itemId: string, opts: ApplyOptions): CommandResult {
+    if (this.state.readOnly) return fail(MOVE_REASONS.readOnly);
+    const item = this.getItem(itemId);
+    if (!item) return fail(MOVE_REASONS.notFound);
+
+    const data: RemoveEventData = { item };
+    if (opts.cancelable) {
+      const ev = cancelable(data);
+      this.emitter.emit('before:remove', ev);
+      if (ev.canceled) return fail(ev.reason ?? MOVE_REASONS.canceled);
+    }
+
+    const globalIndex = this.state.items.findIndex((i) => i.id === itemId);
+    const items = this.state.items.filter((i) => i.id !== itemId);
+    const selection = this.state.selection.filter((id) => id !== itemId);
+    this.store.set({ items, selection });
+    if (opts.record) {
+      this.pushHistory({
+        undo: { type: 'insertItem', item, globalIndex },
+        redo: { type: 'removeItem', itemId },
+      });
+    }
+    this.emitter.emit('after:remove', data);
+    return ok();
+  }
+
+  // ---- Infra interna ----------------------------------------------------------
+
+  private pushHistory(entry: HistoryEntry): void {
+    this.undoStack.push(entry);
+    if (this.undoStack.length > MAX_HISTORY) this.undoStack.shift();
+    this.redoStack = [];
+  }
+
+  private cellOf(item: KanbanItem): CellRef {
+    return {
+      column: str(item[this.columnsAxis.field]),
+      lane: this.lanesAxis ? str(item[this.lanesAxis.field]) : undefined,
+    };
+  }
+
+  private inCell(item: KanbanItem, columnId: string, laneId?: string): boolean {
+    const cell = this.cellOf(item);
+    if (cell.column !== columnId) return false;
+    return laneId === undefined || cell.lane === laneId;
+  }
+
+  private countInCell(cell: CellRef, excludeId?: string): number {
+    return this.state.items.filter(
+      (i) => i.id !== excludeId && sameCell(this.cellOf(i), cell),
+    ).length;
+  }
+
+  private countInColumn(columnId: string | undefined, excludeId?: string): number {
+    return this.state.items.filter(
+      (i) => i.id !== excludeId && this.cellOf(i).column === columnId,
+    ).length;
+  }
+
+  private countInLane(laneId: string | undefined, excludeId?: string): number {
+    return this.state.items.filter(
+      (i) => i.id !== excludeId && this.cellOf(i).lane === laneId,
+    ).length;
+  }
+
+  /** Posição do item entre os itens da própria célula (ordem manual). */
+  private indexInCell(item: KanbanItem): number {
+    const cell = this.cellOf(item);
+    let index = 0;
+    for (const it of this.state.items) {
+      if (it.id === item.id) return index;
+      if (sameCell(this.cellOf(it), cell)) index++;
+    }
+    return index;
+  }
+
+  /** Insere `item` (já com os campos novos) na posição `index` da sua célula,
+   * mapeada para a posição global correspondente. `items` NÃO contém o item. */
+  private placeInCell(
+    items: KanbanItem[],
+    item: KanbanItem,
+    index: number | undefined,
+  ): KanbanItem[] {
+    const cell = this.cellOf(item);
+    const positions: number[] = [];
+    items.forEach((it, i) => {
+      if (sameCell(this.cellOf(it), cell)) positions.push(i);
+    });
+
+    let globalIndex: number;
+    if (index === undefined || index >= positions.length) {
+      globalIndex = positions.length
+        ? (positions[positions.length - 1] as number) + 1
+        : items.length;
+    } else if (index <= 0) {
+      globalIndex = positions.length ? (positions[0] as number) : items.length;
+    } else {
+      globalIndex = positions[index] as number;
+    }
+
+    const next = [...items];
+    next.splice(globalIndex, 0, item);
+    return next;
+  }
+
+  private groupExists(axis: NormalizedAxis, id: string): boolean {
+    // eixo derivado aceita qualquer valor (o grupo passa a existir ao receber)
+    return !axis.isStatic || axis.groups.some((g) => g.id === id);
+  }
+
+  private groupDef(axis: NormalizedAxis, id: string | undefined): KanbanGroupDef | undefined {
+    return id === undefined ? undefined : axis.groups.find((g) => g.id === id);
+  }
+
+  private resolveGroups(axis: NormalizedAxis): KanbanGroup[] {
+    let groups: KanbanGroup[];
+    if (axis.isStatic) {
+      groups = axis.groups.map((g) => ({
+        ...g,
+        count: this.countByField(axis.field, g.id),
+        derived: false,
+      }));
+    } else {
+      const seen = new Map<string, number>();
+      for (const item of this.state.items) {
+        const value = str(item[axis.field]);
+        if (value === undefined) continue;
+        seen.set(value, (seen.get(value) ?? 0) + 1);
+      }
+      groups = [...seen.entries()].map(([id, count]) => ({ id, count, derived: true }));
+    }
+    if (axis.sortGroups) {
+      const dir = axis.sortGroups === 'asc' ? 1 : -1;
+      groups = [...groups].sort((a, b) => dir * a.id.localeCompare(b.id));
+    }
+    return groups;
+  }
+
+  private countByField(field: string, groupId: string): number {
+    return this.state.items.filter((i) => str(i[field]) === groupId).length;
+  }
+
+  private applySort(items: KanbanItem[]): KanbanItem[] {
+    const sort = this.config.sort;
+    if (!sort) return items;
+    const dir = sort.direction === 'desc' ? -1 : 1;
+    return [...items].sort((a, b) => dir * compare(a[sort.field], b[sort.field]));
+  }
+}
+
+// ---- Helpers de módulo (puros) ----------------------------------------------
+
+const ok = (): CommandResult => ({ ok: true });
+const fail = (reason: string): CommandResult => ({ ok: false, reason });
+
+const sameCell = (a: CellRef, b: CellRef): boolean =>
+  a.column === b.column && a.lane === b.lane;
+
+function compare(a: unknown, b: unknown): number {
+  if (a === b) return 0;
+  if (a === undefined || a === null) return -1;
+  if (b === undefined || b === null) return 1;
+  if (typeof a === 'number' && typeof b === 'number') return a - b;
+  return String(a).localeCompare(String(b));
+}
+
+/**
+ * Cria um board a partir de uma config serializável. Falha RÁPIDO (throw) em
+ * config estruturalmente inválida — para validar sem lançar (ex.: config
+ * vinda do banco), use validateConfig antes.
+ */
+export function createBoard(
+  config: BoardConfig,
+  options: CreateBoardOptions = {},
+): KanbanBoard {
+  const validation = validateConfig(config);
+  if (!validation.valid) {
+    const detail = validation.errors
+      .map((e) => (e.path ? `${e.path}: ${e.message}` : e.message))
+      .join('; ');
+    throw new Error(`BoardConfig inválido — ${detail}`);
+  }
+  return new KanbanBoard(config, options);
+}

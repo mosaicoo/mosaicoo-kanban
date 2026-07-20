@@ -7,8 +7,8 @@
 > zero-dependency core. Product of the [Mosaicoo](https://github.com/mosaicoo)
 > ecosystem, independent by design.
 
-**Status: pre-release (0.x) — F0 (scaffold) done.** Architecture and phased
-roadmap (pt-BR): [docs/01-arquitetura.md](docs/01-arquitetura.md).
+**Status: pre-release (0.x) — F1 (headless core) done.** Architecture and
+phased roadmap (pt-BR): [docs/01-arquitetura.md](docs/01-arquitetura.md).
 
 ## Packages & layout
 

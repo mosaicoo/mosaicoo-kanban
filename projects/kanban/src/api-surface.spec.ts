@@ -19,7 +19,14 @@ const surface = (mod: object) => Object.keys(mod).sort();
 
 describe('superfície pública de @mosaicoo/kanban', () => {
   it('core (headless)', () => {
-    expect(surface(core)).toEqual(['MKB_VERSION']);
+    expect(surface(core)).toEqual([
+      'KanbanBoard',
+      'KanbanRegistry',
+      'MKB_VERSION',
+      'MOVE_REASONS',
+      'createBoard',
+      'validateConfig',
+    ]);
   });
 
   it('ui', () => {

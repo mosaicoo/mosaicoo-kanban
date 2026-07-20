@@ -9,7 +9,7 @@
     "kanban": {
       "projectType": "library",
       "root": "projects/kanban",
-      "sourceRoot": "projects/kanban/src",
+      "sourceRoot": "projects/kanban",
       "prefix": "lib",
       "architect": {
         "build": {

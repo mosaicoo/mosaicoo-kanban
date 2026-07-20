@@ -8,3 +8,9 @@
  */
 
 export * from './lib/version';
+export * from './lib/model/types';
+export { validateConfig } from './lib/model/validate';
+export { KanbanRegistry } from './lib/registry/registry';
+export { MOVE_REASONS } from './lib/board/rules';
+export { createBoard, KanbanBoard } from './lib/board/board';
+export type { CreateBoardOptions } from './lib/board/board';
