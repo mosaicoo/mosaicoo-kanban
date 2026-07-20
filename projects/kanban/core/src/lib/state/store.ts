@@ -5,6 +5,8 @@ function freezeState(state: BoardState): BoardState {
   Object.freeze(state.items);
   Object.freeze(state.filters);
   Object.freeze(state.selection);
+  Object.freeze(state.columnOrder);
+  Object.freeze(state.laneOrder);
   return Object.freeze(state);
 }
 
@@ -24,12 +26,16 @@ export class BoardStore {
     items: KanbanItem[];
     filters: KanbanFilter[];
     readOnly: boolean;
+    columnOrder: string[];
+    laneOrder: string[];
   }) {
     this.current = freezeState({
       items: initial.items.map(freezeItem),
       filters: [...initial.filters],
       selection: [],
       readOnly: initial.readOnly,
+      columnOrder: [...initial.columnOrder],
+      laneOrder: [...initial.laneOrder],
     });
   }
 

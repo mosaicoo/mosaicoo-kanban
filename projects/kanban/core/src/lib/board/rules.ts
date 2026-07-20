@@ -15,6 +15,7 @@ export const MOVE_REASONS = {
   notFound: 'not-found',
   unknownGroup: 'unknown-group',
   forbidden: 'forbidden',
+  notReorderable: 'not-reorderable',
   canceled: 'canceled',
   destroyed: 'destroyed',
 } as const;

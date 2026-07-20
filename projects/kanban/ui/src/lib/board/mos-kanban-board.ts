@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 
 import {
+  KanbanAxis,
   KanbanBoard,
   KanbanGroup,
   KanbanItem,
@@ -122,69 +123,110 @@ interface MenuState {
         }
 
         @if (laneVMs(); as lanes) {
-          <div
-            class="mkb-grid-scroll"
-            [style.gridTemplateColumns]="gridTemplateColumns()"
-          >
-            <div class="mkb-grid-corner"></div>
-            @for (vm of columnVMs(); track vm.column.id) {
-              <header
-                class="mkb-grid-col-header"
-                [class.mkb-col-accented]="!!colColor(vm.column)"
-                [style.--mkb-col-accent]="colColor(vm.column)"
-                [attr.data-column-header]="vm.column.id"
-              >
-                <span class="mkb-col-title">{{ vm.column.title ?? vm.column.id }}</span>
-                <span
-                  class="mkb-col-count"
-                  [class.is-full]="isFull(vm.column)"
-                >
-                  {{ vm.column.count }}{{ vm.column.limit !== undefined ? ' / ' + vm.column.limit : '' }}
-                </span>
-              </header>
-            }
-            @for (laneVM of lanes; track laneVM.lane.id) {
-              <div class="mkb-lane-header" [attr.data-lane-header]="laneVM.lane.id">
-                <span class="mkb-col-title">{{ laneVM.lane.title ?? laneVM.lane.id }}</span>
-                <span class="mkb-col-count" [class.is-full]="isFull(laneVM.lane)">
-                  {{ laneVM.lane.count }}{{ laneVM.lane.limit !== undefined ? ' / ' + laneVM.lane.limit : '' }}
-                </span>
+          <div class="mkb-grid">
+            <div class="mkb-grid-inner">
+              <div class="mkb-grid-head">
+                <div class="mkb-grid-corner"></div>
+                <div class="mkb-grid-head-cols">
+                  @for (vm of columnVMs(); track vm.column.id) {
+                    <header
+                      class="mkb-grid-col-header"
+                      [class.mkb-col-accented]="!!colColor(vm.column)"
+                      [class.mkb-drop-before]="dropHint('columns', vm.column.id)"
+                      [style.--mkb-col-accent]="colColor(vm.column)"
+                      [attr.tabindex]="columnsReorderable() ? 0 : null"
+                      [attr.data-column-header]="vm.column.id"
+                      [attr.draggable]="columnsReorderable() && !readOnly() ? true : null"
+                      [attr.aria-keyshortcuts]="columnsReorderable() ? 'Control+ArrowLeft Control+ArrowRight' : null"
+                      (keydown)="onColumnHeaderKeydown(vm.column.id, $event)"
+                      (dragstart)="onGroupDragStart('columns', vm.column.id, $event)"
+                      (dragover)="onGroupDragOver('columns', vm.column.id, $event)"
+                      (drop)="onGroupDrop('columns', vm.column.id, $event)"
+                      (dragend)="onGroupDragEnd()"
+                    >
+                      @if (columnsReorderable()) {
+                        <span class="mkb-col-grip" aria-hidden="true">⠿</span>
+                      }
+                      <span class="mkb-col-title">{{ vm.column.title ?? vm.column.id }}</span>
+                      <span class="mkb-col-count" [class.is-full]="isFull(vm.column)">
+                        {{ vm.column.count }}{{ vm.column.limit !== undefined ? ' / ' + vm.column.limit : '' }}
+                      </span>
+                    </header>
+                  }
+                </div>
               </div>
-              @for (cell of laneVM.cells; track cell.column.id) {
-                <mos-kanban-cell
-                  class="mkb-grid-cell"
-                  [board]="board()!"
-                  [columnId]="cell.column.id"
-                  [laneId]="laneVM.lane.id"
-                  [items]="cell.items"
-                  [cardTemplate]="cardDef()?.template ?? null"
-                  [cardConfig]="cardConfig()"
-                  [readOnly]="readOnly()"
-                  [selection]="selection()"
-                  (cardActivate)="onActivate($event)"
-                  (cardContext)="onCardContext($event)"
-                  (cardKey)="onCardKey($event)"
-                  (cardAction)="itemAction.emit($event)"
-                  (dropRejected)="onDropRejected($event)"
-                />
-              }
-            }
+
+              <div class="mkb-lanes">
+                @for (laneVM of lanes; track laneVM.lane.id) {
+                  <div class="mkb-lane-row">
+                    <div
+                      class="mkb-lane-header"
+                      [class.mkb-drop-before]="dropHint('lanes', laneVM.lane.id)"
+                      [attr.tabindex]="lanesReorderable() ? 0 : null"
+                      [attr.data-lane-header]="laneVM.lane.id"
+                      [attr.draggable]="lanesReorderable() && !readOnly() ? true : null"
+                      [attr.aria-keyshortcuts]="lanesReorderable() ? 'Control+ArrowUp Control+ArrowDown' : null"
+                      (keydown)="onLaneHeaderKeydown(laneVM.lane.id, $event)"
+                      (dragstart)="onGroupDragStart('lanes', laneVM.lane.id, $event)"
+                      (dragover)="onGroupDragOver('lanes', laneVM.lane.id, $event)"
+                      (drop)="onGroupDrop('lanes', laneVM.lane.id, $event)"
+                      (dragend)="onGroupDragEnd()"
+                    >
+                      @if (lanesReorderable()) {
+                        <span class="mkb-col-grip" aria-hidden="true">⠿</span>
+                      }
+                      <span class="mkb-col-title">{{ laneVM.lane.title ?? laneVM.lane.id }}</span>
+                      <span class="mkb-col-count" [class.is-full]="isFull(laneVM.lane)">
+                        {{ laneVM.lane.count }}{{ laneVM.lane.limit !== undefined ? ' / ' + laneVM.lane.limit : '' }}
+                      </span>
+                    </div>
+                    <div class="mkb-lane-cells">
+                      @for (cell of laneVM.cells; track cell.column.id) {
+                        <mos-kanban-cell
+                          class="mkb-grid-cell"
+                          [board]="board()!"
+                          [columnId]="cell.column.id"
+                          [laneId]="laneVM.lane.id"
+                          [items]="cell.items"
+                          [cardTemplate]="cardDef()?.template ?? null"
+                          [cardConfig]="cardConfig()"
+                          [readOnly]="readOnly()"
+                          [selection]="selection()"
+                          (cardActivate)="onActivate($event)"
+                          (cardContext)="onCardContext($event)"
+                          (cardKey)="onCardKey($event)"
+                          (cardAction)="itemAction.emit($event)"
+                          (dropRejected)="onDropRejected($event)"
+                        />
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
           </div>
         } @else {
           <div class="mkb-columns">
             @for (vm of columnVMs(); track vm.column.id) {
               <mos-kanban-column
+                [class.mkb-drop-before]="dropHint('columns', vm.column.id)"
                 [board]="board()!"
                 [column]="vm.column"
                 [items]="vm.items"
                 [cardTemplate]="cardDef()?.template ?? null"
                 [cardConfig]="cardConfig()"
                 [readOnly]="readOnly()"
+                [reorderable]="columnsReorderable() && !readOnly()"
                 [selection]="selection()"
                 (cardActivate)="onActivate($event)"
                 (cardContext)="onCardContext($event)"
                 (cardKey)="onCardKey($event)"
                 (cardAction)="itemAction.emit($event)"
+                (reorderKey)="onColumnReorderKey(vm.column.id, $event)"
+                (headerDragStart)="onGroupDragStart('columns', vm.column.id, $event)"
+                (headerDragOver)="onGroupDragOver('columns', vm.column.id, $event)"
+                (headerDrop)="onGroupDrop('columns', vm.column.id, $event)"
+                (headerDragEnd)="onGroupDragEnd()"
                 (dropRejected)="onDropRejected($event)"
               />
             }
@@ -248,9 +290,7 @@ interface MenuState {
       }
     }
     .mkb-columns {
-      display: grid;
-      grid-auto-flow: column;
-      grid-auto-columns: minmax(220px, 320px);
+      display: flex;
       gap: var(--mkb-gap, 12px);
       flex: 1;
       min-height: 0;
@@ -258,35 +298,70 @@ interface MenuState {
       padding: 2px;
       align-items: start;
     }
-    /* Grade com swimlanes: 1ª faixa = cabeçalhos de coluna; cada lane ocupa
-     * uma linha, com o rótulo da lane na 1ª célula. */
-    .mkb-grid-scroll {
-      display: grid;
-      gap: var(--mkb-gap, 12px);
+    .mkb-columns > mos-kanban-column {
+      flex: 0 0 clamp(220px, 26vw, 320px);
+      max-height: 100%;
+    }
+    /* Grade com swimlanes (flex): faixa de cabeçalhos em cima; cada lane é uma
+     * linha (rótulo + células). Larguras fixas alinham cabeçalho e células; o
+     * inner rola horizontalmente como um todo. */
+    .mkb-grid {
       flex: 1;
       min-height: 0;
       overflow: auto;
       padding: 2px;
-      align-content: start;
     }
-    .mkb-grid-corner {
+    .mkb-grid-inner {
+      display: flex;
+      flex-direction: column;
+      gap: var(--mkb-gap, 12px);
+      width: max-content;
+      min-width: 100%;
+    }
+    .mkb-grid-head,
+    .mkb-lane-row {
+      display: flex;
+      gap: var(--mkb-gap, 12px);
+      align-items: stretch;
+    }
+    .mkb-grid-head {
       position: sticky;
       top: 0;
       z-index: 2;
+    }
+    .mkb-grid-head-cols,
+    .mkb-lane-cells {
+      display: flex;
+      gap: var(--mkb-gap, 12px);
+    }
+    .mkb-grid-corner,
+    .mkb-lane-header {
+      flex: 0 0 140px;
+    }
+    .mkb-grid-col-header,
+    .mkb-grid-cell {
+      flex: 0 0 260px;
+      box-sizing: border-box;
+    }
+    .mkb-grid-corner {
       background: var(--mkb-surface, #f6f5f8);
     }
     .mkb-grid-col-header {
-      position: sticky;
-      top: 0;
-      z-index: 2;
       display: flex;
       align-items: center;
-      justify-content: space-between;
       gap: 8px;
       padding: 8px 12px;
       background: var(--mkb-column-bg, #efedf3);
       border: 1px solid var(--mkb-border, #e3e0ea);
       border-radius: var(--mkb-radius-sm, 6px);
+    }
+    .mkb-grid-col-header .mkb-col-title {
+      flex: 1;
+    }
+    .mkb-grid-col-header[tabindex]:focus-visible,
+    .mkb-lane-header[tabindex]:focus-visible {
+      outline: none;
+      box-shadow: var(--mkb-focus-ring, 0 0 0 3px rgba(94, 53, 177, 0.35));
     }
     .mkb-grid-col-header.mkb-col-accented {
       background: color-mix(in srgb, var(--mkb-col-accent) 16%, transparent);
@@ -301,6 +376,16 @@ interface MenuState {
       background: var(--mkb-column-bg, #efedf3);
       border: 1px solid var(--mkb-border, #e3e0ea);
       border-radius: var(--mkb-radius-sm, 6px);
+    }
+    .mkb-col-grip {
+      cursor: grab;
+      color: var(--mkb-muted, #6f6a7c);
+      font-size: 12px;
+      line-height: 1;
+      user-select: none;
+    }
+    .mkb-col-grip:active {
+      cursor: grabbing;
     }
     .mkb-col-title {
       font-size: 12.5px;
@@ -325,6 +410,26 @@ interface MenuState {
       border: 1px solid var(--mkb-border, #e3e0ea);
       border-radius: var(--mkb-radius, 10px);
       min-height: 84px;
+    }
+    /* indicador de destino do reorder nativo (cabeçalho de coluna/lane) */
+    .mkb-drop-before {
+      position: relative;
+    }
+    .mkb-drop-before::before {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: -6px;
+      width: 3px;
+      border-radius: 3px;
+      background: var(--mkb-accent, #5e35b1);
+    }
+    .mkb-lane-header.mkb-drop-before::before,
+    mos-kanban-column.mkb-drop-before::before {
+      inset-inline: 0;
+      inset-block-start: -6px;
+      width: auto;
+      height: 3px;
     }
     .mkb-readonly-pill {
       position: absolute;
@@ -431,8 +536,8 @@ interface MenuState {
     /* telas estreitas: coluna ~ largura da tela (navega por "páginas") e
      * rótulo de lane mais curto */
     @media (max-width: 540px) {
-      .mkb-columns {
-        grid-auto-columns: minmax(78vw, 1fr);
+      .mkb-columns > mos-kanban-column {
+        flex: 0 0 78vw;
       }
       .mkb-search input {
         width: 100%;
@@ -516,12 +621,17 @@ export class MosKanbanBoard {
     }));
   });
 
-  protected readonly gridTemplateColumns = computed(
-    () => `140px repeat(${this.columnVMs().length}, minmax(220px, 1fr))`,
-  );
-
   /** Modelo declarativo do cartão (da config do board); null = cartão default. */
   protected readonly cardConfig = computed(() => this.board()?.cardConfig ?? null);
+
+  protected readonly columnsReorderable = computed(() => {
+    this.revision();
+    return this.board()?.isReorderable('columns') ?? false;
+  });
+  protected readonly lanesReorderable = computed(() => {
+    this.revision();
+    return this.board()?.isReorderable('lanes') ?? false;
+  });
 
   protected isFull(group: KanbanGroup): boolean {
     return group.limit !== undefined && group.count >= group.limit;
@@ -531,6 +641,125 @@ export class MosKanbanBoard {
   protected colColor(group: KanbanGroup): string | null {
     const c = group.meta?.['color'];
     return typeof c === 'string' ? c : null;
+  }
+
+  // ---- Reordenação de colunas/lanes (HTML5 DnD isolado + teclado) -----------
+  // O reorder usa DnD NATIVO nos cabeçalhos, deliberadamente separado do CDK
+  // que move os cartões: a lista de reorder é ancestral das células no DOM, e
+  // pô-las no mesmo mecanismo confunde a detecção de alvo do CDK.
+
+  private readonly dragging = signal<{ axis: KanbanAxis; id: string } | null>(null);
+  private readonly dropOver = signal<string | null>(null);
+
+  /** Realce "vai cair aqui" no alvo durante o arraste nativo. */
+  protected dropHint(axis: KanbanAxis, id: string): boolean {
+    const d = this.dragging();
+    return d?.axis === axis && this.dropOver() === id && d.id !== id;
+  }
+
+  protected onGroupDragStart(axis: KanbanAxis, id: string, event: DragEvent): void {
+    this.dragging.set({ axis, id });
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', id); // Firefox exige payload
+    }
+  }
+
+  protected onGroupDragOver(axis: KanbanAxis, id: string, event: DragEvent): void {
+    const d = this.dragging();
+    if (!d || d.axis !== axis) return;
+    event.preventDefault(); // habilita o drop
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+    if (this.dropOver() !== id) this.dropOver.set(id);
+  }
+
+  protected onGroupDrop(axis: KanbanAxis, targetId: string, event: DragEvent): void {
+    event.preventDefault();
+    const d = this.dragging();
+    this.onGroupDragEnd();
+    if (!d || d.axis !== axis || d.id === targetId) return;
+
+    const board = this.board();
+    if (!board) return;
+    const order = axis === 'columns' ? board.state.columnOrder : board.state.laneOrder;
+    // "solta antes do alvo": índice do alvo na ordem SEM o item arrastado
+    const without = order.filter((x) => x !== d.id);
+    const to = without.indexOf(targetId);
+    if (to !== -1) this.moveGroup(axis, d.id, to);
+  }
+
+  protected onGroupDragEnd(): void {
+    this.dragging.set(null);
+    this.dropOver.set(null);
+  }
+
+  /** Ctrl+←/→ na coluna (layout de colunas, via componente). */
+  protected onColumnReorderKey(id: string, dir: 'left' | 'right'): void {
+    this.nudgeGroup('columns', id, dir === 'left' ? -1 : 1);
+  }
+
+  protected onColumnHeaderKeydown(id: string, event: KeyboardEvent): void {
+    if (!this.columnsReorderable() || !(event.ctrlKey || event.metaKey)) return;
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      this.nudgeGroup('columns', id, -1);
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      this.nudgeGroup('columns', id, 1);
+    }
+  }
+
+  protected onLaneHeaderKeydown(id: string, event: KeyboardEvent): void {
+    if (!this.lanesReorderable() || !(event.ctrlKey || event.metaKey)) return;
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      this.nudgeGroup('lanes', id, -1);
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      this.nudgeGroup('lanes', id, 1);
+    }
+  }
+
+  private nudgeGroup(axis: KanbanAxis, id: string, delta: number): void {
+    const board = this.board();
+    if (!board) return;
+    const order = axis === 'columns' ? board.state.columnOrder : board.state.laneOrder;
+    const from = order.indexOf(id);
+    if (from === -1) return;
+    this.moveGroup(axis, id, from + delta, true);
+  }
+
+  private moveGroup(
+    axis: KanbanAxis,
+    groupId: string,
+    index: number,
+    refocusHeader = false,
+  ): void {
+    const board = this.board();
+    if (!board) return;
+    const result = board.execute({ type: 'moveGroup', axis, groupId, index });
+    const label = axis === 'columns' ? 'Coluna' : 'Lane';
+    if (result.ok) {
+      this.announce(`${label} ${groupId} reposicionada`);
+      if (refocusHeader) this.focusHeaderSoon(axis, groupId);
+    } else {
+      this.announce(`Reordenação recusada: ${result.reason}`);
+    }
+  }
+
+  private focusHeaderSoon(axis: KanbanAxis, groupId: string): void {
+    const attr = axis === 'columns' ? 'data-column-header' : 'data-lane-header';
+    setTimeout(() => {
+      const nodes = this.elementRef.nativeElement.querySelectorAll<HTMLElement>(
+        `[${attr}]`,
+      );
+      for (const el of Array.from(nodes)) {
+        if (el.getAttribute(attr) === groupId) {
+          el.focus();
+          return;
+        }
+      }
+    });
   }
 
   protected onActivate({ item, toggle }: KanbanCardActivation): void {

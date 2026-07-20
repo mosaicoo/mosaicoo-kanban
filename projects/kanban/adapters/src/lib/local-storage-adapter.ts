@@ -1,6 +1,20 @@
-import { BoardConfig } from '@mosaicoo/kanban/core';
+import { BoardConfig, KanbanAxisInput, KanbanGroupDef } from '@mosaicoo/kanban/core';
 
 import { KanbanChange, KanbanDataAdapter } from './data-adapter';
+
+/** Reordena os grupos de um eixo (array ou objeto) por uma lista de ids —
+ * usado para gravar a ordem de moveGroup na config persistida. */
+function reorderAxis(axis: KanbanAxisInput, order: readonly string[]): KanbanAxisInput {
+  const groups = Array.isArray(axis) ? axis : axis.groups;
+  if (!groups) return axis;
+  const idOf = (g: string | KanbanGroupDef) => (typeof g === 'string' ? g : g.id);
+  const sorted = [...groups].sort((a, b) => {
+    const ia = order.indexOf(idOf(a));
+    const ib = order.indexOf(idOf(b));
+    return (ia === -1 ? Infinity : ia) - (ib === -1 ? Infinity : ib);
+  });
+  return Array.isArray(axis) ? sorted : { ...axis, groups: sorted };
+}
 
 interface StoredPayload {
   config: BoardConfig;
@@ -29,11 +43,17 @@ export class LocalStorageKanbanAdapter implements KanbanDataAdapter {
   }
 
   persist(change: KanbanChange): Promise<void> {
-    const config = this.read()?.config ?? structuredClone(this.seed);
-    const payload: StoredPayload = {
-      config: { ...config, items: change.items.map((i) => ({ ...i })) },
-      lastChange: change,
-    };
+    let config = this.read()?.config ?? structuredClone(this.seed);
+    config = { ...config, items: change.items.map((i) => ({ ...i })) };
+    // grava a nova ordem dos grupos na config (reload reconstrói o eixo)
+    if (change.type === 'move-group') {
+      if (change.axis === 'columns') {
+        config = { ...config, columns: reorderAxis(config.columns, change.order) };
+      } else if (config.lanes) {
+        config = { ...config, lanes: reorderAxis(config.lanes, change.order) };
+      }
+    }
+    const payload: StoredPayload = { config, lastChange: change };
     localStorage.setItem(this.storageKey, JSON.stringify(payload));
     return Promise.resolve();
   }

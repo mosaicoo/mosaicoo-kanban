@@ -137,6 +137,7 @@ describe('normalizeAxis', () => {
       field: 'column',
       isStatic: true,
       groups: [{ id: 'todo' }, { id: 'done' }],
+      reorderable: false,
     });
   });
 

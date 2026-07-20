@@ -73,6 +73,14 @@ export function bindAdapter(
       case 'remove':
         applySilently({ type: 'addItem', item: change.item });
         break;
+      case 'move-group':
+        applySilently({
+          type: 'moveGroup',
+          axis: change.axis,
+          groupId: change.groupId,
+          index: change.from, // reverte para a posição original
+        });
+        break;
     }
   };
 
@@ -106,6 +114,17 @@ export function bindAdapter(
     board.on('after:remove', (ev) =>
       persist({ type: 'remove', item: ev.item, items: snapshot() }),
     ),
+    board.on('after:group-move', (ev) =>
+      persist({
+        type: 'move-group',
+        axis: ev.axis,
+        groupId: ev.groupId,
+        from: ev.from,
+        to: ev.to,
+        order: ev.order,
+        items: snapshot(),
+      }),
+    ),
   ];
 
   const offConnect = adapter.connect?.((change) => {
@@ -129,6 +148,14 @@ export function bindAdapter(
         break;
       case 'remove':
         applySilently({ type: 'removeItem', itemId: change.item.id });
+        break;
+      case 'move-group':
+        applySilently({
+          type: 'moveGroup',
+          axis: change.axis,
+          groupId: change.groupId,
+          index: change.to,
+        });
         break;
     }
   });

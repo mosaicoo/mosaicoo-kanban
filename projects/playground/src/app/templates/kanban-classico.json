@@ -1,11 +1,14 @@
 {
-  "columns": [
-    { "id": "backlog", "title": "Backlog", "meta": { "color": "#6f6a7c" } },
-    { "id": "todo", "title": "A Fazer", "meta": { "color": "#2264c4" } },
-    { "id": "doing", "title": "Fazendo", "limit": 3, "meta": { "color": "#9a6b00" } },
-    { "id": "done", "title": "Feito", "meta": { "color": "#1b6e3c" } },
-    { "id": "archived", "title": "Arquivado", "locked": true, "meta": { "color": "#b3261e" } }
-  ],
+  "columns": {
+    "reorderable": true,
+    "groups": [
+      { "id": "backlog", "title": "Backlog", "meta": { "color": "#6f6a7c" } },
+      { "id": "todo", "title": "A Fazer", "meta": { "color": "#2264c4" } },
+      { "id": "doing", "title": "Fazendo", "limit": 3, "meta": { "color": "#9a6b00" } },
+      { "id": "done", "title": "Feito", "meta": { "color": "#1b6e3c" } },
+      { "id": "archived", "title": "Arquivado", "locked": true, "meta": { "color": "#b3261e" } }
+    ]
+  },
   "card": {
     "blocks": [
       { "type": "text", "field": "title", "variant": "title" },

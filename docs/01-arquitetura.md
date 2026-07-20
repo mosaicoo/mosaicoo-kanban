@@ -161,6 +161,25 @@ hatch de código) → `config.card` (declarativo) → cartão default (título/i
 lido pela UI para tingir o cabeçalho — cabeçalhos coloridos por domínio sem a
 lib interpretar `meta` além disso.
 
+### 4.2 Reordenação de colunas e lanes (F5.5)
+
+A ordem dos grupos ESTÁTICOS vive no `BoardState` (`columnOrder`/`laneOrder`),
+mutável pelo comando `moveGroup { axis, groupId, index }` — com undo/redo,
+eventos `before/after:group-move` (cancelável) e o mesmo `CommandResult`.
+Só eixo estático, opt-in por `reorderable: true` (default **false**), sem
+`sortGroups` (a UI e o comando recusam com `not-reorderable` fora disso).
+Eixo derivado segue os dados. `applyRemote`/adapters propagam a nova ordem
+(`KanbanChange` ganhou `move-group`; o LocalStorage grava a ordem na config).
+
+Na UI, o reorder é por **arraste nativo HTML5** nos cabeçalhos + **teclado**
+(Ctrl+←/→ colunas, Ctrl+↑/↓ lanes, com foco preservado e anúncio no aria-live).
+Decisão de arquitetura: o reorder NÃO usa `@angular/cdk/drag-drop` — a lista de
+reorder é ancestral das células de cartão no DOM, e pô-las no mesmo mecanismo
+CDK confunde a detecção de alvo (cartões param de arrastar). HTML5 nativo isola
+o reorder do CDK (que segue exclusivo dos cartões). A grade de swimlanes foi
+reestruturada de CSS grid para flex (cabeçalho + linhas de lane) para viabilizar
+o arraste da lane inteira.
+
 ## 5. API pública inicial (esboço)
 
 ```ts

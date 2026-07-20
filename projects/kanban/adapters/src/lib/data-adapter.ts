@@ -1,4 +1,4 @@
-import { BoardConfig, CellRef, KanbanItem } from '@mosaicoo/kanban/core';
+import { BoardConfig, CellRef, KanbanAxis, KanbanItem } from '@mosaicoo/kanban/core';
 
 /**
  * Mudança de dados do board, SERIALIZÁVEL — é o que viaja para o adapter
@@ -18,6 +18,15 @@ export type KanbanChange = { items: readonly KanbanItem[] } & (
       changes: Record<string, unknown>;
     }
   | { type: 'remove'; item: KanbanItem }
+  | {
+      type: 'move-group';
+      axis: KanbanAxis;
+      groupId: string;
+      from: number;
+      to: number;
+      /** Nova ordem completa dos ids do eixo (para adapters de snapshot). */
+      order: readonly string[];
+    }
 );
 
 /**

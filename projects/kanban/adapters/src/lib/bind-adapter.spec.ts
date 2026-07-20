@@ -129,6 +129,69 @@ describe('LocalStorageKanbanAdapter', () => {
     const reset = await new LocalStorageKanbanAdapter('mkb-test', seed).load();
     expect(reset.items?.find((i) => i.id === 'a')?.['column']).toBe('todo');
   });
+
+  it('persiste a reordenação de grupos (ordem sobrevive ao reload)', async () => {
+    localStorage.clear();
+    const seedR: BoardConfig = {
+      columns: { reorderable: true, groups: [{ id: 'todo' }, { id: 'done' }, { id: 'wip' }] },
+      items: [],
+    };
+    const adapter = new LocalStorageKanbanAdapter('mkb-reorder', seedR);
+    const board = await loadBoard(adapter);
+    board.execute({ type: 'moveGroup', axis: 'columns', groupId: 'wip', index: 0 });
+    await flush();
+
+    const reloaded = await new LocalStorageKanbanAdapter('mkb-reorder', seedR).load();
+    const board2 = await loadBoard(new LocalStorageKanbanAdapter('mkb-reorder', seedR));
+    expect(board2.columns().map((g) => g.id)).toEqual(['wip', 'todo', 'done']);
+    // a ordem foi gravada na própria config (eixo estático reordenado)
+    const groups = (reloaded.columns as { groups: { id: string }[] }).groups;
+    expect(groups.map((g) => g.id)).toEqual(['wip', 'todo', 'done']);
+  });
+});
+
+describe('reorder de grupos via bindAdapter', () => {
+  const seedR: BoardConfig = {
+    columns: { reorderable: true, groups: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] },
+    items: [],
+  };
+
+  it('persiste move-group e faz rollback à posição original se rejeitado', async () => {
+    const adapter = new MemoryKanbanAdapter(seedR, {
+      failOn: (c) => c.type === 'move-group',
+    });
+    const errors: string[] = [];
+    const board = await loadBoard(adapter, {
+      onPersistError: (_e, c) => errors.push(c.type),
+    });
+    board.execute({ type: 'moveGroup', axis: 'columns', groupId: 'a', index: 2 });
+    expect(board.columns().map((g) => g.id)).toEqual(['b', 'c', 'a']); // otimista
+    await flush();
+    expect(errors).toEqual(['move-group']);
+    expect(board.columns().map((g) => g.id)).toEqual(['a', 'b', 'c']); // rollback
+  });
+
+  it('tempo real: move-group remoto reordena sem re-persistir', async () => {
+    const adapter = new MemoryKanbanAdapter(seedR);
+    const persisted: string[] = [];
+    vi.spyOn(adapter, 'persist').mockImplementation((c) => {
+      persisted.push(c.type);
+      return Promise.resolve();
+    });
+    const board = await loadBoard(adapter);
+    adapter.emitRemote({
+      type: 'move-group',
+      axis: 'columns',
+      groupId: 'c',
+      from: 2,
+      to: 0,
+      order: ['c', 'a', 'b'],
+      items: [],
+    });
+    await flush();
+    expect(board.columns().map((g) => g.id)).toEqual(['c', 'a', 'b']);
+    expect(persisted).toHaveLength(0);
+  });
 });
 
 describe('RestKanbanAdapter (esqueleto)', () => {

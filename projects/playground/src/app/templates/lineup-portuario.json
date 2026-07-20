@@ -9,7 +9,15 @@
       { "id": "concluido", "title": "Concluído", "meta": { "color": "#1b6e3c" } }
     ]
   },
-  "lanes": { "field": "terminal", "sortGroups": "asc" },
+  "lanes": {
+    "field": "terminal",
+    "reorderable": true,
+    "groups": [
+      { "id": "T1 — Granéis" },
+      { "id": "T2 — Contêineres" },
+      { "id": "T3 — Líquidos" }
+    ]
+  },
   "rules": {
     "transitions": [
       { "from": "esperado", "to": "fila" },

@@ -214,9 +214,17 @@ function validateAxis(
   }
 
   if (!Array.isArray(axis)) {
-    const cfg = axis as { field?: unknown; sortGroups?: unknown; groups?: unknown };
+    const cfg = axis as {
+      field?: unknown;
+      sortGroups?: unknown;
+      groups?: unknown;
+      reorderable?: unknown;
+    };
     if (cfg.field !== undefined && (typeof cfg.field !== 'string' || cfg.field === '')) {
       err(`${path}.field`, 'deve ser uma string não vazia');
+    }
+    if (cfg.reorderable !== undefined && typeof cfg.reorderable !== 'boolean') {
+      err(`${path}.reorderable`, 'deve ser boolean');
     }
     if (
       cfg.sortGroups !== undefined &&

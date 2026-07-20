@@ -7,6 +7,8 @@ import {
   BoardState,
   CellRef,
   CommandResult,
+  GroupMoveEventData,
+  KanbanAxis,
   KanbanCommand,
   KanbanEvents,
   KanbanGroup,
@@ -90,6 +92,13 @@ export class KanbanBoard {
       items: config.items ?? [],
       filters: config.filters ?? [],
       readOnly: config.readOnly ?? false,
+      columnOrder: this.columnsAxis.isStatic
+        ? this.columnsAxis.groups.map((g) => g.id)
+        : [],
+      laneOrder:
+        this.lanesAxis?.isStatic === true
+          ? this.lanesAxis.groups.map((g) => g.id)
+          : [],
     });
     this.store.subscribe((state) => this.emitter.emit('change', state));
   }
@@ -134,6 +143,8 @@ export class KanbanBoard {
         return this.applyUpdate(command.itemId, command.changes, DO);
       case 'removeItem':
         return this.applyRemove(command.itemId, DO);
+      case 'moveGroup':
+        return this.applyMoveGroup(command.axis, command.groupId, command.index, DO);
       case 'setFilters':
         this.store.set({ filters: Object.freeze([...command.filters]) });
         return ok();
@@ -166,6 +177,8 @@ export class KanbanBoard {
         return this.applyUpdate(command.itemId, command.changes, REMOTE);
       case 'removeItem':
         return this.applyRemove(command.itemId, REMOTE);
+      case 'moveGroup':
+        return this.applyMoveGroup(command.axis, command.groupId, command.index, REMOTE);
       default:
         return fail('unsupported-remote-command');
     }
@@ -214,6 +227,8 @@ export class KanbanBoard {
         return this.applyUpdate(cmd.itemId, cmd.changes, REDO);
       case 'removeItem':
         return this.applyRemove(cmd.itemId, REDO);
+      case 'moveGroup':
+        return this.applyMoveGroup(cmd.axis, cmd.groupId, cmd.index, REDO);
       case 'insertItem': {
         const items = [...this.state.items];
         items.splice(Math.min(cmd.globalIndex, items.length), 0, freezeItem(cmd.item));
@@ -544,6 +559,82 @@ export class KanbanBoard {
     return ok();
   }
 
+  // ---- Reordenação de grupos (colunas/lanes) --------------------------------
+
+  /** O eixo é reordenável? (estático, opt-in `reorderable`, sem sortGroups). */
+  isReorderable(axis: KanbanAxis): boolean {
+    const norm = axis === 'columns' ? this.columnsAxis : this.lanesAxis;
+    return (
+      !!norm && norm.isStatic && norm.reorderable && norm.sortGroups === undefined
+    );
+  }
+
+  /** Dry-run do moveGroup — mesma cadeia do commit (preview == commit). */
+  canMoveGroup(axis: KanbanAxis, groupId: string, index: number): CommandResult {
+    if (this.destroyed) return fail(MOVE_REASONS.destroyed);
+    return this.validateMoveGroup(axis, groupId, index, true).result;
+  }
+
+  private validateMoveGroup(
+    axis: KanbanAxis,
+    groupId: string,
+    _index: number,
+    enforce: boolean,
+  ): { result: CommandResult; order?: string[]; from?: number } {
+    const norm = axis === 'columns' ? this.columnsAxis : this.lanesAxis;
+    if (!norm) return { result: fail(MOVE_REASONS.unknownGroup) };
+    if (enforce && this.state.readOnly) return { result: fail(MOVE_REASONS.readOnly) };
+    if (enforce && !this.isReorderable(axis)) {
+      return { result: fail(MOVE_REASONS.notReorderable) };
+    }
+    const order = [
+      ...(axis === 'columns' ? this.state.columnOrder : this.state.laneOrder),
+    ];
+    const from = order.indexOf(groupId);
+    if (from === -1) return { result: fail(MOVE_REASONS.unknownGroup) };
+    return { result: ok(), order, from };
+  }
+
+  private applyMoveGroup(
+    axis: KanbanAxis,
+    groupId: string,
+    index: number,
+    opts: ApplyOptions,
+  ): CommandResult {
+    const { result, order, from } = this.validateMoveGroup(
+      axis,
+      groupId,
+      index,
+      opts.enforce,
+    );
+    if (!result.ok || !order || from === undefined) return result;
+
+    const to = Math.max(0, Math.min(index, order.length - 1));
+    if (to === from) return ok(); // no-op
+
+    order.splice(from, 1);
+    order.splice(to, 0, groupId);
+
+    const data: GroupMoveEventData = { axis, groupId, from, to, order };
+    if (opts.cancelable) {
+      const ev = cancelable(data);
+      this.emitter.emit('before:group-move', ev);
+      if (ev.canceled) return fail(ev.reason ?? MOVE_REASONS.canceled);
+    }
+
+    this.store.set(
+      axis === 'columns' ? { columnOrder: order } : { laneOrder: order },
+    );
+    if (opts.record) {
+      this.pushHistory({
+        undo: { type: 'moveGroup', axis, groupId, index: from },
+        redo: { type: 'moveGroup', axis, groupId, index: to },
+      });
+    }
+    this.emitter.emit('after:group-move', data);
+    return ok();
+  }
+
   // ---- Infra interna ----------------------------------------------------------
 
   private pushHistory(entry: HistoryEntry): void {
@@ -635,9 +726,18 @@ export class KanbanBoard {
   private resolveGroups(axis: NormalizedAxis): KanbanGroup[] {
     let groups: KanbanGroup[];
     if (axis.isStatic) {
-      groups = axis.groups.map((g) => ({
-        ...g,
-        count: this.countByField(axis.field, g.id),
+      // ordem vem do estado (mutável via moveGroup); grupos novos que não
+      // estejam na ordem entram ao final, na ordem declarada.
+      const order =
+        axis === this.columnsAxis ? this.state.columnOrder : this.state.laneOrder;
+      const byId = new Map(axis.groups.map((g) => [g.id, g]));
+      const ordered = [
+        ...order.filter((id) => byId.has(id)),
+        ...axis.groups.map((g) => g.id).filter((id) => !order.includes(id)),
+      ];
+      groups = ordered.map((id) => ({
+        ...(byId.get(id) as KanbanGroupDef),
+        count: this.countByField(axis.field, id),
         derived: false,
       }));
     } else {

@@ -221,8 +221,11 @@ export class MosKanbanCell {
     return lane ? `${this.columnId()} · ${lane}` : this.columnId();
   }
 
-  /** O CDK pergunta se o item pode ENTRAR — a resposta vem do core. */
-  protected readonly enterPredicate = (drag: CdkDrag<string>): boolean =>
+  /** O CDK pergunta se o item pode ENTRAR — a resposta vem do core. Drags de
+   * grupo (coluna/lane, data = objeto) NÃO entram em célula: só cartões
+   * (data = id string). */
+  protected readonly enterPredicate = (drag: CdkDrag<unknown>): boolean =>
+    typeof drag.data === 'string' &&
     canEnterCell(this.board(), drag.data, this.columnId(), this.laneId());
 
   protected onDrop(event: CdkDragDrop<unknown, unknown, string>): void {

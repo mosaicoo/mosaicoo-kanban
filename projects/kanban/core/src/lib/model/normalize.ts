@@ -6,6 +6,7 @@ export interface NormalizedAxis {
   isStatic: boolean;
   groups: KanbanGroupDef[];
   sortGroups?: 'asc' | 'desc';
+  reorderable: boolean;
 }
 
 export interface NormalizedConfig {
@@ -21,7 +22,12 @@ export function normalizeAxis(
   defaultField: string,
 ): NormalizedAxis {
   if (Array.isArray(input)) {
-    return { field: defaultField, isStatic: true, groups: input.map(toGroupDef) };
+    return {
+      field: defaultField,
+      isStatic: true,
+      groups: input.map(toGroupDef),
+      reorderable: false,
+    };
   }
   const groups = input.groups?.map(toGroupDef) ?? [];
   return {
@@ -29,6 +35,7 @@ export function normalizeAxis(
     isStatic: groups.length > 0,
     groups,
     sortGroups: input.sortGroups,
+    reorderable: input.reorderable === true,
   };
 }
 

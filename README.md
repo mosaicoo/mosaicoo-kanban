@@ -7,7 +7,7 @@
 > zero-dependency core. Product of the [Mosaicoo](https://github.com/mosaicoo)
 > ecosystem, independent by design.
 
-**Status: pre-release (0.x) — F5.5 (declarative cards) done.**
+**Status: pre-release (0.x) — F5.5 (declarative cards + column/lane reorder) done.**
 Architecture and phased roadmap (pt-BR): [docs/01-arquitetura.md](docs/01-arquitetura.md).
 
 ## Packages & layout

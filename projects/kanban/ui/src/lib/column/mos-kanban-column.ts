@@ -32,7 +32,25 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MosKanbanCell],
   template: `
-    <header class="mkb-col-header" [class.mkb-col-accented]="!!color()">
+    <header
+      class="mkb-col-header"
+      [class.mkb-col-accented]="!!color()"
+      [class.mkb-col-reorderable]="reorderable()"
+      [attr.tabindex]="reorderable() ? 0 : null"
+      [attr.data-column-header]="column().id"
+      [attr.role]="reorderable() ? 'button' : null"
+      [attr.draggable]="reorderable() ? true : null"
+      [attr.aria-label]="reorderable() ? 'Coluna ' + (column().title ?? column().id) + ' — Ctrl+setas para reordenar' : null"
+      [attr.aria-keyshortcuts]="reorderable() ? 'Control+ArrowLeft Control+ArrowRight' : null"
+      (keydown)="onHeaderKeydown($event)"
+      (dragstart)="headerDragStart.emit($event)"
+      (dragover)="headerDragOver.emit($event)"
+      (drop)="headerDrop.emit($event)"
+      (dragend)="headerDragEnd.emit()"
+    >
+      @if (reorderable()) {
+        <span class="mkb-col-grip" aria-hidden="true">⠿</span>
+      }
       <span class="mkb-col-title">{{ column().title ?? column().id }}</span>
       <span
         class="mkb-col-count"
@@ -73,9 +91,26 @@ import {
     .mkb-col-header {
       display: flex;
       align-items: center;
-      justify-content: space-between;
       gap: 8px;
       padding: 10px 12px;
+    }
+    .mkb-col-header .mkb-col-title {
+      flex: 1;
+    }
+    .mkb-col-header:focus-visible {
+      outline: none;
+      box-shadow: var(--mkb-focus-ring, 0 0 0 3px rgba(94, 53, 177, 0.35));
+      border-radius: var(--mkb-radius-sm, 6px);
+    }
+    .mkb-col-grip {
+      cursor: grab;
+      color: var(--mkb-muted, #6f6a7c);
+      font-size: 12px;
+      line-height: 1;
+      user-select: none;
+    }
+    .mkb-col-grip:active {
+      cursor: grabbing;
     }
     /* meta.color da coluna: cabeçalho tingido + barra de topo (referência) */
     .mkb-col-header.mkb-col-accented {
@@ -113,6 +148,7 @@ export class MosKanbanColumn {
   readonly cardTemplate = input<TemplateRef<KanbanCardContext> | null>(null);
   readonly cardConfig = input<KanbanCardConfig | null>(null);
   readonly readOnly = input(false);
+  readonly reorderable = input(false);
   readonly selection = input<readonly string[]>([]);
 
   readonly cardActivate = output<KanbanCardActivation>();
@@ -120,6 +156,13 @@ export class MosKanbanColumn {
   readonly cardKey = output<KanbanCardKeyEvent>();
   readonly cardAction = output<KanbanBlockActionEvent>();
   readonly dropRejected = output<KanbanDropRejection>();
+  /** Ctrl+←/→ no cabeçalho: pedido de reordenação (o board executa). */
+  readonly reorderKey = output<'left' | 'right'>();
+  /** HTML5 DnD do cabeçalho (isolado do CDK dos cartões — o board reordena). */
+  readonly headerDragStart = output<DragEvent>();
+  readonly headerDragOver = output<DragEvent>();
+  readonly headerDrop = output<DragEvent>();
+  readonly headerDragEnd = output<void>();
 
   protected readonly isFull = computed(() => {
     const { count, limit } = this.column();
@@ -132,4 +175,15 @@ export class MosKanbanColumn {
     const c = this.column().meta?.['color'];
     return typeof c === 'string' ? c : null;
   });
+
+  protected onHeaderKeydown(event: KeyboardEvent): void {
+    if (!this.reorderable() || !(event.ctrlKey || event.metaKey)) return;
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      this.reorderKey.emit('left');
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      this.reorderKey.emit('right');
+    }
+  }
 }

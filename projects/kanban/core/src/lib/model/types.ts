@@ -37,6 +37,10 @@ export interface KanbanAxisConfig {
   groups?: Array<string | KanbanGroupDef>;
   /** Ordenação dos grupos por id; ausente = ordem declarada/de aparição. */
   sortGroups?: 'asc' | 'desc';
+  /** Opt-in: permite reordenar os grupos (comando moveGroup / drag do header).
+   * Só vale para eixo ESTÁTICO sem sortGroups. Default false — nenhum host
+   * ganha colunas/lanes arrastáveis sem pedir. */
+  reorderable?: boolean;
 }
 
 /** Açúcar: um array de grupos equivale a um eixo estático com field default. */
@@ -88,7 +92,14 @@ export interface BoardState {
   readonly filters: readonly KanbanFilter[];
   readonly selection: readonly string[];
   readonly readOnly: boolean;
+  /** Ordem atual dos grupos ESTÁTICOS de cada eixo (ids). Vazio em eixo
+   * derivado (a ordem vem dos dados). Mutável via comando moveGroup. */
+  readonly columnOrder: readonly string[];
+  readonly laneOrder: readonly string[];
 }
+
+/** Qual eixo um comando/consulta de grupo endereça. */
+export type KanbanAxis = 'columns' | 'lanes';
 
 /** Célula = interseção coluna × lane (lane ausente quando o eixo não existe). */
 export interface CellRef {
@@ -109,6 +120,7 @@ export type KanbanCommand =
   | { type: 'addItem'; item: KanbanItem; to?: MoveTarget }
   | { type: 'updateItem'; itemId: string; changes: Record<string, unknown> }
   | { type: 'removeItem'; itemId: string }
+  | { type: 'moveGroup'; axis: KanbanAxis; groupId: string; index: number }
   | { type: 'setFilters'; filters: KanbanFilter[] }
   | { type: 'setSelection'; itemIds: string[] }
   | { type: 'setReadOnly'; readOnly: boolean };
@@ -181,6 +193,14 @@ export interface UpdateEventData {
 export interface RemoveEventData {
   item: KanbanItem;
 }
+export interface GroupMoveEventData {
+  axis: KanbanAxis;
+  groupId: string;
+  from: number;
+  to: number;
+  /** Nova ordem completa dos ids do eixo (já aplicada nos after:*). */
+  order: readonly string[];
+}
 
 export type KanbanEvents = {
   change: BoardState;
@@ -192,6 +212,8 @@ export type KanbanEvents = {
   'after:update': UpdateEventData;
   'before:remove': CancelableEvent<RemoveEventData>;
   'after:remove': RemoveEventData;
+  'before:group-move': CancelableEvent<GroupMoveEventData>;
+  'after:group-move': GroupMoveEventData;
 };
 
 export interface ValidationIssue {
