@@ -390,6 +390,13 @@ interface MenuState {
       width: max-content;
       min-width: 100%;
     }
+    /* espaçamento ENTRE as linhas de lane (o gap do inner só separava o
+     * cabeçalho do bloco de lanes) */
+    .mkb-lanes {
+      display: flex;
+      flex-direction: column;
+      gap: var(--mkb-lane-gap, var(--mkb-gap, 12px));
+    }
     .mkb-grid-head,
     .mkb-lane-row {
       display: flex;
