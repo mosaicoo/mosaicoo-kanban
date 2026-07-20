@@ -55,8 +55,7 @@
   align-items: center;
   gap: 8px;
 
-  .pg-filter {
-    min-width: 200px;
+  select {
     padding: 7px 10px;
     border: 1px solid var(--mkb-border-strong);
     border-radius: var(--mkb-radius-sm);
@@ -64,6 +63,7 @@
     font-size: 13px;
     background: var(--mkb-card-bg);
     color: var(--mkb-foreground);
+    cursor: pointer;
 
     &:focus-visible {
       outline: none;

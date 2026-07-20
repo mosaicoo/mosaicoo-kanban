@@ -1,0 +1,33 @@
+{
+  "columns": [
+    { "id": "novo", "title": "Novo contato" },
+    { "id": "qualificacao", "title": "Qualificação" },
+    { "id": "visita", "title": "Visita" },
+    { "id": "proposta", "title": "Proposta" },
+    { "id": "analise", "title": "Análise", "limit": 2 },
+    { "id": "contrato", "title": "Contrato" },
+    { "id": "concluido", "title": "Concluído" },
+    { "id": "perdido", "title": "Perdido" }
+  ],
+  "rules": {
+    "transitions": [
+      { "from": "novo", "to": ["qualificacao", "perdido"] },
+      { "from": "qualificacao", "to": ["visita", "perdido"] },
+      { "from": "visita", "to": ["proposta", "perdido"] },
+      { "from": "proposta", "to": ["analise", "perdido"] },
+      { "from": "analise", "to": ["contrato", "perdido"] },
+      { "from": "contrato", "to": ["concluido", "perdido"] }
+    ]
+  },
+  "sort": { "field": "valor", "direction": "desc" },
+  "items": [
+    { "id": "IMB-01", "column": "novo", "title": "Apto 2q — Pituba", "valor": 520000, "badge": "R$ 520 mil" },
+    { "id": "IMB-02", "column": "novo", "title": "Casa 4q — Alphaville", "valor": 1850000, "badge": "R$ 1,85 mi" },
+    { "id": "IMB-03", "column": "qualificacao", "title": "Apto 3q — Graça", "valor": 890000, "badge": "R$ 890 mil" },
+    { "id": "IMB-04", "column": "visita", "title": "Cobertura — Barra", "valor": 2300000, "badge": "R$ 2,3 mi" },
+    { "id": "IMB-05", "column": "proposta", "title": "Apto 1q — Rio Vermelho", "valor": 380000, "badge": "R$ 380 mil" },
+    { "id": "IMB-06", "column": "analise", "title": "Sala comercial — Iguatemi", "valor": 640000, "badge": "R$ 640 mil" },
+    { "id": "IMB-07", "column": "contrato", "title": "Casa 3q — Stella Maris", "valor": 1200000, "badge": "R$ 1,2 mi" },
+    { "id": "IMB-08", "column": "perdido", "title": "Apto 2q — Imbuí", "valor": 410000, "badge": "R$ 410 mil" }
+  ]
+}

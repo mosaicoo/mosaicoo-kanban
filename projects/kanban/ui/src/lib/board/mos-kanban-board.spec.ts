@@ -10,7 +10,13 @@ import { MosKanbanBoard } from './mos-kanban-board';
 @Component({
   imports: [MosKanbanBoard, MosKanbanCardDef],
   template: `
-    <mos-kanban-board [board]="board()" [loading]="loading()" [error]="error()">
+    <mos-kanban-board
+      [board]="board()"
+      [loading]="loading()"
+      [error]="error()"
+      [itemActions]="actions()"
+      (itemAction)="lastAction = $event.actionId + ':' + $event.item.id"
+    >
       @if (useTemplate()) {
         <ng-template mosKanbanCard let-item>
           <em class="custom-card">{{ item['title'] }}!</em>
@@ -24,6 +30,8 @@ class Host {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly useTemplate = signal(false);
+  readonly actions = signal<{ id: string; label: string }[]>([]);
+  lastAction = '';
 }
 
 const demoBoard = () =>
@@ -105,6 +113,80 @@ describe('MosKanbanBoard', () => {
     await fixture.whenStable();
     expect(el.textContent).toContain('somente leitura');
     expect(el.querySelector('.mkb-readonly')).toBeTruthy();
+  });
+
+  it('com lanes: grade coluna × lane, células endereçáveis e headers', async () => {
+    const fixture = await render();
+    const board = createBoard({
+      columns: ['fila', 'operando'],
+      lanes: [{ id: 'T1', title: 'Terminal 1' }, { id: 'T2' }],
+      items: [
+        { id: 'n1', column: 'fila', lane: 'T1' },
+        { id: 'n2', column: 'operando', lane: 'T2' },
+      ],
+    });
+    host.board.set(board);
+    await fixture.whenStable();
+    expect(el.querySelectorAll('mos-kanban-cell')).toHaveLength(4);
+    expect(el.querySelector('[data-lane-header="T1"]')?.textContent).toContain(
+      'Terminal 1',
+    );
+    expect(
+      el.querySelector('[data-column="fila"][data-lane="T1"] [data-item="n1"]'),
+    ).toBeTruthy();
+    expect(
+      el.querySelector('[data-column="operando"][data-lane="T2"] [data-item="n2"]'),
+    ).toBeTruthy();
+  });
+
+  it('agrupamento dinâmico: lanes derivadas somem/nascem com os valores', async () => {
+    const fixture = await render();
+    const board = createBoard({
+      columns: ['fila'],
+      lanes: { field: 'terminal' },
+      items: [{ id: 'n1', column: 'fila', terminal: 'T1' }],
+    });
+    host.board.set(board);
+    await fixture.whenStable();
+    expect(el.querySelector('[data-lane-header="T1"]')).toBeTruthy();
+    board.execute({ type: 'updateItem', itemId: 'n1', changes: { terminal: 'T9' } });
+    await fixture.whenStable();
+    expect(el.querySelector('[data-lane-header="T1"]')).toBeNull();
+    expect(el.querySelector('[data-lane-header="T9"]')).toBeTruthy();
+  });
+
+  it('clique seleciona (e ctrl+clique alterna) refletindo no core', async () => {
+    const fixture = await render();
+    const board = demoBoard();
+    host.board.set(board);
+    await fixture.whenStable();
+    (el.querySelector('[data-item="1"]') as HTMLElement).click();
+    await fixture.whenStable();
+    expect(board.state.selection).toEqual(['1']);
+    expect(el.querySelector('[data-item="1"]')?.classList).toContain('is-selected');
+
+    const card2 = el.querySelector('[data-item="2"]') as HTMLElement;
+    card2.dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }));
+    await fixture.whenStable();
+    expect(board.state.selection).toEqual(['1', '2']);
+  });
+
+  it('menu contextual: abre com as ações, dispara itemAction e fecha', async () => {
+    const fixture = await render();
+    host.actions.set([{ id: 'open', label: 'Abrir' }]);
+    host.board.set(demoBoard());
+    await fixture.whenStable();
+    const card = el.querySelector('[data-item="1"]') as HTMLElement;
+    card.dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true, clientX: 50, clientY: 60 }),
+    );
+    await fixture.whenStable();
+    const menuButton = el.querySelector('.mkb-menu button') as HTMLButtonElement;
+    expect(menuButton?.textContent).toContain('Abrir');
+    menuButton.click();
+    await fixture.whenStable();
+    expect(host.lastAction).toBe('open:1');
+    expect(el.querySelector('.mkb-menu')).toBeNull();
   });
 
   it('emite itemMove espelhando o after:move do core', async () => {

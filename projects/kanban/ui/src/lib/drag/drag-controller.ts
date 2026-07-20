@@ -7,15 +7,19 @@ import { CommandResult, KanbanBoard } from '@mosaicoo/kanban/core';
  *
  * Preview e commit usam o MESMO caminho (board.canMove / moveItem): o que o
  * indicador de drop mostra é exatamente o que o solto faz.
+ *
+ * Uma "célula" é a interseção coluna × lane; sem eixo de lanes, a célula é a
+ * coluna inteira (laneId undefined).
  */
 
-/** O item pode ENTRAR na coluna? (indicador durante o arrasto) */
-export function canEnterColumn(
+/** O item pode ENTRAR na célula? (indicador durante o arrasto) */
+export function canEnterCell(
   board: KanbanBoard,
   itemId: string,
   columnId: string,
+  laneId?: string,
 ): boolean {
-  return board.canMove(itemId, { column: columnId }).ok;
+  return board.canMove(itemId, { column: columnId, lane: laneId }).ok;
 }
 
 /**
@@ -28,14 +32,17 @@ export function resolveDropIndex(
   itemId: string,
   columnId: string,
   visibleIndex: number,
+  laneId?: string,
 ): number | undefined {
   const visible = board
-    .visibleItemsIn(columnId)
+    .visibleItemsIn(columnId, laneId)
     .filter((item) => item.id !== itemId);
   if (visibleIndex >= visible.length) return undefined; // fim da célula
 
   const referenceId = visible[visibleIndex]?.id;
-  const cellOrder = board.itemsIn(columnId).filter((item) => item.id !== itemId);
+  const cellOrder = board
+    .itemsIn(columnId, laneId)
+    .filter((item) => item.id !== itemId);
   const index = cellOrder.findIndex((item) => item.id === referenceId);
   return index === -1 ? undefined : index;
 }
@@ -46,13 +53,15 @@ export function executeDrop(
   itemId: string,
   columnId: string,
   visibleIndex: number,
+  laneId?: string,
 ): CommandResult {
   return board.execute({
     type: 'moveItem',
     itemId,
     to: {
       column: columnId,
-      index: resolveDropIndex(board, itemId, columnId, visibleIndex),
+      lane: laneId,
+      index: resolveDropIndex(board, itemId, columnId, visibleIndex, laneId),
     },
   });
 }

@@ -1,14 +1,39 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, effect, signal } from '@angular/core';
 
-import { createBoard, MKB_VERSION } from '@mosaicoo/kanban/core';
+import { BoardConfig, createBoard, KanbanBoard, MKB_VERSION } from '@mosaicoo/kanban/core';
 import {
   KanbanDropRejection,
+  KanbanItemAction,
+  KanbanItemActionEvent,
   MosKanbanBoard,
   MosKanbanCardDef,
 } from '@mosaicoo/kanban/ui';
 
-/** Demo F2: Kanban clássico — colunas estáticas, WIP limit, coluna travada,
- * filtro de texto, undo/redo e cartão custom. Tudo local (adapters na F4). */
+import kanbanClassico from './templates/kanban-classico.json';
+import lineupPortuario from './templates/lineup-portuario.json';
+import pipelineImobiliario from './templates/pipeline-imobiliario.json';
+
+/**
+ * Demo F3: os TRÊS domínios rodando só com config JSON (docs/01 §4) — o board
+ * é criado direto do template, sem código de domínio. Persistência chega na F4.
+ * O cast via unknown é do import estático do TS; o gate real de uma config
+ * vinda de fora é o validateConfig/createBoard (runtime).
+ */
+const TEMPLATES: Record<string, { label: string; config: BoardConfig }> = {
+  classico: {
+    label: 'Kanban clássico',
+    config: kanbanClassico as unknown as BoardConfig,
+  },
+  portuario: {
+    label: 'Lineup portuário (swimlanes)',
+    config: lineupPortuario as unknown as BoardConfig,
+  },
+  imobiliario: {
+    label: 'Pipeline imobiliário',
+    config: pipelineImobiliario as unknown as BoardConfig,
+  },
+};
+
 @Component({
   selector: 'app-root',
   imports: [MosKanbanBoard, MosKanbanCardDef],
@@ -17,59 +42,82 @@ import {
 })
 export class App {
   protected readonly version = MKB_VERSION;
+  protected readonly templates = Object.entries(TEMPLATES).map(([key, t]) => ({
+    key,
+    label: t.label,
+  }));
 
-  protected readonly board = createBoard({
-    columns: [
-      { id: 'backlog', title: 'Backlog' },
-      { id: 'todo', title: 'A Fazer' },
-      { id: 'doing', title: 'Fazendo', limit: 3 },
-      { id: 'done', title: 'Feito' },
-      { id: 'archived', title: 'Arquivado', locked: true },
-    ],
-    items: [
-      { id: 'MKB-1', column: 'backlog', title: 'Swimlanes e agrupamento dinâmico', tag: 'F3' },
-      { id: 'MKB-2', column: 'backlog', title: 'Filtros e pesquisa na UI', tag: 'F3' },
-      { id: 'MKB-3', column: 'todo', title: 'Adapter REST de referência', tag: 'F4' },
-      { id: 'MKB-4', column: 'todo', title: 'Tempo real via connect()', tag: 'F4' },
-      { id: 'MKB-5', column: 'doing', title: 'Drag and drop com CDK', tag: 'F2' },
-      { id: 'MKB-6', column: 'doing', title: 'Estados vazio/carregando/erro', tag: 'F2' },
-      { id: 'MKB-7', column: 'done', title: 'Core headless (zero deps)', tag: 'F1' },
-      { id: 'MKB-8', column: 'done', title: 'Guard-rail de API pública', tag: 'F0' },
-      { id: 'MKB-9', column: 'archived', title: 'Scaffold do workspace', tag: 'F0' },
-    ],
-  });
+  protected readonly templateKey = signal('classico');
+  protected readonly board = computed<KanbanBoard>(() =>
+    createBoard(TEMPLATES[this.templateKey()]!.config),
+  );
+
+  protected readonly itemActions: KanbanItemAction[] = [
+    { id: 'detalhes', label: 'Ver detalhes' },
+    { id: 'remover', label: 'Remover item' },
+  ];
 
   /** Ponte de reatividade do playground (a lib tem a sua própria). */
   private readonly revision = signal(0);
-  protected readonly canUndo = computed(() => (this.revision(), this.board.canUndo));
-  protected readonly canRedo = computed(() => (this.revision(), this.board.canRedo));
+  protected readonly canUndo = computed(
+    () => (this.revision(), this.board().canUndo),
+  );
+  protected readonly canRedo = computed(
+    () => (this.revision(), this.board().canRedo),
+  );
   protected readonly readOnly = computed(
-    () => (this.revision(), this.board.state.readOnly),
+    () => (this.revision(), this.board().state.readOnly),
   );
 
-  protected readonly rejection = signal<string | null>(null);
-  private rejectionTimer: ReturnType<typeof setTimeout> | undefined;
+  protected readonly toast = signal<string | null>(null);
+  private toastTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
-    this.board.subscribe(() => this.revision.update((r) => r + 1));
-  }
-
-  protected onFilter(text: string): void {
-    this.board.execute({
-      type: 'setFilters',
-      filters: text.trim() ? [{ text: text.trim() }] : [],
+    effect((onCleanup) => {
+      const board = this.board();
+      const off = board.subscribe(() => this.revision.update((r) => r + 1));
+      onCleanup(() => {
+        off();
+        board.destroy();
+      });
     });
   }
 
+  protected selectTemplate(key: string): void {
+    this.templateKey.set(key);
+  }
+
   protected toggleReadOnly(): void {
-    this.board.execute({ type: 'setReadOnly', readOnly: !this.board.state.readOnly });
+    const board = this.board();
+    board.execute({ type: 'setReadOnly', readOnly: !board.state.readOnly });
   }
 
   protected onRejected(rejection: KanbanDropRejection): void {
-    this.rejection.set(
-      `Movimento recusado (${rejection.itemId} → ${rejection.columnId}): ${rejection.reason}`,
-    );
-    clearTimeout(this.rejectionTimer);
-    this.rejectionTimer = setTimeout(() => this.rejection.set(null), 3500);
+    const cell = rejection.laneId
+      ? `${rejection.columnId} × ${rejection.laneId}`
+      : rejection.columnId;
+    this.showToast(`Movimento recusado (${rejection.itemId} → ${cell}): ${rejection.reason}`);
+  }
+
+  protected onItemAction(event: KanbanItemActionEvent): void {
+    if (event.actionId === 'remover') {
+      const result = this.board().execute({
+        type: 'removeItem',
+        itemId: event.item.id,
+      });
+      this.showToast(
+        result.ok
+          ? `${event.item.id} removido (desfazível)`
+          : `Remoção recusada: ${(result as { reason: string }).reason}`,
+      );
+      return;
+    }
+    this.showToast(`${event.item.id}: ${event.item['title']}`);
+  }
+
+  private showToast(message: string): void {
+    this.toast.set(message);
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => this.toast.set(null), 3500);
   }
 }

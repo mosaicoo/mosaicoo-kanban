@@ -75,6 +75,46 @@ test('coluna travada (locked) não recebe nem libera cartões', async ({ page })
   await expect(page.locator('[data-column="archived"] [data-item="MKB-9"]')).toBeVisible();
 });
 
+test('swimlanes: move entre células e transição proibida é recusada', async ({ page }) => {
+  await page.getByLabel('Template de domínio').selectOption('portuario');
+  const cell = (col: string, lane: string) =>
+    page.locator(`[data-column="${col}"][data-lane="${lane}"]`);
+  await expect(cell('esperado', 'T1 — Granéis')).toBeVisible();
+
+  // esperado → fila (permitida) dentro da lane T1
+  const card = page.locator('[data-item="NAV-101"]');
+  const target = cell('fila', 'T1 — Granéis');
+  const from = await card.boundingBox();
+  const to = await target.boundingBox();
+  await page.mouse.move(from!.x + from!.width / 2, from!.y + from!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from!.x + from!.width / 2 + 12, from!.y, { steps: 4 });
+  await page.mouse.move(to!.x + to!.width / 2, to!.y + to!.height / 2, { steps: 16 });
+  await page.waitForTimeout(200);
+  await page.mouse.up();
+  await expect(
+    cell('fila', 'T1 — Granéis').locator('[data-item="NAV-101"]'),
+  ).toBeVisible();
+
+  // fila → concluido é PROIBIDO (whitelist): a célula nem aceita o item.
+  // Semântica do CDK: o placeholder (preview) fica no último container
+  // VÁLIDO do caminho — 'atracado' — e é lá que o drop commita
+  // (preview == commit; o usuário vê exatamente onde vai cair).
+  const forbidden = cell('concluido', 'T1 — Granéis');
+  const from2 = await page.locator('[data-item="NAV-101"]').boundingBox();
+  const to2 = await forbidden.boundingBox();
+  await page.mouse.move(from2!.x + from2!.width / 2, from2!.y + from2!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from2!.x + from2!.width / 2 + 12, from2!.y, { steps: 4 });
+  await page.mouse.move(to2!.x + to2!.width / 2, to2!.y + to2!.height / 2, { steps: 16 });
+  await page.waitForTimeout(200);
+  await page.mouse.up();
+  await expect(forbidden.locator('[data-item="NAV-101"]')).toHaveCount(0);
+  await expect(
+    cell('atracado', 'T1 — Granéis').locator('[data-item="NAV-101"]'),
+  ).toBeVisible();
+});
+
 test('somente leitura desabilita o drag', async ({ page }) => {
   await page.getByLabel('Somente leitura').check();
   await expect(page.getByText('somente leitura').first()).toBeVisible();

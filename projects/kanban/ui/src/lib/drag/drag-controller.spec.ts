@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createBoard } from '@mosaicoo/kanban/core';
 
-import { canEnterColumn, executeDrop, resolveDropIndex } from './drag-controller';
+import { canEnterCell, executeDrop, resolveDropIndex } from './drag-controller';
 
 const makeBoard = () =>
   createBoard({
@@ -15,11 +15,36 @@ const makeBoard = () =>
     ],
   });
 
-describe('canEnterColumn', () => {
+describe('canEnterCell', () => {
   it('espelha o veredito do core (WIP cheio bloqueia)', () => {
     const board = makeBoard();
-    expect(canEnterColumn(board, 'a', 'done')).toBe(true);
-    expect(canEnterColumn(board, 'a', 'doing')).toBe(false);
+    expect(canEnterCell(board, 'a', 'done')).toBe(true);
+    expect(canEnterCell(board, 'a', 'doing')).toBe(false);
+  });
+
+  it('avalia a CÉLULA quando há lanes (regra nomeada por lane)', () => {
+    const board = createBoard({
+      columns: ['fila', 'atracado'],
+      lanes: [{ id: 'b1', limit: 1 }, { id: 'b2' }],
+      items: [
+        { id: 'n1', column: 'atracado', lane: 'b1' },
+        { id: 'n2', column: 'fila', lane: 'b2' },
+      ],
+    });
+    expect(canEnterCell(board, 'n2', 'atracado', 'b1')).toBe(false); // lane cheia
+    expect(canEnterCell(board, 'n2', 'atracado', 'b2')).toBe(true);
+  });
+});
+
+describe('executeDrop com lanes', () => {
+  it('move para a célula coluna × lane', () => {
+    const board = createBoard({
+      columns: ['fila', 'atracado'],
+      lanes: ['b1', 'b2'],
+      items: [{ id: 'n1', column: 'fila', lane: 'b1' }],
+    });
+    expect(executeDrop(board, 'n1', 'atracado', 0, 'b2').ok).toBe(true);
+    expect(board.itemsIn('atracado', 'b2').map((i) => i.id)).toEqual(['n1']);
   });
 });
 

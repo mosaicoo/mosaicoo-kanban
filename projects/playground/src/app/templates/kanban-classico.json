@@ -1,0 +1,20 @@
+{
+  "columns": [
+    { "id": "backlog", "title": "Backlog" },
+    { "id": "todo", "title": "A Fazer" },
+    { "id": "doing", "title": "Fazendo", "limit": 3 },
+    { "id": "done", "title": "Feito" },
+    { "id": "archived", "title": "Arquivado", "locked": true }
+  ],
+  "items": [
+    { "id": "MKB-1", "column": "backlog", "title": "Swimlanes e agrupamento dinâmico", "badge": "F3" },
+    { "id": "MKB-2", "column": "backlog", "title": "Filtros e pesquisa na UI", "badge": "F3" },
+    { "id": "MKB-3", "column": "todo", "title": "Adapter REST de referência", "badge": "F4" },
+    { "id": "MKB-4", "column": "todo", "title": "Tempo real via connect()", "badge": "F4" },
+    { "id": "MKB-5", "column": "doing", "title": "Drag and drop com CDK", "badge": "F2" },
+    { "id": "MKB-6", "column": "doing", "title": "Estados vazio/carregando/erro", "badge": "F2" },
+    { "id": "MKB-7", "column": "done", "title": "Core headless (zero deps)", "badge": "F1" },
+    { "id": "MKB-8", "column": "done", "title": "Guard-rail de API pública", "badge": "F0" },
+    { "id": "MKB-9", "column": "archived", "title": "Scaffold do workspace", "badge": "F0" }
+  ]
+}

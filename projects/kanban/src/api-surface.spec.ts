@@ -34,8 +34,9 @@ describe('superfície pública de @mosaicoo/kanban', () => {
       'MosKanbanBoard',
       'MosKanbanCard',
       'MosKanbanCardDef',
+      'MosKanbanCell',
       'MosKanbanColumn',
-      'canEnterColumn',
+      'canEnterCell',
       'executeDrop',
       'resolveDropIndex',
     ]);
