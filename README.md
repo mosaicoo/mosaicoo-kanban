@@ -7,7 +7,7 @@
 > zero-dependency core. Product of the [Mosaicoo](https://github.com/mosaicoo)
 > ecosystem, independent by design.
 
-**Status: pre-release (0.x) — F3 (swimlanes + dynamic grouping) done.**
+**Status: pre-release (0.x) — F4 (adapters + real-time) done.**
 Architecture and phased roadmap (pt-BR): [docs/01-arquitetura.md](docs/01-arquitetura.md).
 
 ## Packages & layout

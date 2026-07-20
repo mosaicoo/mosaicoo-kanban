@@ -5,8 +5,8 @@
  * a API pública mudou: ou é intencional (atualize o snapshot abaixo no MESMO
  * commit, e trate o semver na release) ou é vazamento acidental (corrija).
  *
- * Exports type-only (interfaces/types) não aparecem em runtime — o entry
- * `adapters` é só contrato por ora, daí o snapshot vazio.
+ * Exports type-only (interfaces/types) não aparecem em runtime — só classes,
+ * funções e constantes entram nos snapshots.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -43,7 +43,13 @@ describe('superfície pública de @mosaicoo/kanban', () => {
   });
 
   it('adapters', () => {
-    expect(surface(adapters)).toEqual([]);
+    expect(surface(adapters)).toEqual([
+      'LocalStorageKanbanAdapter',
+      'MemoryKanbanAdapter',
+      'RestKanbanAdapter',
+      'bindAdapter',
+      'loadBoard',
+    ]);
   });
 
   it('entry primário = core + ui', () => {

@@ -132,6 +132,22 @@ export interface MoveRuleContext {
 export type KanbanRuleFn = (ctx: MoveRuleContext) => true | string;
 export type KanbanItemPredicate = (item: KanbanItem) => boolean;
 
+// ---- Contexto do host --------------------------------------------------------
+
+export type KanbanAction = 'move' | 'add' | 'update' | 'remove';
+
+/**
+ * O que o HOST fornece à instância (docs/01 §8) — permissões e locale.
+ * Sem noção de tenant: o host entrega o adapter/contexto já contextualizados.
+ * `can` roda no preview E no commit (preview == commit) e também protege o
+ * undo/redo; NÃO se aplica a eventos remotos (applyRemote), que já
+ * aconteceram na origem.
+ */
+export interface KanbanHostContext {
+  can?(action: KanbanAction, item?: KanbanItem): boolean;
+  locale?: string;
+}
+
 // ---- Eventos ---------------------------------------------------------------
 
 /** Evento cancelável (before:*). `cancel()` aborta o comando; o motivo vira o

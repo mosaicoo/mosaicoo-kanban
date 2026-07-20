@@ -10,6 +10,7 @@ import {
   KanbanEvents,
   KanbanGroup,
   KanbanGroupDef,
+  KanbanHostContext,
   KanbanItem,
   KanbanItemPredicate,
   MoveEventData,
@@ -27,6 +28,8 @@ export interface CreateBoardOptions {
   /** Registro de código nomeado (regras, predicados de filtro). Sem ele, o
    * board cria um registro próprio vazio. */
   registry?: KanbanRegistry;
+  /** Contexto do host: permissões (can) e locale — docs/01 §8. */
+  host?: KanbanHostContext;
 }
 
 /** Comando interno de histórico (não faz parte da API pública). */
@@ -44,10 +47,14 @@ interface ApplyOptions {
   record: boolean;
   /** Disparar before:* cancelável (false em undo/redo — não são vetáveis). */
   cancelable: boolean;
+  /** Aplicar readOnly + regras + host.can (false em applyRemote: o evento já
+   * aconteceu na origem; só a estrutura é validada). */
+  enforce: boolean;
 }
 
-const DO = { record: true, cancelable: true } as const;
-const REDO = { record: false, cancelable: false } as const;
+const DO = { record: true, cancelable: true, enforce: true } as const;
+const REDO = { record: false, cancelable: false, enforce: true } as const;
+const REMOTE = { record: false, cancelable: false, enforce: false } as const;
 const MAX_HISTORY = 100;
 
 const str = (v: unknown): string | undefined =>
@@ -64,6 +71,7 @@ export class KanbanBoard {
   private readonly config: BoardConfig;
   private readonly store: BoardStore;
   private readonly emitter = new Emitter<KanbanEvents>();
+  private readonly host: KanbanHostContext;
   readonly registry: KanbanRegistry;
 
   private undoStack: HistoryEntry[] = [];
@@ -76,6 +84,7 @@ export class KanbanBoard {
     this.columnsAxis = normalized.columns;
     this.lanesAxis = normalized.lanes;
     this.registry = options.registry ?? new KanbanRegistry();
+    this.host = options.host ?? {};
     this.store = new BoardStore({
       items: config.items ?? [],
       filters: config.filters ?? [],
@@ -126,6 +135,28 @@ export class KanbanBoard {
       case 'setReadOnly':
         this.store.set({ readOnly: command.readOnly });
         return ok();
+    }
+  }
+
+  /**
+   * Aplica um comando de DADOS vindo de FORA (tempo real / rollback do
+   * adapter): não entra no histórico de undo, não dispara before:* e NÃO
+   * passa por readOnly/regras/permissões — o evento já aconteceu na origem
+   * (last-write-wins). A estrutura ainda é validada (item/grupo existem).
+   */
+  applyRemote(command: KanbanCommand): CommandResult {
+    if (this.destroyed) return fail(MOVE_REASONS.destroyed);
+    switch (command.type) {
+      case 'moveItem':
+        return this.applyMove(command.itemId, command.to, REMOTE);
+      case 'addItem':
+        return this.applyAdd(command.item, command.to, REMOTE);
+      case 'updateItem':
+        return this.applyUpdate(command.itemId, command.changes, REMOTE);
+      case 'removeItem':
+        return this.applyRemove(command.itemId, REMOTE);
+      default:
+        return fail('unsupported-remote-command');
     }
   }
 
@@ -259,10 +290,14 @@ export class KanbanBoard {
   private validateMove(
     itemId: string,
     to: MoveTarget,
+    enforce = true,
   ): { result: CommandResult; item?: KanbanItem; from?: CellRef; target?: CellRef } {
     const item = this.getItem(itemId);
     if (!item) return { result: fail(MOVE_REASONS.notFound) };
-    if (this.state.readOnly) return { result: fail(MOVE_REASONS.readOnly) };
+    if (enforce && this.state.readOnly) return { result: fail(MOVE_REASONS.readOnly) };
+    if (enforce && this.host.can?.('move', item) === false) {
+      return { result: fail(MOVE_REASONS.forbidden) };
+    }
 
     const from = this.cellOf(item);
     const target: CellRef = {
@@ -283,6 +318,8 @@ export class KanbanBoard {
     ) {
       return { result: fail(MOVE_REASONS.unknownGroup) };
     }
+
+    if (!enforce) return { result: ok(), item, from, target };
 
     const ctx: MoveRuleContext = {
       item,
@@ -312,7 +349,7 @@ export class KanbanBoard {
    * numérico agrupado dinamicamente passa a string após um movimento.
    */
   private applyMove(itemId: string, to: MoveTarget, opts: ApplyOptions): CommandResult {
-    const { result, item, from, target } = this.validateMove(itemId, to);
+    const { result, item, from, target } = this.validateMove(itemId, to, opts.enforce);
     if (!result.ok || !item || !from || !target) return result;
 
     const data: MoveEventData = { item, from, to: target, index: to.index };
@@ -358,9 +395,12 @@ export class KanbanBoard {
     to: MoveTarget | undefined,
     opts: ApplyOptions,
   ): CommandResult {
-    if (this.state.readOnly) return fail(MOVE_REASONS.readOnly);
+    if (opts.enforce && this.state.readOnly) return fail(MOVE_REASONS.readOnly);
     if (typeof item.id !== 'string' || item.id === '') return fail('invalid-item');
     if (this.getItem(item.id)) return fail('duplicate-id');
+    if (opts.enforce && this.host.can?.('add', item) === false) {
+      return fail(MOVE_REASONS.forbidden);
+    }
 
     let candidate: KanbanItem = { ...item };
     if (to?.column !== undefined) {
@@ -375,8 +415,12 @@ export class KanbanBoard {
         return fail(MOVE_REASONS.unknownGroup);
       }
       const group = this.groupDef(this.columnsAxis, cell.column);
-      if (group?.locked) return fail(MOVE_REASONS.locked);
-      if (group?.limit !== undefined && this.countInColumn(cell.column) >= group.limit) {
+      if (opts.enforce && group?.locked) return fail(MOVE_REASONS.locked);
+      if (
+        opts.enforce &&
+        group?.limit !== undefined &&
+        this.countInColumn(cell.column) >= group.limit
+      ) {
         return fail(MOVE_REASONS.wipLimit);
       }
     }
@@ -409,10 +453,13 @@ export class KanbanBoard {
     changes: Record<string, unknown>,
     opts: ApplyOptions,
   ): CommandResult {
-    if (this.state.readOnly) return fail(MOVE_REASONS.readOnly);
+    if (opts.enforce && this.state.readOnly) return fail(MOVE_REASONS.readOnly);
     const item = this.getItem(itemId);
     if (!item) return fail(MOVE_REASONS.notFound);
     if ('id' in changes && changes['id'] !== itemId) return fail('immutable-id');
+    if (opts.enforce && this.host.can?.('update', item) === false) {
+      return fail(MOVE_REASONS.forbidden);
+    }
 
     const next = { ...item, ...changes };
     const from = this.cellOf(item);
@@ -420,10 +467,11 @@ export class KanbanBoard {
 
     // mudança de campo de eixo é um MOVIMENTO lógico: passa pelas regras
     if (!sameCell(from, target)) {
-      const verdict = this.validateMove(itemId, {
-        column: target.column,
-        lane: target.lane,
-      }).result;
+      const verdict = this.validateMove(
+        itemId,
+        { column: target.column, lane: target.lane },
+        opts.enforce,
+      ).result;
       if (!verdict.ok) return verdict;
     }
 
@@ -457,9 +505,12 @@ export class KanbanBoard {
   }
 
   private applyRemove(itemId: string, opts: ApplyOptions): CommandResult {
-    if (this.state.readOnly) return fail(MOVE_REASONS.readOnly);
+    if (opts.enforce && this.state.readOnly) return fail(MOVE_REASONS.readOnly);
     const item = this.getItem(itemId);
     if (!item) return fail(MOVE_REASONS.notFound);
+    if (opts.enforce && this.host.can?.('remove', item) === false) {
+      return fail(MOVE_REASONS.forbidden);
+    }
 
     const data: RemoveEventData = { item };
     if (opts.cancelable) {

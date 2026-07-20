@@ -1,20 +1,41 @@
+import { BoardConfig, CellRef, KanbanItem } from '@mosaicoo/kanban/core';
+
 /**
- * Contrato de persistência do board (esqueleto F0; tipagem definitiva na F4,
- * sobre o modelo do core).
+ * Mudança de dados do board, SERIALIZÁVEL — é o que viaja para o adapter
+ * (persistência) e o que chega dele (tempo real).
  *
- * O host entrega o adapter JÁ contextualizado (URL/chaves do tenant corrente,
- * quando aplicável) — a lib não conhece tenant nem autenticação.
+ * `items` é o snapshot completo dos itens APÓS a mudança: adapters de
+ * snapshot (localStorage, arquivo) salvam direto; adapters granulares
+ * (REST) usam os campos específicos e ignoram o snapshot.
+ */
+export type KanbanChange = { items: readonly KanbanItem[] } & (
+  | { type: 'move'; item: KanbanItem; from: CellRef; to: CellRef }
+  | { type: 'add'; item: KanbanItem }
+  | {
+      type: 'update';
+      item: KanbanItem;
+      previous: KanbanItem;
+      changes: Record<string, unknown>;
+    }
+  | { type: 'remove'; item: KanbanItem }
+);
+
+/**
+ * Contrato de persistência (docs/01 §7-8). O host entrega o adapter JÁ
+ * contextualizado (URL/chaves do tenant corrente, quando aplicável) — a lib
+ * não conhece tenant nem autenticação e NUNCA persiste por conta própria.
  */
 export interface KanbanDataAdapter {
-  /** Carrega a configuração e os itens do board. */
-  load(): Promise<unknown>;
+  /** Carrega a configuração completa do board (com os itens). */
+  load(): Promise<BoardConfig>;
 
-  /** Persiste uma mudança aplicada localmente (fluxo otimista com rollback). */
-  persist(change: unknown): Promise<void>;
+  /** Persiste uma mudança aplicada localmente (fluxo otimista: a UI já
+   * refletiu; rejeição gera rollback automático no binder). */
+  persist(change: KanbanChange): Promise<void>;
 
   /**
-   * Tempo real (opcional): o adapter chama `push` a cada evento remoto;
-   * retorna a função de desinscrição.
+   * Tempo real (opcional): o adapter chama `push` a cada evento REMOTO
+   * (nunca com eco das mudanças locais); retorna a função de desinscrição.
    */
-  connect?(push: (remoteEvent: unknown) => void): () => void;
+  connect?(push: (change: KanbanChange) => void): () => void;
 }

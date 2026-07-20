@@ -1,6 +1,10 @@
 import { Component, computed, effect, signal } from '@angular/core';
 
-import { BoardConfig, createBoard, KanbanBoard, MKB_VERSION } from '@mosaicoo/kanban/core';
+import {
+  LocalStorageKanbanAdapter,
+  loadBoard,
+} from '@mosaicoo/kanban/adapters';
+import { BoardConfig, KanbanBoard, MKB_VERSION } from '@mosaicoo/kanban/core';
 import {
   KanbanDropRejection,
   KanbanItemAction,
@@ -14,10 +18,11 @@ import lineupPortuario from './templates/lineup-portuario.json';
 import pipelineImobiliario from './templates/pipeline-imobiliario.json';
 
 /**
- * Demo F3: os TRÊS domínios rodando só com config JSON (docs/01 §4) — o board
- * é criado direto do template, sem código de domínio. Persistência chega na F4.
- * O cast via unknown é do import estático do TS; o gate real de uma config
- * vinda de fora é o validateConfig/createBoard (runtime).
+ * Demo F4: cada template (config JSON pura, docs/01 §4) vira um board
+ * carregado por ADAPTER (loadBoard) com persistência em localStorage —
+ * recarregue a página e o estado fica; abra em duas abas e o evento
+ * 'storage' vira tempo real entre elas. O cast via unknown é do import
+ * estático do TS; o gate real é o validateConfig/createBoard (runtime).
  */
 const TEMPLATES: Record<string, { label: string; config: BoardConfig }> = {
   classico: {
@@ -48,9 +53,9 @@ export class App {
   }));
 
   protected readonly templateKey = signal('classico');
-  protected readonly board = computed<KanbanBoard>(() =>
-    createBoard(TEMPLATES[this.templateKey()]!.config),
-  );
+  protected readonly board = signal<KanbanBoard | null>(null);
+  protected readonly loading = signal(false);
+  private adapter: LocalStorageKanbanAdapter | null = null;
 
   protected readonly itemActions: KanbanItemAction[] = [
     { id: 'detalhes', label: 'Ver detalhes' },
@@ -60,13 +65,13 @@ export class App {
   /** Ponte de reatividade do playground (a lib tem a sua própria). */
   private readonly revision = signal(0);
   protected readonly canUndo = computed(
-    () => (this.revision(), this.board().canUndo),
+    () => (this.revision(), this.board()?.canUndo ?? false),
   );
   protected readonly canRedo = computed(
-    () => (this.revision(), this.board().canRedo),
+    () => (this.revision(), this.board()?.canRedo ?? false),
   );
   protected readonly readOnly = computed(
-    () => (this.revision(), this.board().state.readOnly),
+    () => (this.revision(), this.board()?.state.readOnly ?? false),
   );
 
   protected readonly toast = signal<string | null>(null);
@@ -75,20 +80,51 @@ export class App {
   constructor() {
     effect((onCleanup) => {
       const board = this.board();
+      if (!board) return;
       const off = board.subscribe(() => this.revision.update((r) => r + 1));
       onCleanup(() => {
         off();
         board.destroy();
       });
     });
+    void this.loadTemplate(this.templateKey());
   }
 
   protected selectTemplate(key: string): void {
     this.templateKey.set(key);
+    void this.loadTemplate(key);
+  }
+
+  /** Zera o estado salvo do template atual e recarrega a semente. */
+  protected resetTemplate(): void {
+    this.adapter?.clear();
+    void this.loadTemplate(this.templateKey());
+  }
+
+  private async loadTemplate(key: string): Promise<void> {
+    this.loading.set(true);
+    this.board.set(null);
+    const adapter = new LocalStorageKanbanAdapter(
+      `mkb-playground:${key}`,
+      TEMPLATES[key]!.config,
+    );
+    const board = await loadBoard(adapter, {
+      onPersistError: (_error, change) =>
+        this.showToast(`Falha ao persistir (${change.type}) — mudança desfeita`),
+    });
+    // troca rápida de template: só publica se ainda é o selecionado
+    if (this.templateKey() === key) {
+      this.adapter = adapter;
+      this.board.set(board);
+      this.loading.set(false);
+    } else {
+      board.destroy();
+    }
   }
 
   protected toggleReadOnly(): void {
     const board = this.board();
+    if (!board) return;
     board.execute({ type: 'setReadOnly', readOnly: !board.state.readOnly });
   }
 
@@ -101,14 +137,14 @@ export class App {
 
   protected onItemAction(event: KanbanItemActionEvent): void {
     if (event.actionId === 'remover') {
-      const result = this.board().execute({
+      const result = this.board()?.execute({
         type: 'removeItem',
         itemId: event.item.id,
       });
       this.showToast(
-        result.ok
+        result?.ok
           ? `${event.item.id} removido (desfazível)`
-          : `Remoção recusada: ${(result as { reason: string }).reason}`,
+          : `Remoção recusada: ${(result as { reason?: string })?.reason}`,
       );
       return;
     }

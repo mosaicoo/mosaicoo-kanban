@@ -3,7 +3,7 @@
     <span class="pg-logo" aria-hidden="true">▦</span>
     <div>
       <h1>mosaicoo-kanban <small>playground</small></h1>
-      <p>&#64;mosaicoo/kanban v{{ version }} — F3 (swimlanes + agrupamento dinâmico)</p>
+      <p>&#64;mosaicoo/kanban v{{ version }} — F4 (adapters + persistência local)</p>
     </div>
   </div>
 
@@ -19,11 +19,14 @@
         </option>
       }
     </select>
-    <button type="button" (click)="board().undo()" [disabled]="!canUndo()">
+    <button type="button" (click)="board()?.undo()" [disabled]="!canUndo()">
       ↩ Desfazer
     </button>
-    <button type="button" (click)="board().redo()" [disabled]="!canRedo()">
+    <button type="button" (click)="board()?.redo()" [disabled]="!canRedo()">
       ↪ Refazer
+    </button>
+    <button type="button" (click)="resetTemplate()" title="Apaga o estado salvo deste template">
+      ⟳ Resetar demo
     </button>
     <label class="pg-toggle">
       <input
@@ -39,6 +42,7 @@
 <main class="pg-main">
   <mos-kanban-board
     [board]="board()"
+    [loading]="loading()"
     [showSearch]="true"
     [itemActions]="itemActions"
     (moveRejected)="onRejected($event)"

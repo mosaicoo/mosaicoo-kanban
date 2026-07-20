@@ -14,6 +14,7 @@ export const MOVE_REASONS = {
   wipLimit: 'wip-limit',
   notFound: 'not-found',
   unknownGroup: 'unknown-group',
+  forbidden: 'forbidden',
   canceled: 'canceled',
   destroyed: 'destroyed',
 } as const;
