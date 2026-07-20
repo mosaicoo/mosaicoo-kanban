@@ -1,0 +1,37 @@
+# CI do mosaicoo-kanban — build + testes a cada push/PR.
+#
+# ORDEM IMPORTA (lição do svg-engine, fix c045a6e lá): a lib é BUILDADA antes
+# dos testes. Hoje os specs importam os fontes via paths, mas o dia em que um
+# spec importar o dist (gate de runtime, F6) essa ordem já estará correta.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Build da library (@mosaicoo/kanban)
+        run: npm run build
+
+      - name: Testes da library (guard-rail de API incluso)
+        run: npm test
+
+      - name: Testes do playground
+        run: npm run test:playground
+
+      - name: Build do playground
+        run: npm run build:playground

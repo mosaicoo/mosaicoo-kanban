@@ -1,0 +1,49 @@
+# mosaicoo-kanban
+
+[![CI](https://github.com/mosaicoo/mosaicoo-kanban/actions/workflows/ci.yml/badge.svg)](https://github.com/mosaicoo/mosaicoo-kanban/actions/workflows/ci.yml)
+
+> Flexible board engine and Angular UI for Kanban-style visual organization —
+> configurable columns, swimlanes and dynamic grouping, powered by a headless,
+> zero-dependency core. Product of the [Mosaicoo](https://github.com/mosaicoo)
+> ecosystem, independent by design.
+
+**Status: pre-release (0.x) — F0 (scaffold) done.** Architecture and phased
+roadmap (pt-BR): [docs/01-arquitetura.md](docs/01-arquitetura.md).
+
+## Packages & layout
+
+| Path | What it is |
+|---|---|
+| `projects/kanban` | The `@mosaicoo/kanban` library — entry points `core` (headless, pure TS, zero deps), `ui` (Angular components), `adapters` (persistence contracts) + `styles/kanban-tokens.css` (default theme) |
+| `projects/playground` | Demo app / product showcase (basic → advanced examples, domain templates as JSON) |
+| `docs/` | Living documentation (pt-BR) |
+
+## Development
+
+```bash
+npm ci
+npm run build              # builds the library (dist/kanban)
+npm test                   # library tests (public API guard-rail included)
+npm start                  # serves the playground
+npm run build:playground   # builds the demo app
+```
+
+The public API surface is frozen by `projects/kanban/src/api-surface.spec.ts`:
+any change to the exports must update that snapshot deliberately, in the same
+commit.
+
+## Key architectural rules
+
+- The **core is headless** and has **zero dependencies** — no Angular, DOM or
+  RxJS. The UI consumes only the core's public API.
+- The **board config is 100% serializable (JSON)** — host apps can edit it in
+  a configuration screen and persist it in a database; custom code plugs in
+  via a named registry.
+- **Domains are data**: classic Kanban, port lineup and real-estate pipeline
+  live as JSON templates in the playground, never as code in the core.
+- **Theming via `--mkb-*` design tokens** with a fallback chain to the
+  Mosaicoo Design System tokens — automatic theme inheritance when embedded,
+  self-sufficient defaults elsewhere.
+- **No global state** — multiple board instances never share anything.
+
+Full rationale, trade-offs and roadmap: [docs/01-arquitetura.md](docs/01-arquitetura.md).

@@ -1,0 +1,15 @@
+/* Playground = consumidor FORA do ecossistema Mosaicoo: importa o tema
+ * default do produto (tokens --mkb-*). Dentro da plataforma este import não
+ * existe — os componentes herdam o tema do DS pela cadeia de fallback. */
+@import '../../kanban/styles/kanban-tokens.css';
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--mkb-surface);
+  color: var(--mkb-foreground);
+  font-family: var(--mkb-font);
+}

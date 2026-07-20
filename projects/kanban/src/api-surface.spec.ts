@@ -1,0 +1,36 @@
+/**
+ * Guard-rail da superfície pública (modelo do @mosaicoo/svg-engine).
+ *
+ * Congela os exports RUNTIME de cada entry point. Se este teste quebrou,
+ * a API pública mudou: ou é intencional (atualize o snapshot abaixo no MESMO
+ * commit, e trate o semver na release) ou é vazamento acidental (corrija).
+ *
+ * Exports type-only (interfaces/types) não aparecem em runtime — o entry
+ * `adapters` é só contrato por ora, daí o snapshot vazio.
+ */
+import { describe, expect, it } from 'vitest';
+
+import * as root from '@mosaicoo/kanban';
+import * as adapters from '@mosaicoo/kanban/adapters';
+import * as core from '@mosaicoo/kanban/core';
+import * as ui from '@mosaicoo/kanban/ui';
+
+const surface = (mod: object) => Object.keys(mod).sort();
+
+describe('superfície pública de @mosaicoo/kanban', () => {
+  it('core (headless)', () => {
+    expect(surface(core)).toEqual(['MKB_VERSION']);
+  });
+
+  it('ui', () => {
+    expect(surface(ui)).toEqual(['MosKanbanBoard']);
+  });
+
+  it('adapters', () => {
+    expect(surface(adapters)).toEqual([]);
+  });
+
+  it('entry primário = core + ui', () => {
+    expect(surface(root)).toEqual([...surface(core), ...surface(ui)].sort());
+  });
+});
