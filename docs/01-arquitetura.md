@@ -100,7 +100,7 @@ Nível 2 — recursos ligados por opção: `lanes`, `groupBy`, `sort`, `filters`
 validate, locked }`, `selection`, `contextMenu`, `readOnly`.
 
 Nível 3 — extensão por injeção: `adapter` (persistência/tempo real), `host`
-(tenant/permissões), `plugins` (comandos e renderers custom).
+(permissões/locale), `plugins` (comandos e renderers custom).
 
 Princípio: **defaults sensatos em tudo**; nenhuma opção obrigatória além de
 `columns`/`items` (ou `adapter`).
@@ -125,8 +125,8 @@ board.destroy()
 </mos-kanban-board>
 
 // adapters
-interface KanbanDataAdapter { load(ctx); persist(change, ctx); connect?(push): Unsubscribe }
-interface KanbanHostContext { tenantKey?; can(action, item?): boolean; locale? }
+interface KanbanDataAdapter { load(); persist(change); connect?(push): Unsubscribe }
+interface KanbanHostContext { can?(action, item?): boolean; locale? }  // sem noção de tenant
 
 // domains
 portLineupPreset(opts): BoardConfig
@@ -154,7 +154,7 @@ sobre os mesmos comandos — não depende do CDK.
 ## 7. Estado e persistência
 
 - **Estado**: store imutável por instância de board (sem estado global de
-  módulo — pré-requisito multi-tenant). Comandos geram patches com inverso
+  módulo — higiene de instância, ver §8). Comandos geram patches com inverso
   (base do undo/redo, viável desde o dia 1 por ser headless).
 - **Persistência**: pelo `KanbanDataAdapter`. Fluxo otimista: aplica local →
   `persist()` → rollback automático se rejeitado (evento `persist:error`).
@@ -165,13 +165,17 @@ sobre os mesmos comandos — não depende do CDK.
 - Adapters de referência: `memory` (demos/testes), `localStorage` (playground),
   `rest` (esqueleto documentado). WebSocket fica como exemplo no playground.
 
-## 8. Integração com SaaS multi-tenant (Mosaicoo)
+## 8. Integração com o SaaS Mosaicoo (multi-tenant é do HOST)
 
-- O core **não** implementa autenticação, tenant ou regra Mosaicoo. Recebe um
-  `KanbanHostContext` opaco: `tenantKey` (namespacing de qualquer cache/storage
-  do adapter), `can(action, item)` (permissões), domínio de negócio, locale.
-- **Nenhum estado compartilhado entre instâncias**: sem singletons, sem stores
-  de módulo, sem chaves fixas de storage (sempre prefixadas pelo host).
+- **Multi-tenancy não é conceito do produto** — é responsabilidade do host.
+  A lib não conhece tenant, autenticação nem regra Mosaicoo; nem a palavra
+  "tenant" aparece na API. O host entrega o adapter já contextualizado
+  (URL/chaves do tenant corrente) e, se quiser, um `can(action, item)` para
+  permissões e o locale.
+- O que o produto garante é **higiene de instância** (necessária para qualquer
+  consumidor, tenant ou não): nenhum estado compartilhado entre instâncias —
+  sem singletons, sem stores de módulo, sem chaves fixas de storage — e
+  **nenhuma persistência por conta própria** (tudo passa pelo adapter).
 - **Plugin Federation**: um remote fino `plugin-kanban-v21` vive no repo
   `mosaicoo-plugins` (padrão exato do `plugin-business-v21`: AOT, `scriptType`
   clássico, `shared` singleton), **consumindo `@mosaicoo/kanban` do npm**. O
@@ -278,7 +282,7 @@ Replicar o pipeline do `@mosaicoo/svg-engine`, que já paga as armadilhas:
 | Regras de domínio vazando para o core | `domains/` só produz `BoardConfig`; revisão com esta regra explícita; core sem strings de negócio |
 | Tokens do DS mudarem e descolar o visual | Fallbacks em cadeia; teste visual no playground com e sem tokens Mosaicoo |
 | Compat de versões no Federation (Angular do host × do remote) | O remote compartilha `@angular/*` singleton (receituário provado); a lib declara peer range aberto |
-| Multi-tenant: vazamento por cache/storage | Proibição estrutural de estado global; storage sempre namespaced por `tenantKey`; teste específico |
+| Vazamento entre instâncias por cache/storage (afetaria cenários multi-tenant do host) | Proibição estrutural de estado global; lib nunca persiste por conta própria (só via adapter do host); teste específico de duas instâncias isoladas |
 | Undo/redo × tempo real (conflito de histórico) | Eventos remotos fora da pilha de undo; undo local re-valida regras antes de aplicar |
 | Ecossistema ainda não publica `@mosaicoo/material` | Não dependemos; integração por tokens (decisão deste doc) |
 
@@ -290,7 +294,7 @@ Replicar o pipeline do `@mosaicoo/svg-engine`, que já paga as armadilhas:
 | **F1** | Core headless completo: modelo, store imutável, comandos, eixos/agrupamento, ordenação, filtros, regras de transição, eventos before/after, undo/redo | Cobertura de testes do core; zero deps confirmado |
 | **F2** | UI essencial: board, colunas, cartões, DnD (CDK) com placeholder/auto-scroll, estados vazio/carregando/erro/somente-leitura | Kanban clássico funcional no playground; E2E de DnD |
 | **F3** | Swimlanes, agrupamento dinâmico (eixos derivados), WIP limits, filtros/pesquisa/seleção/menus contextuais na UI | Preset portuário e imobiliário rodando só com config |
-| **F4** | Adapters (memory/localStorage/REST), contexto de host (tenant/permissões), tempo real via `connect()` | Demo multi-instância sem vazamento; rollback otimista testado |
+| **F4** | Adapters (memory/localStorage/REST), contexto de host (permissões/locale), tempo real via `connect()` | Demo multi-instância sem vazamento; rollback otimista testado |
 | **F5** | Acessibilidade (teclado completo, ARIA, foco), touch, responsividade, polimento visual profissional | Auditoria a11y; DnD por teclado |
 | **F6** | Perf/virtualização quando medido necessário; publicação `0.x` no npm; `plugin-kanban-v21` no mosaicoo-plugins; playground no Pages | Gate de saúde runtime; plugin carregando no host Mosaicoo |
 
