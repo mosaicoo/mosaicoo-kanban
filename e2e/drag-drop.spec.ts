@@ -14,6 +14,7 @@ async function dragCard(page: Page, itemId: string, targetColumn: string): Promi
   await page.mouse.move(from.x + from.width / 2 + 12, from.y + from.height / 2, { steps: 4 });
   await page.mouse.move(to.x + to.width / 2, to.y + to.height - 24, { steps: 16 });
   await page.mouse.up();
+  await page.waitForTimeout(320); // settle do preview (clones saem do DOM)
 }
 
 const itemsOf = (page: Page, column: string) =>
@@ -104,6 +105,7 @@ test('swimlanes: move entre células e transição proibida é recusada', async 
   await page.mouse.move(to!.x + to!.width / 2, to!.y + to!.height / 2, { steps: 16 });
   await page.waitForTimeout(200);
   await page.mouse.up();
+  await page.waitForTimeout(320); // settle: clones do preview saem do DOM
   await expect(
     cell('fila', 'T1 — Granéis').locator('[data-item="NAV-101"]'),
   ).toBeVisible();

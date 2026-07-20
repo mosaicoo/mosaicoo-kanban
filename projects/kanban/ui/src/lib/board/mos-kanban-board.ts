@@ -1,4 +1,11 @@
-import { CdkDropListGroup } from '@angular/cdk/drag-drop';
+import {
+  CdkDrag,
+  CdkDragDrop,
+  CdkDragHandle,
+  CdkDragPreview,
+  CdkDropList,
+} from '@angular/cdk/drag-drop';
+import { CdkScrollable } from '@angular/cdk/scrolling';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -30,7 +37,11 @@ import {
   MosKanbanCell,
 } from '../cell/mos-kanban-cell';
 import { MosKanbanColumn } from '../column/mos-kanban-column';
-import { executeDrop } from '../drag/drag-controller';
+import {
+  cellListId,
+  DragCancelFlag,
+  executeDrop,
+} from '../drag/drag-controller';
 
 interface ColumnVM {
   column: KanbanGroup;
@@ -72,10 +83,19 @@ interface MenuState {
 @Component({
   selector: 'mos-kanban-board',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CdkDropListGroup, MosKanbanColumn, MosKanbanCell],
+  imports: [
+    CdkDropList,
+    CdkDrag,
+    CdkDragHandle,
+    CdkDragPreview,
+    CdkScrollable,
+    MosKanbanColumn,
+    MosKanbanCell,
+  ],
+  providers: [DragCancelFlag],
   host: {
     '(document:click)': 'closeMenu()',
-    '(document:keydown.escape)': 'closeMenu()',
+    '(document:keydown.escape)': 'onEscape()',
   },
   template: `
     @if (error(); as message) {
@@ -100,7 +120,6 @@ interface MenuState {
       <div
         class="mkb-board"
         [class.mkb-readonly]="readOnly()"
-        cdkDropListGroup
         role="region"
         aria-label="Kanban board"
       >
@@ -123,57 +142,77 @@ interface MenuState {
         }
 
         @if (laneVMs(); as lanes) {
-          <div class="mkb-grid">
+          <div class="mkb-grid" cdkScrollable>
             <div class="mkb-grid-inner">
               <div class="mkb-grid-head">
                 <div class="mkb-grid-corner"></div>
-                <div class="mkb-grid-head-cols">
+                <div
+                  class="mkb-grid-head-cols"
+                  cdkDropList
+                  cdkDropListOrientation="horizontal"
+                  [cdkDropListDisabled]="!columnsReorderable() || readOnly()"
+                  (cdkDropListDropped)="onColumnDrop($event)"
+                >
                   @for (vm of columnVMs(); track vm.column.id) {
                     <header
                       class="mkb-grid-col-header"
+                      cdkDrag
+                      [cdkDragData]="{ kind: 'column', id: vm.column.id }"
+                      [cdkDragDisabled]="!columnsReorderable() || readOnly()"
                       [class.mkb-col-accented]="!!colColor(vm.column)"
-                      [class.mkb-drop-before]="dropHint('columns', vm.column.id)"
                       [style.--mkb-col-accent]="colColor(vm.column)"
                       [attr.tabindex]="columnsReorderable() ? 0 : null"
                       [attr.data-column-header]="vm.column.id"
-                      [attr.draggable]="columnsReorderable() && !readOnly() ? true : null"
                       [attr.aria-keyshortcuts]="columnsReorderable() ? 'Control+ArrowLeft Control+ArrowRight' : null"
                       (keydown)="onColumnHeaderKeydown(vm.column.id, $event)"
-                      (dragstart)="onGroupDragStart('columns', vm.column.id, $event)"
-                      (dragover)="onGroupDragOver('columns', vm.column.id, $event)"
-                      (drop)="onGroupDrop('columns', vm.column.id, $event)"
-                      (dragend)="onGroupDragEnd()"
                     >
                       @if (columnsReorderable()) {
-                        <span class="mkb-col-grip" aria-hidden="true">⠿</span>
+                        <span class="mkb-col-grip" cdkDragHandle aria-hidden="true">⠿</span>
                       }
                       <span class="mkb-col-title">{{ vm.column.title ?? vm.column.id }}</span>
                       <span class="mkb-col-count" [class.is-full]="isFull(vm.column)">
                         {{ vm.column.count }}{{ vm.column.limit !== undefined ? ' / ' + vm.column.limit : '' }}
                       </span>
+
+                      <!-- preview = a COLUNA inteira (fatia vertical da grade
+                           não é um elemento DOM único; representação
+                           equivalente: header + pilha de cartões-fantasma) -->
+                      <div class="mkb-col-slice-preview" *cdkDragPreview>
+                        <div class="mkb-col-slice-head">
+                          <span class="mkb-col-title">{{ vm.column.title ?? vm.column.id }}</span>
+                          <span class="mkb-col-count">{{ vm.column.count }}</span>
+                        </div>
+                        @for (g of ghostRows(vm.column.count); track $index) {
+                          <div class="mkb-col-slice-card"></div>
+                        }
+                      </div>
                     </header>
                   }
                 </div>
               </div>
 
-              <div class="mkb-lanes">
+              <div
+                class="mkb-lanes"
+                cdkDropList
+                [cdkDropListDisabled]="!lanesReorderable() || readOnly()"
+                (cdkDropListDropped)="onLaneDrop($event)"
+              >
                 @for (laneVM of lanes; track laneVM.lane.id) {
-                  <div class="mkb-lane-row">
+                  <div
+                    class="mkb-lane-row"
+                    cdkDrag
+                    [cdkDragData]="{ kind: 'lane', id: laneVM.lane.id }"
+                    [cdkDragDisabled]="!lanesReorderable() || readOnly()"
+                  >
                     <div
                       class="mkb-lane-header"
-                      [class.mkb-drop-before]="dropHint('lanes', laneVM.lane.id)"
                       [attr.tabindex]="lanesReorderable() ? 0 : null"
                       [attr.data-lane-header]="laneVM.lane.id"
-                      [attr.draggable]="lanesReorderable() && !readOnly() ? true : null"
                       [attr.aria-keyshortcuts]="lanesReorderable() ? 'Control+ArrowUp Control+ArrowDown' : null"
                       (keydown)="onLaneHeaderKeydown(laneVM.lane.id, $event)"
-                      (dragstart)="onGroupDragStart('lanes', laneVM.lane.id, $event)"
-                      (dragover)="onGroupDragOver('lanes', laneVM.lane.id, $event)"
-                      (drop)="onGroupDrop('lanes', laneVM.lane.id, $event)"
-                      (dragend)="onGroupDragEnd()"
                     >
                       @if (lanesReorderable()) {
-                        <span class="mkb-col-grip" aria-hidden="true">⠿</span>
+                        <span class="mkb-col-grip" cdkDragHandle aria-hidden="true">⠿</span>
                       }
                       <span class="mkb-col-title">{{ laneVM.lane.title ?? laneVM.lane.id }}</span>
                       <span class="mkb-col-count" [class.is-full]="isFull(laneVM.lane)">
@@ -187,6 +226,7 @@ interface MenuState {
                           [board]="board()!"
                           [columnId]="cell.column.id"
                           [laneId]="laneVM.lane.id"
+                          [connectedTo]="connectedFor(cell.column.id, laneVM.lane.id)"
                           [items]="cell.items"
                           [cardTemplate]="cardDef()?.template ?? null"
                           [cardConfig]="cardConfig()"
@@ -206,10 +246,18 @@ interface MenuState {
             </div>
           </div>
         } @else {
-          <div class="mkb-columns">
+          <div
+            class="mkb-columns"
+            cdkDropList
+            cdkDropListOrientation="horizontal"
+            [cdkDropListDisabled]="!columnsReorderable() || readOnly()"
+            (cdkDropListDropped)="onColumnDrop($event)"
+          >
             @for (vm of columnVMs(); track vm.column.id) {
               <mos-kanban-column
-                [class.mkb-drop-before]="dropHint('columns', vm.column.id)"
+                cdkDrag
+                [cdkDragData]="{ kind: 'column', id: vm.column.id }"
+                [cdkDragDisabled]="!columnsReorderable() || readOnly()"
                 [board]="board()!"
                 [column]="vm.column"
                 [items]="vm.items"
@@ -218,17 +266,18 @@ interface MenuState {
                 [readOnly]="readOnly()"
                 [reorderable]="columnsReorderable() && !readOnly()"
                 [selection]="selection()"
+                [connectedTo]="connectedFor(vm.column.id)"
                 (cardActivate)="onActivate($event)"
                 (cardContext)="onCardContext($event)"
                 (cardKey)="onCardKey($event)"
                 (cardAction)="itemAction.emit($event)"
                 (reorderKey)="onColumnReorderKey(vm.column.id, $event)"
-                (headerDragStart)="onGroupDragStart('columns', vm.column.id, $event)"
-                (headerDragOver)="onGroupDragOver('columns', vm.column.id, $event)"
-                (headerDrop)="onGroupDrop('columns', vm.column.id, $event)"
-                (headerDragEnd)="onGroupDragEnd()"
                 (dropRejected)="onDropRejected($event)"
-              />
+              >
+                @if (columnsReorderable() && !readOnly()) {
+                  <span mkbColHandle cdkDragHandle class="mkb-col-grip" aria-hidden="true">⠿</span>
+                }
+              </mos-kanban-column>
             }
           </div>
         }
@@ -411,25 +460,50 @@ interface MenuState {
       border-radius: var(--mkb-radius, 10px);
       min-height: 84px;
     }
-    /* indicador de destino do reorder nativo (cabeçalho de coluna/lane) */
-    .mkb-drop-before {
-      position: relative;
+    /* arraste de grupo via CDK (spike D0): preview completo + placeholder
+     * fiel (o próprio elemento no fluxo, esmaecido) */
+    .cdk-drag-placeholder {
+      opacity: 0.35;
     }
-    .mkb-drop-before::before {
-      content: '';
-      position: absolute;
-      inset-block: 0;
-      inset-inline-start: -6px;
-      width: 3px;
-      border-radius: 3px;
-      background: var(--mkb-accent, #5e35b1);
+    .cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) {
+      transition: transform 180ms var(--mkb-ease, ease);
     }
-    .mkb-lane-header.mkb-drop-before::before,
-    mos-kanban-column.mkb-drop-before::before {
-      inset-inline: 0;
-      inset-block-start: -6px;
-      width: auto;
-      height: 3px;
+    mos-kanban-column.cdk-drag-preview,
+    .mkb-lane-row.cdk-drag-preview {
+      box-shadow: 0 12px 32px rgb(0 0 0 / 0.24);
+      opacity: 0.95;
+    }
+    /* preview de "fatia" de coluna na grade de swimlanes (a coluna não é um
+     * elemento único ali): header + cartões-fantasma */
+    .mkb-col-slice-preview {
+      display: flex;
+      flex-direction: column;
+      gap: var(--mkb-card-gap, 8px);
+      width: 260px;
+      padding: 0 0 10px;
+      background: var(--mkb-column-bg, #efedf3);
+      border: 1px solid var(--mkb-border, #e3e0ea);
+      border-radius: var(--mkb-radius, 10px);
+      box-shadow: 0 12px 32px rgb(0 0 0 / 0.24);
+    }
+    .mkb-col-slice-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--mkb-border, #e3e0ea);
+    }
+    .mkb-col-slice-card {
+      height: 44px;
+      margin: 0 8px;
+      background: var(--mkb-card-bg, #fff);
+      border: 1px solid var(--mkb-border, #e3e0ea);
+      border-radius: var(--mkb-radius-sm, 6px);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) {
+        transition: none;
+      }
     }
     .mkb-readonly-pill {
       position: absolute;
@@ -569,6 +643,8 @@ export class MosKanbanBoard {
   /** Mensagem do aria-live (movimentos por teclado e recusas). */
   protected readonly announcement = signal('');
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** Flag de cancelamento por Esc (compartilhado com as células via DI). */
+  private readonly cancelFlag = inject(DragCancelFlag);
 
   /** Incrementado a cada mudança do board — invalida os computed. */
   private readonly revision = signal(0);
@@ -584,6 +660,23 @@ export class MosKanbanBoard {
         offMove();
       });
     });
+
+    // GUARDA DE INTERATIVOS (spike D0/E4): um único listener em CAPTURE na
+    // raiz do board impede que mousedown/touchstart originados em elementos
+    // interativos alcancem qualquer cdkDrag — nenhum arraste (de nível algum)
+    // inicia a partir de botão/link/input; o click deles segue normal.
+    const guard = (event: Event): void => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.closest?.(
+          'button, a[href], input, select, textarea, [contenteditable="true"], [data-mkb-no-drag]',
+        )
+      ) {
+        event.stopPropagation();
+      }
+    };
+    this.elementRef.nativeElement.addEventListener('mousedown', guard, true);
+    this.elementRef.nativeElement.addEventListener('touchstart', guard, true);
   }
 
   protected readonly readOnly = computed(() => {
@@ -643,54 +736,62 @@ export class MosKanbanBoard {
     return typeof c === 'string' ? c : null;
   }
 
-  // ---- Reordenação de colunas/lanes (HTML5 DnD isolado + teclado) -----------
-  // O reorder usa DnD NATIVO nos cabeçalhos, deliberadamente separado do CDK
-  // que move os cartões: a lista de reorder é ancestral das células no DOM, e
-  // pô-las no mesmo mecanismo confunde a detecção de alvo do CDK.
+  // ---- Reordenação de colunas/lanes (spike D0: CDK com listas ISOLADAS) -----
+  // Cada nível tem sua drop list AUTÔNOMA (sem cdkDropListGroup): a lista de
+  // colunas e a de lanes não se conectam a nada; as células conectam-se só
+  // entre si via cdkDropListConnectedTo explícito. Colisão só entre iguais.
 
-  private readonly dragging = signal<{ axis: KanbanAxis; id: string } | null>(null);
-  private readonly dropOver = signal<string | null>(null);
-
-  /** Realce "vai cair aqui" no alvo durante o arraste nativo. */
-  protected dropHint(axis: KanbanAxis, id: string): boolean {
-    const d = this.dragging();
-    return d?.axis === axis && this.dropOver() === id && d.id !== id;
-  }
-
-  protected onGroupDragStart(axis: KanbanAxis, id: string, event: DragEvent): void {
-    this.dragging.set({ axis, id });
-    if (event.dataTransfer) {
-      event.dataTransfer.effectAllowed = 'move';
-      event.dataTransfer.setData('text/plain', id); // Firefox exige payload
+  /** Ids das drop lists de TODAS as células (para o connectedTo). */
+  private readonly cellIds = computed<string[]>(() => {
+    const lanes = this.laneVMs();
+    const cols = this.columnVMs();
+    if (lanes) {
+      const ids: string[] = [];
+      for (const laneVM of lanes) {
+        for (const vm of cols) ids.push(cellListId(vm.column.id, laneVM.lane.id));
+      }
+      return ids;
     }
+    return cols.map((vm) => cellListId(vm.column.id));
+  });
+
+  /** Conexões de uma célula = todas as demais células (nunca listas de grupo). */
+  protected connectedFor(columnId: string, laneId?: string): string[] {
+    const self = cellListId(columnId, laneId);
+    return this.cellIds().filter((id) => id !== self);
   }
 
-  protected onGroupDragOver(axis: KanbanAxis, id: string, event: DragEvent): void {
-    const d = this.dragging();
-    if (!d || d.axis !== axis) return;
-    event.preventDefault(); // habilita o drop
-    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
-    if (this.dropOver() !== id) this.dropOver.set(id);
+  protected onColumnDrop(event: CdkDragDrop<unknown>): void {
+    if (this.cancelFlag.consume()) return;
+    if (event.previousIndex === event.currentIndex) return;
+    const id = (event.item.data as { id: string }).id;
+    this.moveGroup('columns', id, event.currentIndex);
   }
 
-  protected onGroupDrop(axis: KanbanAxis, targetId: string, event: DragEvent): void {
-    event.preventDefault();
-    const d = this.dragging();
-    this.onGroupDragEnd();
-    if (!d || d.axis !== axis || d.id === targetId) return;
-
-    const board = this.board();
-    if (!board) return;
-    const order = axis === 'columns' ? board.state.columnOrder : board.state.laneOrder;
-    // "solta antes do alvo": índice do alvo na ordem SEM o item arrastado
-    const without = order.filter((x) => x !== d.id);
-    const to = without.indexOf(targetId);
-    if (to !== -1) this.moveGroup(axis, d.id, to);
+  protected onLaneDrop(event: CdkDragDrop<unknown>): void {
+    if (this.cancelFlag.consume()) return;
+    if (event.previousIndex === event.currentIndex) return;
+    const id = (event.item.data as { id: string }).id;
+    this.moveGroup('lanes', id, event.currentIndex);
   }
 
-  protected onGroupDragEnd(): void {
-    this.dragging.set(null);
-    this.dropOver.set(null);
+  /** Linhas-fantasma do preview de fatia de coluna (grade de swimlanes). */
+  protected ghostRows(count: number): unknown[] {
+    return Array.from({ length: Math.max(1, Math.min(count, 4)) });
+  }
+
+  /** Esc durante um drag: arma o flag e encerra o gesto com mouseup sintético
+   * — o drop dispara, os handlers consomem o flag e nenhum comando executa. */
+  protected onEscape(): void {
+    if (this.menu()) {
+      this.closeMenu();
+      return;
+    }
+    if (document.querySelector('.cdk-drop-list-dragging')) {
+      this.cancelFlag.arm();
+      document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+      this.announce('Movimento cancelado');
+    }
   }
 
   /** Ctrl+←/→ na coluna (layout de colunas, via componente). */

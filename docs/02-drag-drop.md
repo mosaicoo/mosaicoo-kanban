@@ -58,11 +58,19 @@ previewava a coluna completa corretamente** (comportamento a preservar como
 especificação) — ela foi descartada apenas porque quebrava o drag dos cartões.
 Conclusão: o problema não é o preview em si, é a fundação do gesto.
 
-## 4. Decisão estrutural: motor de arraste PRÓPRIO (pointer-based)
+## 4. Decisão estrutural — ⚠️ REVISADA PELO SPIKE D0 (ver §14)
 
-Nem o CDK (não aninha) nem o HTML5 nativo (gesto pobre) sustentam os 4 níveis
-com qualidade profissional. Seguindo a própria diretriz da arquitetura ("não
-mantenha uma implementação frágil para preservar a dependência"), a decisão é:
+> **O veredito do spike D0 (§14) INVALIDOU a recomendação original desta
+> seção**: com listas isoladas (`cdkDropListConnectedTo` explícito, sem
+> `cdkDropListGroup`), o CDK sustenta os 4 níveis — a falha da F5.5 era erro
+> de implementação (o grupo auto-conectava níveis incompatíveis), não limite
+> da biblioteca. O texto original permanece abaixo como registro do
+> raciocínio; a arquitetura ADOTADA é a do §14.
+
+Texto original (pré-spike): nem o CDK (não aninha) nem o HTML5 nativo (gesto
+pobre) sustentam os 4 níveis com qualidade profissional. Seguindo a própria
+diretriz da arquitetura ("não mantenha uma implementação frágil para preservar
+a dependência"), a decisão é:
 
 **Um único motor de drag interno (`ui/drag/engine/`) baseado em Pointer
 Events, para os 4 níveis.** O CDK DragDrop sai (e com ele a peerDependency
@@ -271,3 +279,63 @@ pelo adapter de snapshot); entries seguem o mesmo caminho.
 
 Cada fase commitada e validada isoladamente (unit + E2E + browser), no ritmo
 das fases anteriores.
+
+---
+
+## 14. VEREDITO do spike D0 (2026-07-20, branch spike/d0-cdk-nested)
+
+Questionado pelo usuário ("plena certeza que o CDK não atende?"), o spike
+isolou as variáveis do experimento que falhou na F5.5. Resultado: **o CDK
+ATENDE os 4 níveis** — a recomendação de motor próprio (§4) está DESCARTADA.
+
+### O que o experimento provou (17/17 E2E por MOUSE + evidência visual)
+
+| Exp. | Resultado |
+|---|---|
+| **E1** colunas+cards, `connectedTo` explícito | ✅ coluna reordena pelo handle com **preview da coluna COMPLETA** (header + cards) e placeholder fiel na origem; cards seguem intactos antes/depois; card não move coluna e vice-versa |
+| **E2** + lanes (3 níveis) | ✅ lane reordena com **preview da linha INTEIRA** (rótulo + células); células acompanham; cards seguem movendo entre células |
+| **E3** + entries (4 níveis) | ✅ entry com handle próprio reordena DENTRO do card sem mover o card (cdkDrag aninhado resolve para o nível mais interno) |
+| **E4** qualidade | ✅ guarda de interativos (1 listener em CAPTURE na raiz — botão nunca inicia arraste, click preservado); ✅ Esc cancela (flag `DragCancelFlag` + mouseup sintético; handlers consomem e não executam comando); ✅ placeholder de card FIEL (default do CDK = o próprio elemento; a caixa de 38px era bug NOSSO) |
+
+### A causa raiz da falha da F5.5 (agora explicada)
+
+`cdkDropListGroup` **auto-conecta TODAS as drop lists descendentes** — incluiu
+as listas de reorder (ancestrais das células) no grafo dos cartões e corrompeu
+a detecção de alvo. `enterPredicate` filtra ENTRADA, mas não desfaz o grafo.
+A arquitetura correta é **isolamento por conexões explícitas**:
+
+- células ↔ células: `cdkDropListConnectedTo` = ids das demais células
+  (`cellListId()` em drag-controller.ts);
+- lista de colunas: autônoma (conecta-se a nada);
+- lista de lanes: autônoma;
+- lista de entries de cada card: autônoma.
+
+Colisão só entre compatíveis É a topologia de conexões — não há predicado
+frágil segurando o sistema.
+
+### O que o spike já entregou (vira base de D1/D2)
+
+Preview completo em todos os níveis (coluna inteira no layout de colunas;
+fatia representativa via `*cdkDragPreview` na grade de swimlanes, onde a
+coluna não é um elemento DOM único; lane inteira; card com blocos), placeholder
+fiel por construção, Esc, guarda de interativos, handles ⠿ (obrigatórios em
+coluna/lane/entry; card = corpo com guarda), settle animado com
+reduced-motion, e **testabilidade por mouse no Playwright** (impossível com o
+HTML5 nativo, que foi removido).
+
+Aprendizado de teste: o settle do preview (~180–270ms) mantém clones
+`cdk-drag-preview`/`cdk-drag-placeholder` no DOM — E2E deve aguardar ~320ms
+após `mouse.up` antes de ler `data-item` (senão strict mode resolve 3
+elementos e o próximo mousedown é engolido).
+
+### Plano faseado RECALIBRADO
+
+- ~~D1 motor próprio~~ / ~~D2 migração~~ → **entregues pelo spike com CDK**
+  (merge da branch).
+- **D3** — entries no CORE (modelo/comandos/eventos/regras/changes, §7) +
+  bloco `items` declarativo. O spike provou o GESTO com estado via
+  `updateItem`; falta o modelo de 1ª classe.
+- **D4** — capacidades de entries (`check`/`action`/`move-across`),
+  `card.dragHandle`, outputs de ciclo de gesto (`dragStarted`/`dragEnded`/
+  `dragCanceled`), teclado para entries.
+- **D5** — tokens de espaçamento (§10), FLIP/polish, perf 500+ cards.
