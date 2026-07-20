@@ -7,3 +7,7 @@
  */
 
 export * from './lib/board/mos-kanban-board';
+export * from './lib/card/kanban-card-def';
+export * from './lib/card/mos-kanban-card';
+export * from './lib/column/mos-kanban-column';
+export * from './lib/drag/drag-controller';

@@ -30,7 +30,15 @@ describe('superfície pública de @mosaicoo/kanban', () => {
   });
 
   it('ui', () => {
-    expect(surface(ui)).toEqual(['MosKanbanBoard']);
+    expect(surface(ui)).toEqual([
+      'MosKanbanBoard',
+      'MosKanbanCard',
+      'MosKanbanCardDef',
+      'MosKanbanColumn',
+      'canEnterColumn',
+      'executeDrop',
+      'resolveDropIndex',
+    ]);
   });
 
   it('adapters', () => {

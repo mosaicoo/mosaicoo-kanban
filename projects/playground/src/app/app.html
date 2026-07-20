@@ -3,11 +3,50 @@
     <span class="pg-logo" aria-hidden="true">▦</span>
     <div>
       <h1>mosaicoo-kanban <small>playground</small></h1>
-      <p>&#64;mosaicoo/kanban v{{ version }} — F0 (scaffold)</p>
+      <p>&#64;mosaicoo/kanban v{{ version }} — F2 (board + drag and drop)</p>
     </div>
+  </div>
+
+  <div class="pg-toolbar">
+    <input
+      class="pg-filter"
+      type="search"
+      placeholder="Filtrar cartões…"
+      aria-label="Filtrar cartões"
+      #filter
+      (input)="onFilter(filter.value)"
+    />
+    <button type="button" (click)="board.undo()" [disabled]="!canUndo()">
+      ↩ Desfazer
+    </button>
+    <button type="button" (click)="board.redo()" [disabled]="!canRedo()">
+      ↪ Refazer
+    </button>
+    <label class="pg-toggle">
+      <input
+        type="checkbox"
+        [checked]="readOnly()"
+        (change)="toggleReadOnly()"
+      />
+      Somente leitura
+    </label>
   </div>
 </header>
 
 <main class="pg-main">
-  <mos-kanban-board />
+  <mos-kanban-board [board]="board" (moveRejected)="onRejected($event)">
+    <ng-template mosKanbanCard let-item>
+      <div class="pg-card">
+        <span class="pg-card-title">{{ item['title'] }}</span>
+        <span class="pg-card-meta">
+          <span class="pg-chip">{{ item['tag'] }}</span>
+          <span class="pg-card-id">{{ item.id }}</span>
+        </span>
+      </div>
+    </ng-template>
+  </mos-kanban-board>
+
+  @if (rejection(); as message) {
+    <div class="pg-toast" role="status">{{ message }}</div>
+  }
 </main>

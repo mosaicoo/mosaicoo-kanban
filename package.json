@@ -8,11 +8,13 @@
     "build:playground": "ng build playground",
     "watch": "ng build kanban --watch --configuration development",
     "test": "ng test kanban",
-    "test:playground": "ng test playground"
+    "test:playground": "ng test playground",
+    "e2e": "playwright test"
   },
   "private": true,
   "packageManager": "npm@10.9.2",
   "dependencies": {
+    "@angular/cdk": "^21.2.14",
     "@angular/common": "^21.2.0",
     "@angular/compiler": "^21.2.0",
     "@angular/core": "^21.2.0",
@@ -26,6 +28,7 @@
     "@angular/build": "^21.2.19",
     "@angular/cli": "^21.2.0",
     "@angular/compiler-cli": "^21.2.0",
+    "@playwright/test": "^1.61.1",
     "jsdom": "^28.0.0",
     "ng-packagr": "^21.2.0",
     "prettier": "^3.8.1",
