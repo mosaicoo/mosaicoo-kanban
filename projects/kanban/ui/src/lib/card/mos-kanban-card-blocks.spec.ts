@@ -23,6 +23,7 @@ import {
       (action)="last = $event"
       (entryCheck)="lastCheck = $event"
       (entryAction)="lastEntryAction = $event"
+      (entryMove)="lastEntryMove = $event"
     />
   `,
 })
@@ -34,6 +35,7 @@ class Host {
   last: KanbanBlockActionEvent | null = null;
   lastCheck: KanbanEntryCheckEvent | null = null;
   lastEntryAction: KanbanEntryActionEvent | null = null;
+  lastEntryMove: unknown = null;
 }
 
 describe('MosKanbanCardBlocks', () => {
@@ -214,6 +216,43 @@ describe('MosKanbanCardBlocks', () => {
       entry: { id: 'x' },
       actionId: 'abrir',
     });
+  });
+
+  it('bloco items: Ctrl+↓ move a entry focada e emite entryMove', async () => {
+    const fixture = await render();
+    host.item.set({
+      id: 'c1',
+      lista: [{ id: 'x', label: 'X' }, { id: 'y', label: 'Y' }],
+    });
+    host.blocks.set([
+      { type: 'items', field: 'lista', capabilities: ['reorder'] },
+    ]);
+    await fixture.whenStable();
+    const row = el.querySelector('[data-entry="x"]') as HTMLElement;
+    expect(row.getAttribute('tabindex')).toBe('0');
+    row.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', ctrlKey: true, bubbles: true }),
+    );
+    expect(host.lastEntryMove).toEqual({
+      cardId: 'c1',
+      field: 'lista',
+      entryId: 'x',
+      index: 1,
+    });
+    // sem Ctrl não move
+    host.lastEntryMove = null;
+    row.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(host.lastEntryMove).toBeNull();
+  });
+
+  it("bloco items: 'move-across' implica reorder (grip presente)", async () => {
+    const fixture = await render();
+    host.item.set({ id: 'c1', lista: [{ id: 'x', label: 'X' }] });
+    host.blocks.set([
+      { type: 'items', field: 'lista', capabilities: ['move-across'] },
+    ]);
+    await fixture.whenStable();
+    expect(el.querySelector('.mkb-entry-grip')).toBeTruthy();
   });
 
   it('custom renderer do registry injeta conteúdo do host', async () => {

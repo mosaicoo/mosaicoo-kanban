@@ -21,6 +21,7 @@ import {
   KanbanEntryCheckEvent,
   KanbanEntryMoveRequest,
 } from '../card/mos-kanban-card-blocks';
+import { KanbanDragLifecycle } from '../drag/drag-controller';
 import {
   KanbanCardActivation,
   KanbanCardContextRequest,
@@ -71,6 +72,7 @@ import {
       [readOnly]="readOnly()"
       [selection]="selection()"
       [connectedTo]="connectedTo()"
+      [allCardIds]="allCardIds()"
       (cardActivate)="cardActivate.emit($event)"
       (cardContext)="cardContext.emit($event)"
       (cardKey)="cardKey.emit($event)"
@@ -78,6 +80,7 @@ import {
       (entryCheck)="entryCheck.emit($event)"
       (entryAction)="entryAction.emit($event)"
       (entryMove)="entryMove.emit($event)"
+      (lifecycle)="lifecycle.emit($event)"
       (dropRejected)="dropRejected.emit($event)"
     />
   `,
@@ -156,6 +159,7 @@ export class MosKanbanColumn {
   readonly selection = input<readonly string[]>([]);
   /** Ids das drop lists de células conectadas (repasse para a célula). */
   readonly connectedTo = input<string[]>([]);
+  readonly allCardIds = input<string[]>([]);
 
   readonly cardActivate = output<KanbanCardActivation>();
   readonly cardContext = output<KanbanCardContextRequest>();
@@ -164,6 +168,7 @@ export class MosKanbanColumn {
   readonly entryCheck = output<KanbanEntryCheckEvent>();
   readonly entryAction = output<KanbanEntryActionEvent>();
   readonly entryMove = output<KanbanEntryMoveRequest>();
+  readonly lifecycle = output<KanbanDragLifecycle>();
   readonly dropRejected = output<KanbanDropRejection>();
   /** Ctrl+←/→ no cabeçalho: pedido de reordenação (o board executa). */
   readonly reorderKey = output<'left' | 'right'>();

@@ -1,4 +1,9 @@
-import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
+import {
+  CdkDrag,
+  CdkDragDrop,
+  CdkDragHandle,
+  CdkDropList,
+} from '@angular/cdk/drag-drop';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -22,10 +27,12 @@ import {
   MosKanbanCardBlocks,
 } from '../card/mos-kanban-card-blocks';
 import {
+  CanDropEntryFn,
   canEnterCell,
   cellListId,
   DragCancelFlag,
   executeDrop,
+  KanbanDragLifecycle,
 } from '../drag/drag-controller';
 
 export interface KanbanDropRejection {
@@ -69,6 +76,7 @@ export interface KanbanCardKeyEvent {
   imports: [
     CdkDropList,
     CdkDrag,
+    CdkDragHandle,
     NgTemplateOutlet,
     MosKanbanCard,
     MosKanbanCardBlocks,
@@ -104,7 +112,12 @@ export interface KanbanCardKeyEvent {
           (click)="activate(item, $event)"
           (keydown)="onKeydown(item, $event)"
           (contextmenu)="onContextMenu(item, $event)"
+          (cdkDragStarted)="lifecycle.emit({ phase: 'start', kind: 'card', id: item.id })"
+          (cdkDragEnded)="lifecycle.emit({ phase: 'end', kind: 'card', id: item.id })"
         >
+          @if (cardConfig()?.dragHandle && !readOnly()) {
+            <span class="mkb-card-grip" cdkDragHandle aria-hidden="true">⠿</span>
+          }
           @if (cardTemplate(); as tpl) {
             <ng-container *ngTemplateOutlet="tpl; context: { $implicit: item }" />
           } @else if (cardConfig(); as card) {
@@ -115,10 +128,13 @@ export interface KanbanCardKeyEvent {
               [locale]="board().locale"
               [column]="columnId()"
               [lane]="laneId()"
+              [allCardIds]="allCardIds()"
+              [canDropEntry]="canDropEntryFn"
               (action)="cardAction.emit($event)"
               (entryCheck)="entryCheck.emit($event)"
               (entryAction)="entryAction.emit($event)"
               (entryMove)="entryMove.emit($event)"
+              (lifecycle)="lifecycle.emit($event)"
             />
           } @else {
             <mos-kanban-card [item]="item" />
@@ -144,6 +160,7 @@ export interface KanbanCardKeyEvent {
       height: 100%;
     }
     .mkb-card {
+      position: relative;
       background: var(--mkb-card-bg, var(--color-panel, #fff));
       border: 1px solid var(--mkb-border, var(--color-border, #e3e0ea));
       border-radius: var(--mkb-radius-sm, var(--radius-sm, 6px));
@@ -163,6 +180,20 @@ export interface KanbanCardKeyEvent {
     }
     .mkb-card.cdk-drag-dragging {
       cursor: grabbing;
+    }
+    /* alça do card (card.dragHandle): única área que inicia o arraste */
+    .mkb-card-grip {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      cursor: grab;
+      color: var(--mkb-muted, #6f6a7c);
+      font-size: 11px;
+      line-height: 1;
+      user-select: none;
+    }
+    .mkb-card:has(.mkb-card-grip) {
+      cursor: default;
     }
     /* clone que segue o ponteiro (vai para o body; o seletor de atributo da
      * encapsulação emulada continua casando no clone) */
@@ -216,6 +247,8 @@ export class MosKanbanCell {
   readonly selection = input<readonly string[]>([]);
   /** Ids das drop lists de células conectadas (fornecidos pelo board). */
   readonly connectedTo = input<string[]>([]);
+  /** Ids de todos os cards (conexões do move-across de entries). */
+  readonly allCardIds = input<string[]>([]);
 
   readonly cardActivate = output<KanbanCardActivation>();
   readonly cardContext = output<KanbanCardContextRequest>();
@@ -224,7 +257,19 @@ export class MosKanbanCell {
   readonly entryCheck = output<KanbanEntryCheckEvent>();
   readonly entryAction = output<KanbanEntryActionEvent>();
   readonly entryMove = output<KanbanEntryMoveRequest>();
+  /** Ciclo de gesto (card/entry) — o board traduz em dragStarted/Ended. */
+  readonly lifecycle = output<KanbanDragLifecycle>();
   readonly dropRejected = output<KanbanDropRejection>();
+
+  /** Preview de drop de entry entre cards — MESMO caminho do commit. */
+  protected readonly canDropEntryFn: CanDropEntryFn = (req) =>
+    this.board().canMoveEntry({
+      cardId: req.fromCardId,
+      field: req.field,
+      entryId: req.entryId,
+      index: 0,
+      toCardId: req.toCardId,
+    }).ok;
 
   /** Toque segura 250ms antes de iniciar o drag — o scroll da lista continua
    * natural no touch; mouse arrasta imediatamente. */

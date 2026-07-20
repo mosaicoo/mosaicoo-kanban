@@ -138,6 +138,81 @@ test('E3: entry (bloco items declarativo) reordena no card sem movê-lo; check a
   await expect(progress).toHaveText('2/3');
 });
 
+test('D4: move-across — entry arrastada para OUTRO card', async ({ page }) => {
+  await page.goto('/');
+  const entriesOf = (card: string) =>
+    page
+      .locator(`[data-item="${card}"] [data-entry]`)
+      .evaluateAll((els) => els.map((el) => el.getAttribute('data-entry')));
+  await expect.poll(() => entriesOf('MKB-1')).toEqual(['s1', 's2', 's3']);
+  await expect.poll(() => entriesOf('MKB-3')).toEqual(['s4', 's5']);
+
+  // arrasta s2 (MKB-1/backlog) para a lista de entries do MKB-3 (todo)
+  const grip = page.locator('[data-entry="s2"] .mkb-entry-grip');
+  const target = page.locator('[data-item="MKB-3"] .mkb-entries-list');
+  const from = await grip.boundingBox();
+  const to = await target.boundingBox();
+  await page.mouse.move(from!.x + from!.width / 2, from!.y + from!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from!.x + 12, from!.y, { steps: 4 });
+  await page.mouse.move(to!.x + to!.width / 2, to!.y + to!.height / 2, { steps: 16 });
+  await page.waitForTimeout(220);
+  await page.mouse.up();
+  await page.waitForTimeout(320);
+
+  await expect.poll(() => entriesOf('MKB-1')).toEqual(['s1', 's3']);
+  await expect.poll(() => entriesOf('MKB-3')).toContain('s2');
+  // nenhum CARD mudou de coluna no processo
+  await expect(page.locator('[data-column="backlog"] [data-item="MKB-1"]')).toBeVisible();
+  await expect(page.locator('[data-column="todo"] [data-item="MKB-3"]')).toBeVisible();
+});
+
+test('D4: teclado — Ctrl+↓ move a entry focada dentro do card', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-entry="s1"]').focus();
+  await page.keyboard.press('Control+ArrowDown');
+  await expect
+    .poll(() =>
+      page
+        .locator('[data-item="MKB-1"] [data-entry]')
+        .evaluateAll((els) => els.map((el) => el.getAttribute('data-entry'))),
+    )
+    .toEqual(['s2', 's1', 's3']);
+  await expect(page.locator('[data-entry="s1"]')).toBeFocused(); // foco preservado
+});
+
+test('D4: card.dragHandle — corpo não arrasta, alça arrasta', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Template de domínio').selectOption('imobiliario');
+  await expect(page.locator('[data-item="IMB-01"] .mkb-card-grip')).toBeVisible();
+
+  // press-and-drag pelo CORPO do card: não move
+  const card = page.locator('[data-item="IMB-01"]');
+  const target = page.locator('[data-column="qualificacao"]');
+  let from = await card.boundingBox();
+  let to = await target.boundingBox();
+  await page.mouse.move(from!.x + from!.width / 2, from!.y + from!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to!.x + to!.width / 2, to!.y + to!.height / 2, { steps: 12 });
+  await page.waitForTimeout(150);
+  await page.mouse.up();
+  await expect(page.locator('[data-column="novo"] [data-item="IMB-01"]')).toBeVisible();
+
+  // pela ALÇA: move (novo → qualificacao é transição permitida)
+  const grip = page.locator('[data-item="IMB-01"] .mkb-card-grip');
+  from = await grip.boundingBox();
+  to = await target.boundingBox();
+  await page.mouse.move(from!.x + 4, from!.y + 4);
+  await page.mouse.down();
+  await page.mouse.move(from!.x + 16, from!.y + 8, { steps: 4 });
+  await page.mouse.move(to!.x + to!.width / 2, to!.y + to!.height * 0.7, { steps: 16 });
+  await page.waitForTimeout(220);
+  await page.mouse.up();
+  await expect(
+    page.locator('[data-column="qualificacao"] [data-item="IMB-01"]'),
+  ).toBeVisible();
+});
+
 test('E4: guarda — press-and-drag a partir de um BOTÃO não move o card', async ({ page }) => {
   await page.goto('/');
   const button = page.locator('[data-item="MKB-1"] .mkb-action');

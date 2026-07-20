@@ -332,10 +332,15 @@ elementos e o próximo mousedown é engolido).
 
 - ~~D1 motor próprio~~ / ~~D2 migração~~ → **entregues pelo spike com CDK**
   (merge da branch).
-- **D3** — entries no CORE (modelo/comandos/eventos/regras/changes, §7) +
-  bloco `items` declarativo. O spike provou o GESTO com estado via
-  `updateItem`; falta o modelo de 1ª classe.
-- **D4** — capacidades de entries (`check`/`action`/`move-across`),
-  `card.dragHandle`, outputs de ciclo de gesto (`dragStarted`/`dragEnded`/
-  `dragCanceled`), teclado para entries.
+- ~~D3~~ ✅ — entries no CORE (KanbanEntry em `card[field]`; comandos
+  moveEntry/add/update/removeEntry com undo, before/after canceláveis,
+  canMoveEntry, rules.entryRules, can('entry-move'/'entry-update'),
+  applyRemote; changes 'move-entry'/'update-entry' nos adapters) + bloco
+  `items` declarativo (check/reorder/action, progresso N/M, maxVisible).
+- ~~D4~~ ✅ — 'move-across' (listas de entries do MESMO field conectadas
+  entre cards via `entriesListId`, preview via canMoveEntry no
+  enterPredicate — preview == commit), `card.dragHandle` (card só arrasta
+  pela alça ⠿), outputs de ciclo `(dragStarted)`/`(dragEnded)`/
+  `(dragCanceled)` nos 4 níveis, teclado para entries (Ctrl+↑/↓ com foco
+  preservado).
 - **D5** — tokens de espaçamento (§10), FLIP/polish, perf 500+ cards.

@@ -27,6 +27,12 @@ import {
 } from '@mosaicoo/kanban/core';
 
 import {
+  CanDropEntryFn,
+  entriesListId,
+  KanbanDragLifecycle,
+} from '../drag/drag-controller';
+
+import {
   CustomFormatter,
   formatDate,
   formatNumber,
@@ -56,12 +62,14 @@ export interface KanbanEntryActionEvent {
   actionId: string;
 }
 
-/** Pedido de reordenação de entry (bloco items, capability 'reorder'). */
+/** Pedido de movimentação de entry (bloco items, capabilities 'reorder'/
+ * 'move-across'). `cardId` é a ORIGEM; `toCardId` presente = entre cards. */
 export interface KanbanEntryMoveRequest {
   cardId: string;
   field: string;
   entryId: string;
   index: number;
+  toCardId?: string;
 }
 
 type CustomRenderer = (item: KanbanItem) => string;
@@ -201,7 +209,11 @@ type CustomRenderer = (item: KanbanItem) => string;
               <div
                 class="mkb-entries-list"
                 cdkDropList
-                [cdkDropListDisabled]="!hasCap(block, 'reorder')"
+                [id]="entriesId(block)"
+                [cdkDropListData]="item().id"
+                [cdkDropListConnectedTo]="entryConnections(block)"
+                [cdkDropListDisabled]="!reorderEnabled(block)"
+                [cdkDropListEnterPredicate]="entryPredicate(block)"
                 (cdkDropListDropped)="onEntryDrop(block, $event)"
               >
                 @for (entry of visibleEntries(block); track entry.id) {
@@ -209,10 +221,15 @@ type CustomRenderer = (item: KanbanItem) => string;
                     class="mkb-entry"
                     cdkDrag
                     [cdkDragData]="entry.id"
-                    [cdkDragDisabled]="!hasCap(block, 'reorder')"
+                    [cdkDragDisabled]="!reorderEnabled(block)"
                     [attr.data-entry]="entry.id"
+                    [attr.tabindex]="reorderEnabled(block) ? 0 : null"
+                    [attr.aria-keyshortcuts]="reorderEnabled(block) ? 'Control+ArrowUp Control+ArrowDown' : null"
+                    (keydown)="onEntryKeydown(block, entry, $event)"
+                    (cdkDragStarted)="lifecycle.emit({ phase: 'start', kind: 'entry', id: entry.id })"
+                    (cdkDragEnded)="lifecycle.emit({ phase: 'end', kind: 'entry', id: entry.id })"
                   >
-                    @if (hasCap(block, 'reorder')) {
+                    @if (reorderEnabled(block)) {
                       <span class="mkb-entry-grip" cdkDragHandle aria-hidden="true">⠿</span>
                     }
                     @if (hasCap(block, 'check') && block.checkField) {
@@ -296,10 +313,13 @@ type CustomRenderer = (item: KanbanItem) => string;
               [locale]="locale()"
               [column]="column()"
               [lane]="lane()"
+              [allCardIds]="allCardIds()"
+              [canDropEntry]="canDropEntry()"
               (action)="action.emit($event)"
               (entryCheck)="entryCheck.emit($event)"
               (entryAction)="entryAction.emit($event)"
               (entryMove)="entryMove.emit($event)"
+              (lifecycle)="lifecycle.emit($event)"
             />
           </div>
         }
@@ -579,11 +599,17 @@ export class MosKanbanCardBlocks {
   readonly locale = input<string | undefined>(undefined);
   readonly column = input<string | undefined>(undefined);
   readonly lane = input<string | undefined>(undefined);
+  /** Ids de TODOS os cards do board — conexões do 'move-across'. */
+  readonly allCardIds = input<string[]>([]);
+  /** Preview de drop de entry entre cards (vem do board.canMoveEntry). */
+  readonly canDropEntry = input<CanDropEntryFn | null>(null);
 
   readonly action = output<KanbanBlockActionEvent>();
   readonly entryCheck = output<KanbanEntryCheckEvent>();
   readonly entryAction = output<KanbanEntryActionEvent>();
   readonly entryMove = output<KanbanEntryMoveRequest>();
+  /** Ciclo do gesto de arraste de entry (docs/02 §9). */
+  readonly lifecycle = output<KanbanDragLifecycle>();
 
   private readonly sanitizer = inject(DomSanitizer);
   private readonly ctx = computed(() => ({
@@ -676,9 +702,81 @@ export class MosKanbanCardBlocks {
 
   protected hasCap(
     block: Extract<KanbanBlock, { type: 'items' }>,
-    cap: 'check' | 'reorder' | 'action',
+    cap: 'check' | 'reorder' | 'move-across' | 'action',
   ): boolean {
     return block.capabilities?.includes(cap) ?? false;
+  }
+
+  /** 'move-across' implica 'reorder'. */
+  protected reorderEnabled(block: Extract<KanbanBlock, { type: 'items' }>): boolean {
+    return this.hasCap(block, 'reorder') || this.hasCap(block, 'move-across');
+  }
+
+  protected entriesId(block: Extract<KanbanBlock, { type: 'items' }>): string {
+    return entriesListId(this.item().id, block.field);
+  }
+
+  /** Conexões do move-across: listas do MESMO field nos outros cards. */
+  protected entryConnections(block: Extract<KanbanBlock, { type: 'items' }>): string[] {
+    if (!this.hasCap(block, 'move-across')) return [];
+    const self = this.item().id;
+    return this.allCardIds()
+      .filter((id) => id !== self)
+      .map((id) => entriesListId(id, block.field));
+  }
+
+  /** enterPredicate por bloco (identidade cacheada p/ o CDK). */
+  private readonly predicateCache = new WeakMap<object, (drag: CdkDrag<string>) => boolean>();
+  protected entryPredicate(
+    block: Extract<KanbanBlock, { type: 'items' }>,
+  ): (drag: CdkDrag<string>) => boolean {
+    let fn = this.predicateCache.get(block);
+    if (!fn) {
+      fn = (drag: CdkDrag<string>) => {
+        const fromCardId = drag.dropContainer.data as string;
+        const toCardId = this.item().id;
+        if (fromCardId === toCardId) return true; // reorder local
+        const can = this.canDropEntry();
+        return can
+          ? can({ fromCardId, toCardId, field: block.field, entryId: drag.data })
+          : true;
+      };
+      this.predicateCache.set(block, fn);
+    }
+    return fn;
+  }
+
+  /** Ctrl+↑/↓ move a entry focada (índice entre as remanescentes). */
+  protected onEntryKeydown(
+    block: Extract<KanbanBlock, { type: 'items' }>,
+    entry: KanbanEntry,
+    event: KeyboardEvent,
+  ): void {
+    if (!this.reorderEnabled(block) || !(event.ctrlKey || event.metaKey)) return;
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    event.stopPropagation(); // não aciona o teclado do CARD
+    const list = this.entryList(block);
+    const idx = list.findIndex((e) => e.id === entry.id);
+    const target = idx + (event.key === 'ArrowDown' ? 1 : -1);
+    if (target < 0 || target >= list.length) return;
+    this.entryMove.emit({
+      cardId: this.item().id,
+      field: block.field,
+      entryId: entry.id,
+      index: target,
+    });
+    // refoco após o re-render
+    const host = (event.target as HTMLElement).closest('.mkb-block-items');
+    setTimeout(() => {
+      const rows = host?.querySelectorAll<HTMLElement>('[data-entry]') ?? [];
+      for (const row of Array.from(rows)) {
+        if (row.dataset['entry'] === entry.id) {
+          row.focus();
+          return;
+        }
+      }
+    });
   }
 
   protected isDone(
@@ -724,18 +822,22 @@ export class MosKanbanCardBlocks {
     this.entryAction.emit({ card: this.item(), entry, actionId });
   }
 
-  /** CDK same-list: currentIndex == posição entre as REMANESCENTES (mesma
-   * semântica do índice do comando moveEntry). */
+  /** CDK: currentIndex == posição entre as REMANESCENTES (mesma semântica do
+   * índice do comando moveEntry); cross-container → move entre cards. */
   protected onEntryDrop(
     block: Extract<KanbanBlock, { type: 'items' }>,
-    event: CdkDragDrop<unknown, unknown, string>,
+    event: CdkDragDrop<string, string, string>,
   ): void {
-    if (event.previousIndex === event.currentIndex) return;
+    const fromCardId = event.previousContainer.data;
+    const toCardId = this.item().id;
+    const cross = fromCardId !== toCardId;
+    if (!cross && event.previousIndex === event.currentIndex) return;
     this.entryMove.emit({
-      cardId: this.item().id,
+      cardId: fromCardId,
       field: block.field,
       entryId: event.item.data,
       index: event.currentIndex,
+      toCardId: cross ? toCardId : undefined,
     });
   }
 

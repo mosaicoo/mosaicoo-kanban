@@ -46,6 +46,8 @@ import {
   cellListId,
   DragCancelFlag,
   executeDrop,
+  KanbanDragInfo,
+  KanbanDragLifecycle,
 } from '../drag/drag-controller';
 
 interface ColumnVM {
@@ -164,6 +166,8 @@ interface MenuState {
                       cdkDrag
                       [cdkDragData]="{ kind: 'column', id: vm.column.id }"
                       [cdkDragDisabled]="!columnsReorderable() || readOnly()"
+                      (cdkDragStarted)="onLifecycle({ phase: 'start', kind: 'column', id: vm.column.id })"
+                      (cdkDragEnded)="onLifecycle({ phase: 'end', kind: 'column', id: vm.column.id })"
                       [class.mkb-col-accented]="!!colColor(vm.column)"
                       [style.--mkb-col-accent]="colColor(vm.column)"
                       [attr.tabindex]="columnsReorderable() ? 0 : null"
@@ -208,6 +212,8 @@ interface MenuState {
                     cdkDrag
                     [cdkDragData]="{ kind: 'lane', id: laneVM.lane.id }"
                     [cdkDragDisabled]="!lanesReorderable() || readOnly()"
+                    (cdkDragStarted)="onLifecycle({ phase: 'start', kind: 'lane', id: laneVM.lane.id })"
+                    (cdkDragEnded)="onLifecycle({ phase: 'end', kind: 'lane', id: laneVM.lane.id })"
                   >
                     <div
                       class="mkb-lane-header"
@@ -237,6 +243,7 @@ interface MenuState {
                           [cardConfig]="cardConfig()"
                           [readOnly]="readOnly()"
                           [selection]="selection()"
+                          [allCardIds]="allCardIds()"
                           (cardActivate)="onActivate($event)"
                           (cardContext)="onCardContext($event)"
                           (cardKey)="onCardKey($event)"
@@ -244,6 +251,7 @@ interface MenuState {
                           (entryCheck)="onEntryCheck($event)"
                           (entryAction)="entryAction.emit($event)"
                           (entryMove)="onEntryMove($event)"
+                          (lifecycle)="onLifecycle($event)"
                           (dropRejected)="onDropRejected($event)"
                         />
                       }
@@ -275,6 +283,7 @@ interface MenuState {
                 [reorderable]="columnsReorderable() && !readOnly()"
                 [selection]="selection()"
                 [connectedTo]="connectedFor(vm.column.id)"
+                [allCardIds]="allCardIds()"
                 (cardActivate)="onActivate($event)"
                 (cardContext)="onCardContext($event)"
                 (cardKey)="onCardKey($event)"
@@ -282,8 +291,11 @@ interface MenuState {
                 (entryCheck)="onEntryCheck($event)"
                 (entryAction)="entryAction.emit($event)"
                 (entryMove)="onEntryMove($event)"
+                (lifecycle)="onLifecycle($event)"
                 (reorderKey)="onColumnReorderKey(vm.column.id, $event)"
                 (dropRejected)="onDropRejected($event)"
+                (cdkDragStarted)="onLifecycle({ phase: 'start', kind: 'column', id: vm.column.id })"
+                (cdkDragEnded)="onLifecycle({ phase: 'end', kind: 'column', id: vm.column.id })"
               >
                 @if (columnsReorderable() && !readOnly()) {
                   <span mkbColHandle cdkDragHandle class="mkb-col-grip" aria-hidden="true">⠿</span>
@@ -649,6 +661,11 @@ export class MosKanbanBoard {
   readonly itemAction = output<KanbanItemActionEvent>();
   /** Ação disparada numa ENTRY (bloco items, capability 'action'). */
   readonly entryAction = output<KanbanEntryActionEvent>();
+  /** Ciclo do gesto (qualquer nível): início / fim / cancelado por Esc.
+   * `dragCanceled` é emitido ADICIONALMENTE ao `dragEnded` (docs/02 §9). */
+  readonly dragStarted = output<KanbanDragInfo>();
+  readonly dragEnded = output<KanbanDragInfo>();
+  readonly dragCanceled = output<KanbanDragInfo>();
 
   protected readonly version = MKB_VERSION;
   protected readonly cardDef = contentChild(MosKanbanCardDef);
@@ -730,6 +747,12 @@ export class MosKanbanBoard {
   /** Modelo declarativo do cartão (da config do board); null = cartão default. */
   protected readonly cardConfig = computed(() => this.board()?.cardConfig ?? null);
 
+  /** Ids de todos os cards (conexões do move-across de entries). */
+  protected readonly allCardIds = computed<string[]>(() => {
+    this.revision();
+    return this.board()?.state.items.map((i) => i.id) ?? [];
+  });
+
   protected readonly columnsReorderable = computed(() => {
     this.revision();
     return this.board()?.isReorderable('columns') ?? false;
@@ -793,6 +816,20 @@ export class MosKanbanBoard {
     return Array.from({ length: Math.max(1, Math.min(count, 4)) });
   }
 
+  /** Traduz o ciclo dos cdkDrag* nos outputs públicos e memoriza o gesto
+   * ativo (para o dragCanceled do Esc). */
+  private lastDrag: KanbanDragInfo | null = null;
+  protected onLifecycle(ev: KanbanDragLifecycle): void {
+    const info: KanbanDragInfo = { kind: ev.kind, id: ev.id };
+    if (ev.phase === 'start') {
+      this.lastDrag = info;
+      this.dragStarted.emit(info);
+    } else {
+      this.lastDrag = null;
+      this.dragEnded.emit(info);
+    }
+  }
+
   /** Check de entry (bloco items): vira comando updateEntry no core. */
   protected onEntryCheck(ev: KanbanEntryCheckEvent): void {
     const result = this.board()?.execute({
@@ -805,7 +842,8 @@ export class MosKanbanBoard {
     if (result && !result.ok) this.announce(`Alteração recusada: ${result.reason}`);
   }
 
-  /** Reordenação de entry (bloco items): vira comando moveEntry no core. */
+  /** Movimentação de entry (bloco items): vira comando moveEntry no core —
+   * dentro do card ou entre cards (move-across). */
   protected onEntryMove(ev: KanbanEntryMoveRequest): void {
     const result = this.board()?.execute({
       type: 'moveEntry',
@@ -813,6 +851,7 @@ export class MosKanbanBoard {
       field: ev.field,
       entryId: ev.entryId,
       index: ev.index,
+      toCardId: ev.toCardId,
     });
     if (result && !result.ok) this.announce(`Movimento recusado: ${result.reason}`);
   }
@@ -826,6 +865,7 @@ export class MosKanbanBoard {
     }
     if (document.querySelector('.cdk-drop-list-dragging')) {
       this.cancelFlag.arm();
+      if (this.lastDrag) this.dragCanceled.emit(this.lastDrag);
       document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
       this.announce('Movimento cancelado');
     }

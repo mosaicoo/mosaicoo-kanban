@@ -99,12 +99,20 @@ export function validateConfig(config: unknown): ValidationResult {
   if (cfg.card !== undefined) {
     if (typeof cfg.card !== 'object' || cfg.card === null) {
       err('card', 'deve ser um objeto { blocks }');
-    } else if (!Array.isArray(cfg.card.blocks)) {
-      err('card.blocks', 'deve ser um array');
     } else {
-      cfg.card.blocks.forEach((block, i) =>
-        validateBlock(block, `card.blocks[${i}]`, err),
-      );
+      if (
+        cfg.card.dragHandle !== undefined &&
+        typeof cfg.card.dragHandle !== 'boolean'
+      ) {
+        err('card.dragHandle', 'deve ser boolean');
+      }
+      if (!Array.isArray(cfg.card.blocks)) {
+        err('card.blocks', 'deve ser um array');
+      } else {
+        cfg.card.blocks.forEach((block, i) =>
+          validateBlock(block, `card.blocks[${i}]`, err),
+        );
+      }
     }
   }
 

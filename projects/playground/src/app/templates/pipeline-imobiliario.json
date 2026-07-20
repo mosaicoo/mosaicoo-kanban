@@ -21,6 +21,7 @@
   },
   "sort": { "field": "valor", "direction": "desc" },
   "card": {
+    "dragHandle": true,
     "blocks": [
       {
         "type": "row",

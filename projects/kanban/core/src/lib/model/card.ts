@@ -159,9 +159,11 @@ export interface ItemsBlock extends FieldBlockBase {
   /** Campo booleano de conclusão — habilita 'check' e o progresso. */
   checkField?: string;
   /** Capacidades opt-in: 'check' (marcar/desmarcar via updateEntry),
-   * 'reorder' (arrastar dentro do card via moveEntry), 'action' (botões por
-   * entry → (entryAction)). Default: só exibição. */
-  capabilities?: Array<'check' | 'reorder' | 'action'>;
+   * 'reorder' (arrastar dentro do card via moveEntry), 'move-across'
+   * (arrastar entre CARDS — listas do mesmo field se conectam; implica
+   * 'reorder'), 'action' (botões por entry → (entryAction)).
+   * Default: só exibição. */
+  capabilities?: Array<'check' | 'reorder' | 'move-across' | 'action'>;
   /** Ações por entry (exige capability 'action'). */
   actions?: KanbanCardAction[];
   /** Mostra "N/M" + barra de progresso (exige checkField). */
@@ -236,6 +238,10 @@ export type KanbanBlockType = KanbanBlock['type'];
 /** Configuração do cartão: a árvore de blocos. */
 export interface KanbanCardConfig {
   blocks: KanbanBlock[];
+  /** true = o card só arrasta pela ALÇA ⠿ (recomendado quando o cartão tem
+   * muito conteúdo interativo, ex.: bloco items). Default: corpo inteiro
+   * com guarda de interativos. */
+  dragHandle?: boolean;
 }
 
 /** Todos os tipos de bloco conhecidos (usado pela validação). */

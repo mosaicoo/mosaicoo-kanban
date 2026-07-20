@@ -43,6 +43,7 @@ describe('superfície pública de @mosaicoo/kanban', () => {
       'MosKanbanColumn',
       'canEnterCell',
       'cellListId',
+      'entriesListId',
       'executeDrop',
       'formatDate',
       'formatNumber',

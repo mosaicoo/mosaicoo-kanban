@@ -51,6 +51,35 @@ export function cellListId(columnId: string, laneId?: string): string {
     : `mkb-cell-${col}--${encodeURIComponent(laneId)}`;
 }
 
+/** Id DOM estável da drop list de ENTRIES de um card (bloco items): listas
+ * do MESMO field conectam-se entre cards quando 'move-across' está ligado —
+ * mesma topologia explícita das células. */
+export function entriesListId(cardId: string, field: string): string {
+  return `mkb-entries-${encodeURIComponent(cardId)}--${encodeURIComponent(field)}`;
+}
+
+/** Fase de um gesto de arraste (outputs de ciclo do board — docs/02 §9). */
+export interface KanbanDragLifecycle {
+  phase: 'start' | 'end';
+  kind: 'card' | 'column' | 'lane' | 'entry';
+  id: string;
+}
+
+/** Identificação do gesto nos outputs (dragStarted/dragEnded/dragCanceled). */
+export interface KanbanDragInfo {
+  kind: 'card' | 'column' | 'lane' | 'entry';
+  id: string;
+}
+
+/** Pergunta de preview para drop de entry entre cards (preview == commit:
+ * a célula fornece esta função a partir do board.canMoveEntry). */
+export type CanDropEntryFn = (req: {
+  fromCardId: string;
+  toCardId: string;
+  field: string;
+  entryId: string;
+}) => boolean;
+
 /** O item pode ENTRAR na célula? (indicador durante o arrasto) */
 export function canEnterCell(
   board: KanbanBoard,

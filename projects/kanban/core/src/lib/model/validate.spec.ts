@@ -99,6 +99,22 @@ describe('validateConfig — cartão declarativo', () => {
     ]);
   });
 
+  it('card.dragHandle deve ser boolean; entryRules deve ser lista de nomes', () => {
+    expect(
+      validateConfig({ columns: ['a'], card: { dragHandle: 'sim', blocks: [] } }).errors[0]?.path,
+    ).toBe('card.dragHandle');
+    expect(
+      validateConfig({ columns: ['a'], rules: { entryRules: [''] } }).errors[0]?.path,
+    ).toBe('rules.entryRules[0]');
+    expect(
+      validateConfig({
+        columns: ['a'],
+        card: { dragHandle: true, blocks: [] },
+        rules: { entryRules: ['rule:x'] },
+      }).valid,
+    ).toBe(true);
+  });
+
   it('valida recursivamente os blocos dentro de row', () => {
     const result = validateConfig({
       columns: ['a'],

@@ -16,7 +16,7 @@
         "type": "items",
         "field": "subtasks",
         "checkField": "done",
-        "capabilities": ["check", "reorder", "action"],
+        "capabilities": ["check", "reorder", "move-across", "action"],
         "actions": [{ "id": "detalhe", "label": "…" }],
         "showProgress": true
       },
