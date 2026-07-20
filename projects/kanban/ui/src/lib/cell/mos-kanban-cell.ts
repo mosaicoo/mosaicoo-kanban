@@ -1,12 +1,9 @@
-import {
-  CdkDrag,
-  CdkDragDrop,
-  CdkDragPlaceholder,
-  CdkDropList,
-} from '@angular/cdk/drag-drop';
+import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
+  inject,
   input,
   output,
   TemplateRef,
@@ -21,7 +18,12 @@ import {
   KanbanBlockActionEvent,
   MosKanbanCardBlocks,
 } from '../card/mos-kanban-card-blocks';
-import { canEnterCell, executeDrop } from '../drag/drag-controller';
+import {
+  canEnterCell,
+  cellListId,
+  DragCancelFlag,
+  executeDrop,
+} from '../drag/drag-controller';
 
 export interface KanbanDropRejection {
   itemId: string;
@@ -64,7 +66,6 @@ export interface KanbanCardKeyEvent {
   imports: [
     CdkDropList,
     CdkDrag,
-    CdkDragPlaceholder,
     NgTemplateOutlet,
     MosKanbanCard,
     MosKanbanCardBlocks,
@@ -73,6 +74,8 @@ export interface KanbanCardKeyEvent {
     <div
       class="mkb-cell-body"
       cdkDropList
+      [id]="cellId()"
+      [cdkDropListConnectedTo]="connectedTo()"
       [cdkDropListDisabled]="readOnly()"
       [cdkDropListEnterPredicate]="enterPredicate"
       (cdkDropListDropped)="onDrop($event)"
@@ -99,7 +102,6 @@ export interface KanbanCardKeyEvent {
           (keydown)="onKeydown(item, $event)"
           (contextmenu)="onContextMenu(item, $event)"
         >
-          <div class="mkb-card-placeholder" *cdkDragPlaceholder></div>
           @if (cardTemplate(); as tpl) {
             <ng-container *ngTemplateOutlet="tpl; context: { $implicit: item }" />
           } @else if (cardConfig(); as card) {
@@ -175,11 +177,12 @@ export interface KanbanCardKeyEvent {
         rotate: none;
       }
     }
-    .mkb-card-placeholder {
-      min-height: 38px;
+    /* Placeholder FIEL: o default do CDK é o PRÓPRIO elemento no fluxo, com
+     * as dimensões reais — só o esmaecemos e marcamos o destino. */
+    .mkb-card.cdk-drag-placeholder {
+      opacity: 0.4;
       border: 1px dashed var(--mkb-accent, #5e35b1);
-      border-radius: var(--mkb-radius-sm, 6px);
-      background: color-mix(in srgb, var(--mkb-accent, #5e35b1) 8%, transparent);
+      background: color-mix(in srgb, var(--mkb-accent, #5e35b1) 6%, var(--mkb-card-bg, #fff));
     }
     .mkb-cell-empty {
       padding: 14px 8px;
@@ -205,6 +208,8 @@ export class MosKanbanCell {
   readonly cardConfig = input<KanbanCardConfig | null>(null);
   readonly readOnly = input(false);
   readonly selection = input<readonly string[]>([]);
+  /** Ids das drop lists de células conectadas (fornecidos pelo board). */
+  readonly connectedTo = input<string[]>([]);
 
   readonly cardActivate = output<KanbanCardActivation>();
   readonly cardContext = output<KanbanCardContextRequest>();
@@ -215,6 +220,11 @@ export class MosKanbanCell {
   /** Toque segura 250ms antes de iniciar o drag — o scroll da lista continua
    * natural no touch; mouse arrasta imediatamente. */
   protected readonly dragStartDelay = { touch: 250, mouse: 0 };
+
+  /** Id DOM da própria drop list (conectada às demais pelo board). */
+  protected readonly cellId = computed(() =>
+    cellListId(this.columnId(), this.laneId()),
+  );
 
   protected label(): string {
     const lane = this.laneId();
@@ -228,7 +238,11 @@ export class MosKanbanCell {
     typeof drag.data === 'string' &&
     canEnterCell(this.board(), drag.data, this.columnId(), this.laneId());
 
+  /** Flag de cancelamento por Esc (provider do board; null fora dele). */
+  private readonly cancelFlag = inject(DragCancelFlag, { optional: true });
+
   protected onDrop(event: CdkDragDrop<unknown, unknown, string>): void {
+    if (this.cancelFlag?.consume()) return; // Esc: gesto cancelado
     const itemId = event.item.data;
     if (
       event.previousContainer === event.container &&

@@ -39,18 +39,13 @@ import {
       [attr.tabindex]="reorderable() ? 0 : null"
       [attr.data-column-header]="column().id"
       [attr.role]="reorderable() ? 'button' : null"
-      [attr.draggable]="reorderable() ? true : null"
       [attr.aria-label]="reorderable() ? 'Coluna ' + (column().title ?? column().id) + ' — Ctrl+setas para reordenar' : null"
       [attr.aria-keyshortcuts]="reorderable() ? 'Control+ArrowLeft Control+ArrowRight' : null"
       (keydown)="onHeaderKeydown($event)"
-      (dragstart)="headerDragStart.emit($event)"
-      (dragover)="headerDragOver.emit($event)"
-      (drop)="headerDrop.emit($event)"
-      (dragend)="headerDragEnd.emit()"
     >
-      @if (reorderable()) {
-        <span class="mkb-col-grip" aria-hidden="true">⠿</span>
-      }
+      <!-- alça CDK projetada pelo board: o cdkDragHandle precisa ser
+           conteúdo do MESMO cdkDrag (aplicado no host deste componente) -->
+      <ng-content select="[mkbColHandle]" />
       <span class="mkb-col-title">{{ column().title ?? column().id }}</span>
       <span
         class="mkb-col-count"
@@ -70,6 +65,7 @@ import {
       [cardConfig]="cardConfig()"
       [readOnly]="readOnly()"
       [selection]="selection()"
+      [connectedTo]="connectedTo()"
       (cardActivate)="cardActivate.emit($event)"
       (cardContext)="cardContext.emit($event)"
       (cardKey)="cardKey.emit($event)"
@@ -150,6 +146,8 @@ export class MosKanbanColumn {
   readonly readOnly = input(false);
   readonly reorderable = input(false);
   readonly selection = input<readonly string[]>([]);
+  /** Ids das drop lists de células conectadas (repasse para a célula). */
+  readonly connectedTo = input<string[]>([]);
 
   readonly cardActivate = output<KanbanCardActivation>();
   readonly cardContext = output<KanbanCardContextRequest>();
@@ -158,11 +156,6 @@ export class MosKanbanColumn {
   readonly dropRejected = output<KanbanDropRejection>();
   /** Ctrl+←/→ no cabeçalho: pedido de reordenação (o board executa). */
   readonly reorderKey = output<'left' | 'right'>();
-  /** HTML5 DnD do cabeçalho (isolado do CDK dos cartões — o board reordena). */
-  readonly headerDragStart = output<DragEvent>();
-  readonly headerDragOver = output<DragEvent>();
-  readonly headerDrop = output<DragEvent>();
-  readonly headerDragEnd = output<void>();
 
   protected readonly isFull = computed(() => {
     const { count, limit } = this.column();

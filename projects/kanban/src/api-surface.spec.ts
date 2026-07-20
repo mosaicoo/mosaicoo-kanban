@@ -33,6 +33,7 @@ describe('superfície pública de @mosaicoo/kanban', () => {
 
   it('ui', () => {
     expect(surface(ui)).toEqual([
+      'DragCancelFlag',
       'MosKanbanBoard',
       'MosKanbanCard',
       'MosKanbanCardBlocks',
@@ -40,6 +41,7 @@ describe('superfície pública de @mosaicoo/kanban', () => {
       'MosKanbanCell',
       'MosKanbanColumn',
       'canEnterCell',
+      'cellListId',
       'executeDrop',
       'formatDate',
       'formatNumber',
