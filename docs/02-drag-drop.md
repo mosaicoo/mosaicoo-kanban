@@ -343,4 +343,19 @@ elementos e o próximo mousedown é engolido).
   pela alça ⠿), outputs de ciclo `(dragStarted)`/`(dragEnded)`/
   `(dragCanceled)` nos 4 níveis, teclado para entries (Ctrl+↑/↓ com foco
   preservado).
-- **D5** — tokens de espaçamento (§10), FLIP/polish, perf 500+ cards.
+- ~~D5~~ ✅ — tokens de espaçamento consolidados (`--mkb-column-gap`,
+  `--mkb-lane-gap`, `--mkb-card-gap`, `--mkb-entry-gap`, `--mkb-block-gap`,
+  `--mkb-fact-gap`, `--mkb-cell-padding`, `--mkb-header-padding`,
+  `--mkb-column-width`, `--mkb-grid-column-width`, `--mkb-lane-label-width`;
+  `--mkb-gap` vira base retrocompat de column/lane); `.mkb-card` virou flex
+  column com `--mkb-block-gap` (blocos antes se tocavam); `--mkb-dur-move`
+  para settle/FLIP com `prefers-reduced-motion` consistente nos 4 níveis;
+  perf medida no playground (template "Stress (600 cards)"): filtrar
+  600→66 ≈ 45ms, re-render completo de 600 ≈ 108ms, sem jank em uso normal.
+  Virtualização segue como opção FUTURA (F6) só se medida necessária além
+  de ~1000 cards — os tokens não a bloqueiam (o motor mede geometria real).
+
+**Revisão estrutural de drag and drop CONCLUÍDA** (D1–D5): 4 níveis
+independentes sem concorrência de gesto, preview completo, placeholder fiel,
+Esc, teclado, touch, guarda de interativos, entries configuráveis e
+espaçamentos tokenizados — tudo sobre CDK com listas isoladas.

@@ -99,7 +99,7 @@ import {
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 10px 12px;
+      padding: var(--mkb-header-padding, 10px 12px);
     }
     .mkb-col-header .mkb-col-title {
       flex: 1;

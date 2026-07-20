@@ -154,13 +154,16 @@ export interface KanbanCardKeyEvent {
       display: flex;
       flex-direction: column;
       gap: var(--mkb-card-gap, 8px);
-      padding: 4px 8px 10px;
+      padding: var(--mkb-cell-padding, 4px 8px 10px);
       overflow-y: auto;
       min-height: 60px;
       height: 100%;
     }
     .mkb-card {
       position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: var(--mkb-block-gap, 8px);
       background: var(--mkb-card-bg, var(--color-panel, #fff));
       border: 1px solid var(--mkb-border, var(--color-border, #e3e0ea));
       border-radius: var(--mkb-radius-sm, var(--radius-sm, 6px));
@@ -203,7 +206,7 @@ export interface KanbanCardKeyEvent {
       opacity: 0.95;
     }
     .mkb-card.cdk-drag-animating {
-      transition: transform 180ms var(--mkb-ease, ease);
+      transition: transform var(--mkb-dur-move, 180ms) var(--mkb-ease, ease);
     }
     @media (prefers-reduced-motion: reduce) {
       .mkb-card,

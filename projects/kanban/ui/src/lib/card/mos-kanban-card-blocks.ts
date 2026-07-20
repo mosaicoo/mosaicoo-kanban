@@ -424,7 +424,7 @@ type CustomRenderer = (item: KanbanItem) => string;
     .mkb-block-facts {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: var(--mkb-fact-gap, 10px);
       font-size: 11.5px;
       color: var(--mkb-muted, #6f6a7c);
     }

@@ -363,7 +363,7 @@ interface MenuState {
     }
     .mkb-columns {
       display: flex;
-      gap: var(--mkb-gap, 12px);
+      gap: var(--mkb-column-gap, var(--mkb-gap, 12px));
       flex: 1;
       min-height: 0;
       overflow-x: auto;
@@ -371,7 +371,7 @@ interface MenuState {
       align-items: start;
     }
     .mkb-columns > mos-kanban-column {
-      flex: 0 0 clamp(220px, 26vw, 320px);
+      flex: 0 0 var(--mkb-column-width, clamp(220px, 26vw, 320px));
       max-height: 100%;
     }
     /* Grade com swimlanes (flex): faixa de cabeçalhos em cima; cada lane é uma
@@ -386,14 +386,14 @@ interface MenuState {
     .mkb-grid-inner {
       display: flex;
       flex-direction: column;
-      gap: var(--mkb-gap, 12px);
+      gap: var(--mkb-lane-gap, var(--mkb-gap, 12px));
       width: max-content;
       min-width: 100%;
     }
     .mkb-grid-head,
     .mkb-lane-row {
       display: flex;
-      gap: var(--mkb-gap, 12px);
+      gap: var(--mkb-column-gap, var(--mkb-gap, 12px));
       align-items: stretch;
     }
     .mkb-grid-head {
@@ -404,15 +404,15 @@ interface MenuState {
     .mkb-grid-head-cols,
     .mkb-lane-cells {
       display: flex;
-      gap: var(--mkb-gap, 12px);
+      gap: var(--mkb-column-gap, var(--mkb-gap, 12px));
     }
     .mkb-grid-corner,
     .mkb-lane-header {
-      flex: 0 0 140px;
+      flex: 0 0 var(--mkb-lane-label-width, 140px);
     }
     .mkb-grid-col-header,
     .mkb-grid-cell {
-      flex: 0 0 260px;
+      flex: 0 0 var(--mkb-grid-column-width, 260px);
       box-sizing: border-box;
     }
     .mkb-grid-corner {
@@ -422,7 +422,7 @@ interface MenuState {
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 8px 12px;
+      padding: var(--mkb-header-padding, 8px 12px);
       background: var(--mkb-column-bg, #efedf3);
       border: 1px solid var(--mkb-border, #e3e0ea);
       border-radius: var(--mkb-radius-sm, 6px);
@@ -489,7 +489,16 @@ interface MenuState {
       opacity: 0.35;
     }
     .cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) {
-      transition: transform 180ms var(--mkb-ease, ease);
+      transition: transform var(--mkb-dur-move, 180ms) var(--mkb-ease, ease);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) {
+        transition: none;
+      }
+      mos-kanban-column.cdk-drag-preview,
+      .mkb-lane-row.cdk-drag-preview {
+        rotate: none;
+      }
     }
     mos-kanban-column.cdk-drag-preview,
     .mkb-lane-row.cdk-drag-preview {
@@ -502,7 +511,7 @@ interface MenuState {
       display: flex;
       flex-direction: column;
       gap: var(--mkb-card-gap, 8px);
-      width: 260px;
+      width: var(--mkb-grid-column-width, 260px);
       padding: 0 0 10px;
       background: var(--mkb-column-bg, #efedf3);
       border: 1px solid var(--mkb-border, #e3e0ea);

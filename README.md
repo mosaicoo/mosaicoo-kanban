@@ -7,8 +7,10 @@
 > zero-dependency core. Product of the [Mosaicoo](https://github.com/mosaicoo)
 > ecosystem, independent by design.
 
-**Status: pre-release (0.x) — F5.5 (declarative cards + column/lane reorder) done.**
-Architecture and phased roadmap (pt-BR): [docs/01-arquitetura.md](docs/01-arquitetura.md).
+**Status: pre-release (0.x) — professional drag & drop across 4 levels
+(columns · lanes · cards · card items) with configurable spacing tokens.**
+Architecture and phased roadmap (pt-BR): [docs/01-arquitetura.md](docs/01-arquitetura.md);
+drag-and-drop design in [docs/02-drag-drop.md](docs/02-drag-drop.md).
 
 ## Packages & layout
 

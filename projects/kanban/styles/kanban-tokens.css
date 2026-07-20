@@ -40,13 +40,24 @@
   --mkb-radius-sm: 6px;
   --mkb-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-  /* Densidade */
-  --mkb-gap: 12px;               /* espaço entre colunas/lanes */
-  --mkb-card-gap: 8px;           /* espaço entre cartões */
-  --mkb-card-padding: 10px 12px;
+  /* Densidade / espaçamentos (docs/02 §10 — configuráveis pelo host) */
+  --mkb-gap: 12px;               /* base p/ colunas e lanes (retrocompat) */
+  --mkb-column-gap: var(--mkb-gap);  /* horizontal entre colunas */
+  --mkb-lane-gap: var(--mkb-gap);    /* vertical entre lanes */
+  --mkb-card-gap: 8px;           /* entre cartões */
+  --mkb-entry-gap: 4px;          /* entre itens internos (entries) do card */
+  --mkb-block-gap: 8px;          /* entre blocos do cartão declarativo */
+  --mkb-fact-gap: 10px;          /* entre fatos inline (facts) */
+  --mkb-card-padding: 10px 12px; /* interno do cartão */
+  --mkb-cell-padding: 4px 8px 10px;  /* interno do container de cartões */
+  --mkb-header-padding: 10px 12px;   /* interno do cabeçalho de coluna/lane */
+  --mkb-lane-label-width: 140px;     /* largura do rótulo da lane na grade */
+  --mkb-column-width: clamp(220px, 26vw, 320px);  /* largura da coluna */
+  --mkb-grid-column-width: 260px;    /* largura da coluna na grade de lanes */
 
   /* Movimento */
   --mkb-dur: 150ms;
+  --mkb-dur-move: 180ms;         /* reordenação/settle (FLIP) */
   --mkb-ease: cubic-bezier(0.2, 0, 0, 1);
 
   /* Foco (a11y) */

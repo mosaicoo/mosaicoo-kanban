@@ -47,6 +47,33 @@ const ICONS: Record<string, string> = {
  * 'storage' vira tempo real entre elas. O cast via unknown é do import
  * estático do TS; o gate real é o validateConfig/createBoard (runtime).
  */
+/** Config de STRESS (D5): gerada por código — continua sendo só DADOS.
+ * ~600 cards distribuídos em 6 colunas para medir perf de arrasto/render. */
+function stressConfig(perColumn = 100): BoardConfig {
+  const columns = ['backlog', 'todo', 'doing', 'review', 'done', 'archived'];
+  const items = [];
+  for (const col of columns) {
+    for (let i = 0; i < perColumn; i++) {
+      items.push({
+        id: `${col}-${i}`,
+        column: col,
+        titulo: `Card ${col} #${i}`,
+        prioridade: i % 3 === 0 ? 'alta' : 'normal',
+      });
+    }
+  }
+  return {
+    columns: columns.map((id) => ({ id, title: id })),
+    card: {
+      blocks: [
+        { type: 'text', field: 'titulo', variant: 'title' },
+        { type: 'tag', field: 'prioridade' },
+      ],
+    },
+    items,
+  };
+}
+
 const TEMPLATES: Record<string, { label: string; config: BoardConfig }> = {
   classico: {
     label: 'Kanban clássico',
@@ -59,6 +86,10 @@ const TEMPLATES: Record<string, { label: string; config: BoardConfig }> = {
   imobiliario: {
     label: 'Pipeline imobiliário',
     config: pipelineImobiliario as unknown as BoardConfig,
+  },
+  stress: {
+    label: 'Stress (600 cards)',
+    config: stressConfig(),
   },
 };
 
