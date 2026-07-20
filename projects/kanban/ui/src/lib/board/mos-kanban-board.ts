@@ -412,7 +412,7 @@ interface MenuState {
     }
     .mkb-grid-col-header,
     .mkb-grid-cell {
-      flex: 0 0 var(--mkb-grid-column-width, 260px);
+      flex: 0 0 var(--mkb-grid-column-width, var(--mkb-column-width, clamp(220px, 26vw, 320px)));
       box-sizing: border-box;
     }
     .mkb-grid-corner {
@@ -511,7 +511,7 @@ interface MenuState {
       display: flex;
       flex-direction: column;
       gap: var(--mkb-card-gap, 8px);
-      width: var(--mkb-grid-column-width, 260px);
+      width: var(--mkb-grid-column-width, var(--mkb-column-width, clamp(220px, 26vw, 320px)));
       padding: 0 0 10px;
       background: var(--mkb-column-bg, #efedf3);
       border: 1px solid var(--mkb-border, #e3e0ea);
