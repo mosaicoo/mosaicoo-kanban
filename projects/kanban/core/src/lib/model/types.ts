@@ -4,6 +4,8 @@
  * custom (regras, filtros programáticos) entra por NOME, via KanbanRegistry.
  */
 
+import { KanbanCardConfig } from './card';
+
 /** Item do board: registro serializável com `id` obrigatório. Os demais
  * campos são livres — são eles que posicionam o item nos eixos. */
 export interface KanbanItem {
@@ -76,6 +78,8 @@ export interface BoardConfig {
   filters?: KanbanFilter[];
   rules?: KanbanRulesConfig;
   readOnly?: boolean;
+  /** Modelo declarativo do cartão; ausente = cartão default (título/id). */
+  card?: KanbanCardConfig;
 }
 
 /** Snapshot imutável do estado observável do board. */

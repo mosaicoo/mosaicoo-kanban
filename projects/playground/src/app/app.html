@@ -4,8 +4,8 @@
     <div>
       <h1>mosaicoo-kanban <small>playground</small></h1>
       <p>
-        &#64;mosaicoo/kanban v{{ version }} — F5 (a11y + touch) · Setas
-        navegam · Ctrl+setas movem o cartão
+        &#64;mosaicoo/kanban v{{ version }} — F5.5 (cartão declarativo) ·
+        Setas navegam · Ctrl+setas movem
       </p>
     </div>
   </div>
@@ -50,17 +50,11 @@
     [itemActions]="itemActions"
     (moveRejected)="onRejected($event)"
     (itemAction)="onItemAction($event)"
-  >
-    <ng-template mosKanbanCard let-item>
-      <div class="pg-card">
-        <span class="pg-card-title">{{ item['title'] }}</span>
-        <span class="pg-card-meta">
-          <span class="pg-chip">{{ item['badge'] }}</span>
-          <span class="pg-card-id">{{ item.id }}</span>
-        </span>
-      </div>
-    </ng-template>
-  </mos-kanban-board>
+  />
+  <!-- Sem <ng-template mosKanbanCard>: os cartões vêm do bloco `card` de cada
+       template JSON (F5.5). O escape hatch por template segue disponível e
+       coberto por testes; aqui mostramos o modelo declarativo. -->
+
 
   @if (toast(); as message) {
     <div class="pg-toast" role="status">{{ message }}</div>

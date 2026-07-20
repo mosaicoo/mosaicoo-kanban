@@ -7,9 +7,15 @@ import {
   TemplateRef,
 } from '@angular/core';
 
-import { KanbanBoard, KanbanGroup, KanbanItem } from '@mosaicoo/kanban/core';
+import {
+  KanbanBoard,
+  KanbanCardConfig,
+  KanbanGroup,
+  KanbanItem,
+} from '@mosaicoo/kanban/core';
 
 import { KanbanCardContext } from '../card/kanban-card-def';
+import { KanbanBlockActionEvent } from '../card/mos-kanban-card-blocks';
 import {
   KanbanCardActivation,
   KanbanCardContextRequest,
@@ -26,7 +32,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MosKanbanCell],
   template: `
-    <header class="mkb-col-header">
+    <header class="mkb-col-header" [class.mkb-col-accented]="!!color()">
       <span class="mkb-col-title">{{ column().title ?? column().id }}</span>
       <span
         class="mkb-col-count"
@@ -43,14 +49,17 @@ import {
       [columnId]="column().id"
       [items]="items()"
       [cardTemplate]="cardTemplate()"
+      [cardConfig]="cardConfig()"
       [readOnly]="readOnly()"
       [selection]="selection()"
       (cardActivate)="cardActivate.emit($event)"
       (cardContext)="cardContext.emit($event)"
       (cardKey)="cardKey.emit($event)"
+      (cardAction)="cardAction.emit($event)"
       (dropRejected)="dropRejected.emit($event)"
     />
   `,
+  host: { '[style.--mkb-col-accent]': 'color()' },
   styles: `
     :host {
       display: flex;
@@ -67,6 +76,12 @@ import {
       justify-content: space-between;
       gap: 8px;
       padding: 10px 12px;
+    }
+    /* meta.color da coluna: cabeçalho tingido + barra de topo (referência) */
+    .mkb-col-header.mkb-col-accented {
+      background: color-mix(in srgb, var(--mkb-col-accent) 16%, transparent);
+      border-top: 3px solid var(--mkb-col-accent);
+      border-radius: var(--mkb-radius, 10px) var(--mkb-radius, 10px) 0 0;
     }
     .mkb-col-title {
       font-size: 12.5px;
@@ -96,16 +111,25 @@ export class MosKanbanColumn {
   readonly column = input.required<KanbanGroup>();
   readonly items = input.required<KanbanItem[]>();
   readonly cardTemplate = input<TemplateRef<KanbanCardContext> | null>(null);
+  readonly cardConfig = input<KanbanCardConfig | null>(null);
   readonly readOnly = input(false);
   readonly selection = input<readonly string[]>([]);
 
   readonly cardActivate = output<KanbanCardActivation>();
   readonly cardContext = output<KanbanCardContextRequest>();
   readonly cardKey = output<KanbanCardKeyEvent>();
+  readonly cardAction = output<KanbanBlockActionEvent>();
   readonly dropRejected = output<KanbanDropRejection>();
 
   protected readonly isFull = computed(() => {
     const { count, limit } = this.column();
     return limit !== undefined && count >= limit;
+  });
+
+  /** Cor do cabeçalho vinda de group.meta.color (a lib não interpreta meta
+   * além disto). */
+  protected readonly color = computed(() => {
+    const c = this.column().meta?.['color'];
+    return typeof c === 'string' ? c : null;
   });
 }

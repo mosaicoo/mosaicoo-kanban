@@ -2,11 +2,11 @@
   "columns": {
     "field": "status",
     "groups": [
-      { "id": "esperado", "title": "Esperado" },
-      { "id": "fila", "title": "Fila" },
-      { "id": "atracado", "title": "Atracado" },
-      { "id": "operando", "title": "Operando" },
-      { "id": "concluido", "title": "Concluído" }
+      { "id": "esperado", "title": "Esperado", "meta": { "color": "#6f6a7c" } },
+      { "id": "fila", "title": "Fila", "meta": { "color": "#2264c4" } },
+      { "id": "atracado", "title": "Atracado", "meta": { "color": "#9a6b00" } },
+      { "id": "operando", "title": "Operando", "meta": { "color": "#5e35b1" } },
+      { "id": "concluido", "title": "Concluído", "meta": { "color": "#1b6e3c" } }
     ]
   },
   "lanes": { "field": "terminal", "sortGroups": "asc" },
@@ -16,6 +16,19 @@
       { "from": "fila", "to": ["atracado", "esperado"] },
       { "from": "atracado", "to": "operando" },
       { "from": "operando", "to": "concluido" }
+    ]
+  },
+  "card": {
+    "blocks": [
+      { "type": "text", "field": "title", "variant": "title" },
+      {
+        "type": "row",
+        "align": "between",
+        "blocks": [
+          { "type": "tag", "field": "badge" },
+          { "type": "text", "field": "id", "variant": "caption" }
+        ]
+      }
     ]
   },
   "items": [

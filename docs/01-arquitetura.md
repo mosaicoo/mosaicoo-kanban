@@ -123,6 +123,44 @@ deploy para mudar um rótulo ou ícone. Uma UI genérica de configuração de bo
 pode virar entry point opcional futuro (`/config-ui`), mas na v1 cada host faz
 a sua (a lib fornece o schema JSON + validação da config pelo core).
 
+### 4.1 Cartão declarativo (F5.5) — blocos composicionais
+
+O cartão é uma **lista ordenada de blocos tipados** (`config.card.blocks`),
+serializável como o resto. O modelo é **composicional, não fixo**: qualquer
+tipo repete quantas vezes quiser, em qualquer posição (três `date` apontando
+campos diferentes, dois `text`, etc.). Nenhum campo do item é especial — até o
+título é um bloco `text` sobre o campo que o host escolher.
+
+Tipos de bloco (vocabulário fixo da lib; o USO é livre): `text` (variantes
+title/subtitle/body/caption/highlight + `format` do registry), `number`
+(decimal/currency/percent via Intl), `date`/`time`/`datetime` (com `relative`),
+`image`, `tag`, `badge` (com `map` valor→estilo), `icon`, `avatar`, `facts`,
+`alert`, `progress`, `divider`, `actions` (dispara o mesmo `(itemAction)`),
+`row` (compõe na horizontal, recursivo) e `custom` (renderer do registry).
+
+**Estilo é CSS externo, não config** (decisão registrada nesta fase): cada
+bloco carrega só o atributo `class` (string ou lista, combinável) e recebe
+classes-base estáveis — `mkb-block`, `mkb-block-<tipo>`, `mkb-variant-<v>`,
+`mkb-tone-<t>` — que são o **contrato de estilo** (parte da API pública, sob o
+guard-rail). Três camadas: tokens `--mkb-*` (tema) → classes-base (esqueleto do
+bloco) → classes do host (ajuste fino/layout). `tone` é a exceção que fica na
+config, por carregar **significado** (a11y/semântica), não só aparência.
+⚠️ Encapsulamento emulado: as classes do host precisam viver em **estilo
+global**, não num `.scss` escopado de componente.
+
+**Formatadores e ícones via registry**: built-ins de número/data por Intl
+(locale do `KanbanHostContext`); casos especiais via `format:<nome>`. Ícones
+são nomes na config resolvidos em `icon:<nome>` no registry (o host registra o
+SVG/emoji em código — a config nunca carrega markup, então não há vetor de
+injeção; markup host-confiável recebe bypass do sanitizer).
+
+Precedência de renderização do cartão: `<ng-template mosKanbanCard>` (escape
+hatch de código) → `config.card` (declarativo) → cartão default (título/id).
+
+**Cor por coluna**: `group.meta.color` (o core já transporta `meta` opaco) é
+lido pela UI para tingir o cabeçalho — cabeçalhos coloridos por domínio sem a
+lib interpretar `meta` além disso.
+
 ## 5. API pública inicial (esboço)
 
 ```ts

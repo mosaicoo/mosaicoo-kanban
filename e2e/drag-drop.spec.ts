@@ -135,18 +135,15 @@ test('teclado: Ctrl+setas movem, setas navegam o foco', async ({ page }) => {
   await expect(page.locator('[data-item="MKB-1"]')).toBeFocused(); // foco preservado
 
   await page.keyboard.press('Control+ArrowUp'); // sobe na célula
-  const order = await page
-    .locator('[data-column="todo"] [data-item]')
-    .evaluateAll((els) => els.map((el) => el.getAttribute('data-item')));
-  expect(order).toEqual(['MKB-3', 'MKB-1', 'MKB-4']);
+  const readOrder = () =>
+    page
+      .locator('[data-column="todo"] [data-item]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('data-item')));
+  await expect.poll(readOrder).toEqual(['MKB-3', 'MKB-1', 'MKB-4']);
 
   await page.keyboard.press('ArrowDown'); // sem Ctrl: só navega o foco
   await expect(page.locator('[data-item="MKB-4"]')).toBeFocused();
-  expect(
-    await page
-      .locator('[data-column="todo"] [data-item]')
-      .evaluateAll((els) => els.map((el) => el.getAttribute('data-item'))),
-  ).toEqual(order);
+  expect(await readOrder()).toEqual(['MKB-3', 'MKB-1', 'MKB-4']); // ordem intacta
 });
 
 test('somente leitura desabilita o drag', async ({ page }) => {

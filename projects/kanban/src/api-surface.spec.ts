@@ -20,11 +20,13 @@ const surface = (mod: object) => Object.keys(mod).sort();
 describe('superfície pública de @mosaicoo/kanban', () => {
   it('core (headless)', () => {
     expect(surface(core)).toEqual([
+      'KANBAN_BLOCK_TYPES',
       'KanbanBoard',
       'KanbanRegistry',
       'MKB_VERSION',
       'MOVE_REASONS',
       'createBoard',
+      'isFieldBlock',
       'validateConfig',
     ]);
   });
@@ -33,12 +35,19 @@ describe('superfície pública de @mosaicoo/kanban', () => {
     expect(surface(ui)).toEqual([
       'MosKanbanBoard',
       'MosKanbanCard',
+      'MosKanbanCardBlocks',
       'MosKanbanCardDef',
       'MosKanbanCell',
       'MosKanbanColumn',
       'canEnterCell',
       'executeDrop',
+      'formatDate',
+      'formatNumber',
+      'formatRelative',
+      'formatText',
+      'initials',
       'resolveDropIndex',
+      'resolveIcon',
     ]);
   });
 

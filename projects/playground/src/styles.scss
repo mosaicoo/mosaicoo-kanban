@@ -13,3 +13,16 @@ body {
   color: var(--mkb-foreground);
   font-family: var(--mkb-font);
 }
+
+/* Classes de bloco do HOST (contrato de estilo da F5.5). Ficam em estilo
+ * GLOBAL de propósito: os componentes da lib usam encapsulamento emulado, então
+ * classes custom aplicadas via o atributo `class` dos blocos NÃO seriam
+ * alcançadas por um .scss escopado de componente. Estilo mora aqui, não no JSON. */
+.pg-nowrap .mkb-text {
+  white-space: nowrap;
+}
+.pg-quiet .mkb-text {
+  font-size: 11px;
+  color: var(--mkb-muted);
+  text-align: right;
+}

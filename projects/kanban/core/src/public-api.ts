@@ -9,6 +9,7 @@
 
 export * from './lib/version';
 export * from './lib/model/types';
+export * from './lib/model/card';
 export { validateConfig } from './lib/model/validate';
 export { KanbanRegistry } from './lib/registry/registry';
 export { MOVE_REASONS } from './lib/board/rules';

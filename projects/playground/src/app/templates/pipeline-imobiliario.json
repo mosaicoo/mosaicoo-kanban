@@ -1,13 +1,13 @@
 {
   "columns": [
-    { "id": "novo", "title": "Novo contato" },
-    { "id": "qualificacao", "title": "Qualificação" },
-    { "id": "visita", "title": "Visita" },
-    { "id": "proposta", "title": "Proposta" },
-    { "id": "analise", "title": "Análise", "limit": 2 },
-    { "id": "contrato", "title": "Contrato" },
-    { "id": "concluido", "title": "Concluído" },
-    { "id": "perdido", "title": "Perdido" }
+    { "id": "novo", "title": "Novo contato", "meta": { "color": "#5e35b1" } },
+    { "id": "qualificacao", "title": "Qualificação", "meta": { "color": "#2264c4" } },
+    { "id": "visita", "title": "Visita", "meta": { "color": "#1b6e3c" } },
+    { "id": "proposta", "title": "Proposta", "meta": { "color": "#9a6b00" } },
+    { "id": "analise", "title": "Análise", "limit": 2, "meta": { "color": "#8a5a00" } },
+    { "id": "contrato", "title": "Contrato", "meta": { "color": "#b3261e" } },
+    { "id": "concluido", "title": "Concluído", "meta": { "color": "#1b6e3c" } },
+    { "id": "perdido", "title": "Perdido", "meta": { "color": "#6f6a7c" } }
   ],
   "rules": {
     "transitions": [
@@ -20,14 +20,66 @@
     ]
   },
   "sort": { "field": "valor", "direction": "desc" },
+  "card": {
+    "blocks": [
+      {
+        "type": "row",
+        "align": "between",
+        "blocks": [
+          { "type": "text", "field": "titulo", "variant": "title" },
+          { "type": "badge", "field": "situacao", "map": {
+            "quente": { "icon": "flame", "tone": "danger" },
+            "morno": { "icon": "clock", "tone": "warning" },
+            "frio": { "icon": "snow", "tone": "info" }
+          } }
+        ]
+      },
+      { "type": "text", "field": "observacao", "variant": "subtitle" },
+      { "type": "image", "field": "foto" },
+      {
+        "type": "row",
+        "align": "between",
+        "blocks": [
+          { "type": "number", "field": "valor", "variant": "highlight", "style": "currency", "currency": "BRL", "decimals": 0, "class": "pg-nowrap" },
+          { "type": "tag", "field": "tipo" }
+        ]
+      },
+      { "type": "text", "field": "bairro", "variant": "caption" },
+      {
+        "type": "facts",
+        "items": [
+          { "field": "quartos", "icon": "bed", "suffix": " quartos" },
+          { "field": "vagas", "icon": "car", "suffix": " vagas" },
+          { "field": "area", "icon": "ruler", "suffix": " m²" }
+        ]
+      },
+      { "type": "alert", "field": "aviso", "tone": "warning", "icon": "clock" },
+      { "type": "divider" },
+      {
+        "type": "row",
+        "align": "between",
+        "blocks": [
+          { "type": "avatar", "nameField": "corretor", "photoField": "corretorFoto" },
+          { "type": "date", "field": "atualizadoEm", "relative": true, "class": "pg-quiet" }
+        ]
+      },
+      {
+        "type": "actions",
+        "items": [
+          { "id": "agendar", "label": "Agendar visita", "icon": "calendar", "when": { "column": "qualificacao" } },
+          { "id": "proposta", "label": "Gerar proposta", "icon": "doc", "when": { "column": ["visita", "proposta"] } }
+        ]
+      }
+    ]
+  },
   "items": [
-    { "id": "IMB-01", "column": "novo", "title": "Apto 2q — Pituba", "valor": 520000, "badge": "R$ 520 mil" },
-    { "id": "IMB-02", "column": "novo", "title": "Casa 4q — Alphaville", "valor": 1850000, "badge": "R$ 1,85 mi" },
-    { "id": "IMB-03", "column": "qualificacao", "title": "Apto 3q — Graça", "valor": 890000, "badge": "R$ 890 mil" },
-    { "id": "IMB-04", "column": "visita", "title": "Cobertura — Barra", "valor": 2300000, "badge": "R$ 2,3 mi" },
-    { "id": "IMB-05", "column": "proposta", "title": "Apto 1q — Rio Vermelho", "valor": 380000, "badge": "R$ 380 mil" },
-    { "id": "IMB-06", "column": "analise", "title": "Sala comercial — Iguatemi", "valor": 640000, "badge": "R$ 640 mil" },
-    { "id": "IMB-07", "column": "contrato", "title": "Casa 3q — Stella Maris", "valor": 1200000, "badge": "R$ 1,2 mi" },
-    { "id": "IMB-08", "column": "perdido", "title": "Apto 2q — Imbuí", "valor": 410000, "badge": "R$ 410 mil" }
+    { "id": "IMB-01", "column": "novo", "titulo": "Apto 2q — Pituba", "observacao": "Gostaria de visitar", "tipo": "Apartamento", "bairro": "Pituba, Salvador", "valor": 520000, "quartos": 2, "vagas": 1, "area": 68, "situacao": "quente", "corretor": "Fernanda Lima", "atualizadoEm": "2026-07-20T10:00:00Z" },
+    { "id": "IMB-02", "column": "novo", "titulo": "Casa 4q — Alphaville", "observacao": "Prefere contato à noite", "tipo": "Casa", "bairro": "Alphaville, Camaçari", "valor": 1850000, "quartos": 4, "vagas": 4, "area": 320, "situacao": "morno", "corretor": "Paulo Rocha", "atualizadoEm": "2026-07-19T14:30:00Z" },
+    { "id": "IMB-03", "column": "qualificacao", "titulo": "Apto 3q — Graça", "observacao": "Financiamento pré-aprovado", "tipo": "Apartamento", "bairro": "Graça, Salvador", "valor": 890000, "quartos": 3, "vagas": 2, "area": 110, "situacao": "quente", "corretor": "Fernanda Lima", "atualizadoEm": "2026-07-20T08:15:00Z" },
+    { "id": "IMB-04", "column": "visita", "titulo": "Cobertura — Barra", "observacao": "Visita marcada 03/mai 09:30", "tipo": "Cobertura", "bairro": "Barra, Salvador", "valor": 2300000, "quartos": 3, "vagas": 3, "area": 240, "situacao": "quente", "aviso": "Sem resposta há 5h32m", "corretor": "Antonio Melo", "atualizadoEm": "2026-07-20T05:00:00Z" },
+    { "id": "IMB-05", "column": "proposta", "titulo": "Apto 1q — Rio Vermelho", "observacao": "Aguardando contraproposta", "tipo": "Apartamento", "bairro": "Rio Vermelho, Salvador", "valor": 380000, "quartos": 1, "vagas": 1, "area": 42, "situacao": "morno", "corretor": "Rafaela Dias", "atualizadoEm": "2026-07-18T16:00:00Z" },
+    { "id": "IMB-06", "column": "analise", "titulo": "Sala comercial — Iguatemi", "observacao": "Em análise de crédito", "tipo": "Comercial", "bairro": "Iguatemi, Salvador", "valor": 640000, "quartos": 0, "vagas": 2, "area": 55, "situacao": "morno", "corretor": "Antonio Melo", "atualizadoEm": "2026-07-17T11:20:00Z" },
+    { "id": "IMB-07", "column": "contrato", "titulo": "Casa 3q — Stella Maris", "observacao": "Fechado por R$ 1,15 mi", "tipo": "Casa", "bairro": "Stella Maris, Salvador", "valor": 1200000, "quartos": 3, "vagas": 2, "area": 180, "situacao": "quente", "corretor": "Lucas Prado", "atualizadoEm": "2026-07-16T09:00:00Z" },
+    { "id": "IMB-08", "column": "perdido", "titulo": "Apto 2q — Imbuí", "observacao": "Perdemos para concorrente", "tipo": "Apartamento", "bairro": "Imbuí, Salvador", "valor": 410000, "quartos": 2, "vagas": 1, "area": 60, "situacao": "frio", "corretor": "Rafaela Dias", "atualizadoEm": "2026-07-10T13:00:00Z" }
   ]
 }

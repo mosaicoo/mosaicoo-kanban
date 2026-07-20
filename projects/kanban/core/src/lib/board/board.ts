@@ -1,4 +1,5 @@
 import { cancelable, Emitter } from '../events/emitter';
+import { KanbanCardConfig } from '../model/card';
 import { NormalizedAxis, normalizeConfig } from '../model/normalize';
 import {
   AddEventData,
@@ -97,6 +98,16 @@ export class KanbanBoard {
 
   get state(): BoardState {
     return this.store.state;
+  }
+
+  /** Modelo declarativo do cartão (docs/01 §4); undefined = cartão default. */
+  get cardConfig(): KanbanCardConfig | undefined {
+    return this.config.card;
+  }
+
+  /** Locale fornecido pelo host — usado por formatadores de data/número. */
+  get locale(): string | undefined {
+    return this.host.locale;
   }
 
   subscribe(listener: (state: BoardState) => void): () => void {

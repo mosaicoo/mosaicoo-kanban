@@ -60,6 +60,76 @@ describe('validateConfig', () => {
   });
 });
 
+describe('validateConfig — cartão declarativo', () => {
+  it('aceita uma árvore de blocos rica e serializável (round-trip JSON)', () => {
+    const card = JSON.parse(
+      JSON.stringify({
+        blocks: [
+          { type: 'text', field: 'nome', variant: 'title', class: ['t', 'u'] },
+          { type: 'image', field: 'foto' },
+          { type: 'row', blocks: [
+            { type: 'number', field: 'valor', style: 'currency', currency: 'BRL' },
+            { type: 'badge', field: 'situacao', map: { ok: { tone: 'success', icon: 'check' } } },
+          ] },
+          { type: 'facts', items: [{ field: 'quartos', icon: 'bed' }] },
+          { type: 'date', field: 'criadoEm', relative: true },
+          { type: 'actions', items: [{ id: 'abrir', label: 'Abrir' }] },
+        ],
+      }),
+    );
+    expect(validateConfig({ columns: ['a'], card }).valid).toBe(true);
+  });
+
+  it('rejeita tipo desconhecido, field faltando e class inválida', () => {
+    const result = validateConfig({
+      columns: ['a'],
+      card: {
+        blocks: [
+          { type: 'foobar' },
+          { type: 'text' },
+          { type: 'text', field: 'x', class: 42 },
+        ],
+      },
+    });
+    expect(result.valid).toBe(false);
+    expect(result.errors.map((e) => e.path)).toEqual([
+      'card.blocks[0].type',
+      'card.blocks[1].field',
+      'card.blocks[2].class',
+    ]);
+  });
+
+  it('valida recursivamente os blocos dentro de row', () => {
+    const result = validateConfig({
+      columns: ['a'],
+      card: { blocks: [{ type: 'row', blocks: [{ type: 'number' }] }] },
+    });
+    expect(result.valid).toBe(false);
+    expect(result.errors[0]?.path).toBe('card.blocks[0].blocks[0].field');
+  });
+
+  it('exige items/renderer/icon nos blocos que pedem', () => {
+    const result = validateConfig({
+      columns: ['a'],
+      card: {
+        blocks: [
+          { type: 'facts' },
+          { type: 'actions', items: [{ label: 'sem id' }] },
+          { type: 'icon' },
+          { type: 'custom' },
+        ],
+      },
+    });
+    expect(result.valid).toBe(false);
+    expect(result.errors.map((e) => e.path)).toEqual([
+      'card.blocks[0].items',
+      'card.blocks[1].items[0].id',
+      'card.blocks[2].icon',
+      'card.blocks[3].renderer',
+    ]);
+  });
+});
+
 describe('normalizeAxis', () => {
   it('array de strings vira eixo estático com field default', () => {
     const axis = normalizeAxis(['todo', 'done'], 'column');

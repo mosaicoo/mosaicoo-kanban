@@ -1,3 +1,9 @@
+import {
+  isFieldBlock,
+  KANBAN_BLOCK_TYPES,
+  KanbanBlock,
+  KanbanBlockType,
+} from './card';
 import { BoardConfig, ValidationIssue, ValidationResult } from './types';
 
 /**
@@ -79,7 +85,110 @@ export function validateConfig(config: unknown): ValidationResult {
     }
   }
 
+  if (cfg.card !== undefined) {
+    if (typeof cfg.card !== 'object' || cfg.card === null) {
+      err('card', 'deve ser um objeto { blocks }');
+    } else if (!Array.isArray(cfg.card.blocks)) {
+      err('card.blocks', 'deve ser um array');
+    } else {
+      cfg.card.blocks.forEach((block, i) =>
+        validateBlock(block, `card.blocks[${i}]`, err),
+      );
+    }
+  }
+
   return { valid: errors.length === 0, errors };
+}
+
+const KNOWN_BLOCK_TYPES = new Set<string>(KANBAN_BLOCK_TYPES);
+
+function validateBlock(
+  block: unknown,
+  path: string,
+  err: (path: string, message: string) => void,
+): void {
+  if (typeof block !== 'object' || block === null || Array.isArray(block)) {
+    err(path, 'deve ser um objeto de bloco');
+    return;
+  }
+  const b = block as Partial<KanbanBlock> & { [k: string]: unknown };
+  const type = b.type as KanbanBlockType | undefined;
+  if (typeof type !== 'string' || !KNOWN_BLOCK_TYPES.has(type)) {
+    err(`${path}.type`, `tipo de bloco desconhecido: ${String(type)}`);
+    return;
+  }
+
+  if (isFieldBlock(type)) {
+    if (typeof b['field'] !== 'string' || b['field'] === '') {
+      err(`${path}.field`, `bloco '${type}' exige field (string não vazia)`);
+    }
+  }
+
+  if (b['class'] !== undefined) {
+    const cls = b['class'];
+    const ok =
+      typeof cls === 'string' ||
+      (Array.isArray(cls) && cls.every((c) => typeof c === 'string'));
+    if (!ok) err(`${path}.class`, 'deve ser string ou lista de strings');
+  }
+
+  switch (type) {
+    case 'facts': {
+      const items = b['items'];
+      if (!Array.isArray(items)) {
+        err(`${path}.items`, "bloco 'facts' exige items (array)");
+      } else {
+        items.forEach((fact, i) => {
+          if (
+            typeof fact !== 'object' ||
+            fact === null ||
+            typeof (fact as { field?: unknown }).field !== 'string'
+          ) {
+            err(`${path}.items[${i}].field`, 'obrigatório (string)');
+          }
+        });
+      }
+      break;
+    }
+    case 'actions': {
+      const items = b['items'];
+      if (!Array.isArray(items)) {
+        err(`${path}.items`, "bloco 'actions' exige items (array)");
+      } else {
+        items.forEach((action, i) => {
+          const a = action as { id?: unknown; label?: unknown };
+          if (typeof a?.id !== 'string' || a.id === '') {
+            err(`${path}.items[${i}].id`, 'obrigatório (string não vazia)');
+          }
+          if (typeof a?.label !== 'string') {
+            err(`${path}.items[${i}].label`, 'obrigatório (string)');
+          }
+        });
+      }
+      break;
+    }
+    case 'icon':
+      if (typeof b['icon'] !== 'string' || b['icon'] === '') {
+        err(`${path}.icon`, "bloco 'icon' exige icon (string não vazia)");
+      }
+      break;
+    case 'custom':
+      if (typeof b['renderer'] !== 'string' || b['renderer'] === '') {
+        err(`${path}.renderer`, "bloco 'custom' exige renderer (nome do registry)");
+      }
+      break;
+    case 'row': {
+      const blocks = b['blocks'];
+      if (!Array.isArray(blocks)) {
+        err(`${path}.blocks`, "bloco 'row' exige blocks (array)");
+      } else {
+        blocks.forEach((child, i) =>
+          validateBlock(child, `${path}.blocks[${i}]`, err),
+        );
+      }
+      break;
+    }
+  }
 }
 
 function validateAxis(

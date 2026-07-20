@@ -13,10 +13,14 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 
-import { KanbanBoard, KanbanItem } from '@mosaicoo/kanban/core';
+import { KanbanBoard, KanbanCardConfig, KanbanItem } from '@mosaicoo/kanban/core';
 
 import { KanbanCardContext } from '../card/kanban-card-def';
 import { MosKanbanCard } from '../card/mos-kanban-card';
+import {
+  KanbanBlockActionEvent,
+  MosKanbanCardBlocks,
+} from '../card/mos-kanban-card-blocks';
 import { canEnterCell, executeDrop } from '../drag/drag-controller';
 
 export interface KanbanDropRejection {
@@ -57,7 +61,14 @@ export interface KanbanCardKeyEvent {
 @Component({
   selector: 'mos-kanban-cell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CdkDropList, CdkDrag, CdkDragPlaceholder, NgTemplateOutlet, MosKanbanCard],
+  imports: [
+    CdkDropList,
+    CdkDrag,
+    CdkDragPlaceholder,
+    NgTemplateOutlet,
+    MosKanbanCard,
+    MosKanbanCardBlocks,
+  ],
   template: `
     <div
       class="mkb-cell-body"
@@ -91,6 +102,16 @@ export interface KanbanCardKeyEvent {
           <div class="mkb-card-placeholder" *cdkDragPlaceholder></div>
           @if (cardTemplate(); as tpl) {
             <ng-container *ngTemplateOutlet="tpl; context: { $implicit: item }" />
+          } @else if (cardConfig(); as card) {
+            <mos-kanban-card-blocks
+              [blocks]="card.blocks"
+              [item]="item"
+              [registry]="board().registry"
+              [locale]="board().locale"
+              [column]="columnId()"
+              [lane]="laneId()"
+              (action)="cardAction.emit($event)"
+            />
           } @else {
             <mos-kanban-card [item]="item" />
           }
@@ -179,12 +200,16 @@ export class MosKanbanCell {
   readonly laneId = input<string | undefined>(undefined);
   readonly items = input.required<KanbanItem[]>();
   readonly cardTemplate = input<TemplateRef<KanbanCardContext> | null>(null);
+  /** Modelo declarativo do cartão (do board.cardConfig); usado quando não há
+   * template custom. */
+  readonly cardConfig = input<KanbanCardConfig | null>(null);
   readonly readOnly = input(false);
   readonly selection = input<readonly string[]>([]);
 
   readonly cardActivate = output<KanbanCardActivation>();
   readonly cardContext = output<KanbanCardContextRequest>();
   readonly cardKey = output<KanbanCardKeyEvent>();
+  readonly cardAction = output<KanbanBlockActionEvent>();
   readonly dropRejected = output<KanbanDropRejection>();
 
   /** Toque segura 250ms antes de iniciar o drag — o scroll da lista continua

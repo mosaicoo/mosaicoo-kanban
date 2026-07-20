@@ -4,18 +4,40 @@ import {
   LocalStorageKanbanAdapter,
   loadBoard,
 } from '@mosaicoo/kanban/adapters';
-import { BoardConfig, KanbanBoard, MKB_VERSION } from '@mosaicoo/kanban/core';
+import {
+  BoardConfig,
+  KanbanBoard,
+  KanbanRegistry,
+  MKB_VERSION,
+} from '@mosaicoo/kanban/core';
 import {
   KanbanDropRejection,
   KanbanItemAction,
   KanbanItemActionEvent,
   MosKanbanBoard,
-  MosKanbanCardDef,
 } from '@mosaicoo/kanban/ui';
 
 import kanbanClassico from './templates/kanban-classico.json';
 import lineupPortuario from './templates/lineup-portuario.json';
 import pipelineImobiliario from './templates/pipeline-imobiliario.json';
+
+/**
+ * Ícones do cartão declarativo: o HOST registra-os no registry (`icon:<nome>`);
+ * a config só carrega os NOMES (serializável). Aqui usamos emoji para não
+ * acoplar o playground a nenhuma biblioteca de ícones — num app real seriam
+ * os SVGs do design system.
+ */
+const ICONS: Record<string, string> = {
+  bed: '🛏️',
+  car: '🚗',
+  ruler: '📐',
+  flame: '🔥',
+  clock: '⏱️',
+  snow: '❄️',
+  calendar: '📅',
+  doc: '📄',
+  check: '✓',
+};
 
 /**
  * Demo F4: cada template (config JSON pura, docs/01 §4) vira um board
@@ -41,7 +63,7 @@ const TEMPLATES: Record<string, { label: string; config: BoardConfig }> = {
 
 @Component({
   selector: 'app-root',
-  imports: [MosKanbanBoard, MosKanbanCardDef],
+  imports: [MosKanbanBoard],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -51,6 +73,13 @@ export class App {
     key,
     label: t.label,
   }));
+
+  /** Registry compartilhado com os ícones do cartão declarativo. */
+  private readonly registry = ((): KanbanRegistry => {
+    const r = new KanbanRegistry();
+    for (const [name, glyph] of Object.entries(ICONS)) r.register(`icon:${name}`, glyph);
+    return r;
+  })();
 
   protected readonly templateKey = signal('classico');
   protected readonly board = signal<KanbanBoard | null>(null);
@@ -109,6 +138,8 @@ export class App {
       TEMPLATES[key]!.config,
     );
     const board = await loadBoard(adapter, {
+      registry: this.registry,
+      host: { locale: 'pt-BR' },
       onPersistError: (_error, change) =>
         this.showToast(`Falha ao persistir (${change.type}) — mudança desfeita`),
     });
@@ -148,7 +179,8 @@ export class App {
       );
       return;
     }
-    this.showToast(`${event.item.id}: ${event.item['title']}`);
+    const title = event.item['titulo'] ?? event.item['title'] ?? event.item.id;
+    this.showToast(`Ação "${event.actionId}" em ${event.item.id} — ${title}`);
   }
 
   private showToast(message: string): void {

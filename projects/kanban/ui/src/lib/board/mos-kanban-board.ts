@@ -128,7 +128,12 @@ interface MenuState {
           >
             <div class="mkb-grid-corner"></div>
             @for (vm of columnVMs(); track vm.column.id) {
-              <header class="mkb-grid-col-header" [attr.data-column-header]="vm.column.id">
+              <header
+                class="mkb-grid-col-header"
+                [class.mkb-col-accented]="!!colColor(vm.column)"
+                [style.--mkb-col-accent]="colColor(vm.column)"
+                [attr.data-column-header]="vm.column.id"
+              >
                 <span class="mkb-col-title">{{ vm.column.title ?? vm.column.id }}</span>
                 <span
                   class="mkb-col-count"
@@ -153,11 +158,13 @@ interface MenuState {
                   [laneId]="laneVM.lane.id"
                   [items]="cell.items"
                   [cardTemplate]="cardDef()?.template ?? null"
+                  [cardConfig]="cardConfig()"
                   [readOnly]="readOnly()"
                   [selection]="selection()"
                   (cardActivate)="onActivate($event)"
                   (cardContext)="onCardContext($event)"
                   (cardKey)="onCardKey($event)"
+                  (cardAction)="itemAction.emit($event)"
                   (dropRejected)="onDropRejected($event)"
                 />
               }
@@ -171,11 +178,13 @@ interface MenuState {
                 [column]="vm.column"
                 [items]="vm.items"
                 [cardTemplate]="cardDef()?.template ?? null"
+                [cardConfig]="cardConfig()"
                 [readOnly]="readOnly()"
                 [selection]="selection()"
                 (cardActivate)="onActivate($event)"
                 (cardContext)="onCardContext($event)"
                 (cardKey)="onCardKey($event)"
+                (cardAction)="itemAction.emit($event)"
                 (dropRejected)="onDropRejected($event)"
               />
             }
@@ -278,6 +287,10 @@ interface MenuState {
       background: var(--mkb-column-bg, #efedf3);
       border: 1px solid var(--mkb-border, #e3e0ea);
       border-radius: var(--mkb-radius-sm, 6px);
+    }
+    .mkb-grid-col-header.mkb-col-accented {
+      background: color-mix(in srgb, var(--mkb-col-accent) 16%, transparent);
+      border-top: 3px solid var(--mkb-col-accent);
     }
     .mkb-lane-header {
       display: flex;
@@ -507,8 +520,17 @@ export class MosKanbanBoard {
     () => `140px repeat(${this.columnVMs().length}, minmax(220px, 1fr))`,
   );
 
+  /** Modelo declarativo do cartão (da config do board); null = cartão default. */
+  protected readonly cardConfig = computed(() => this.board()?.cardConfig ?? null);
+
   protected isFull(group: KanbanGroup): boolean {
     return group.limit !== undefined && group.count >= group.limit;
+  }
+
+  /** Cor de group.meta.color (cabeçalhos de coluna da grade com swimlanes). */
+  protected colColor(group: KanbanGroup): string | null {
+    const c = group.meta?.['color'];
+    return typeof c === 'string' ? c : null;
   }
 
   protected onActivate({ item, toggle }: KanbanCardActivation): void {
