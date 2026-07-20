@@ -15,7 +15,12 @@ import {
 } from '@mosaicoo/kanban/core';
 
 import { KanbanCardContext } from '../card/kanban-card-def';
-import { KanbanBlockActionEvent } from '../card/mos-kanban-card-blocks';
+import {
+  KanbanBlockActionEvent,
+  KanbanEntryActionEvent,
+  KanbanEntryCheckEvent,
+  KanbanEntryMoveRequest,
+} from '../card/mos-kanban-card-blocks';
 import {
   KanbanCardActivation,
   KanbanCardContextRequest,
@@ -70,6 +75,9 @@ import {
       (cardContext)="cardContext.emit($event)"
       (cardKey)="cardKey.emit($event)"
       (cardAction)="cardAction.emit($event)"
+      (entryCheck)="entryCheck.emit($event)"
+      (entryAction)="entryAction.emit($event)"
+      (entryMove)="entryMove.emit($event)"
       (dropRejected)="dropRejected.emit($event)"
     />
   `,
@@ -153,6 +161,9 @@ export class MosKanbanColumn {
   readonly cardContext = output<KanbanCardContextRequest>();
   readonly cardKey = output<KanbanCardKeyEvent>();
   readonly cardAction = output<KanbanBlockActionEvent>();
+  readonly entryCheck = output<KanbanEntryCheckEvent>();
+  readonly entryAction = output<KanbanEntryActionEvent>();
+  readonly entryMove = output<KanbanEntryMoveRequest>();
   readonly dropRejected = output<KanbanDropRejection>();
   /** Ctrl+←/→ no cabeçalho: pedido de reordenação (o board executa). */
   readonly reorderKey = output<'left' | 'right'>();

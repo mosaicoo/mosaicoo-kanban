@@ -50,39 +50,11 @@
     [itemActions]="itemActions"
     (moveRejected)="onRejected($event)"
     (itemAction)="onItemAction($event)"
-  >
-    <!-- Spike D0/E3: só no template clássico, card custom com ENTRIES
-         arrastáveis (4º nível) + botão para provar a guarda de interativos.
-         Os demais templates seguem no cartão declarativo. -->
-    @if (templateKey() === 'classico') {
-      <ng-template mosKanbanCard let-item>
-        <div class="spike-card">
-          <div class="spike-card-head">
-            <strong>{{ item['title'] }}</strong>
-            <button type="button" class="spike-btn" (click)="onSpikeClick(item)">
-              Ação
-            </button>
-          </div>
-          @if (entriesOf(item).length) {
-            <div
-              class="spike-entries"
-              cdkDropList
-              [id]="'mkb-entries-' + item.id"
-              (cdkDropListDropped)="onEntryDrop(item, $event)"
-            >
-              @for (entry of entriesOf(item); track entry.id) {
-                <div class="spike-entry" cdkDrag [attr.data-entry]="entry.id">
-                  <span class="spike-entry-grip" cdkDragHandle>⠿</span>
-                  <span>{{ entry.label }}</span>
-                </div>
-              }
-            </div>
-          }
-          <span class="spike-card-id">{{ item.id }}</span>
-        </div>
-      </ng-template>
-    }
-  </mos-kanban-board>
+    (entryAction)="onEntryAction($event)"
+  />
+  <!-- D3: entries são bloco declarativo `items` na config (JSON) — o spike
+       de template custom foi substituído pelo modelo de 1ª classe. -->
+
 
 
   @if (toast(); as message) {

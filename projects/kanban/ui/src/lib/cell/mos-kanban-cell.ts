@@ -16,6 +16,9 @@ import { KanbanCardContext } from '../card/kanban-card-def';
 import { MosKanbanCard } from '../card/mos-kanban-card';
 import {
   KanbanBlockActionEvent,
+  KanbanEntryActionEvent,
+  KanbanEntryCheckEvent,
+  KanbanEntryMoveRequest,
   MosKanbanCardBlocks,
 } from '../card/mos-kanban-card-blocks';
 import {
@@ -113,6 +116,9 @@ export interface KanbanCardKeyEvent {
               [column]="columnId()"
               [lane]="laneId()"
               (action)="cardAction.emit($event)"
+              (entryCheck)="entryCheck.emit($event)"
+              (entryAction)="entryAction.emit($event)"
+              (entryMove)="entryMove.emit($event)"
             />
           } @else {
             <mos-kanban-card [item]="item" />
@@ -215,6 +221,9 @@ export class MosKanbanCell {
   readonly cardContext = output<KanbanCardContextRequest>();
   readonly cardKey = output<KanbanCardKeyEvent>();
   readonly cardAction = output<KanbanBlockActionEvent>();
+  readonly entryCheck = output<KanbanEntryCheckEvent>();
+  readonly entryAction = output<KanbanEntryActionEvent>();
+  readonly entryMove = output<KanbanEntryMoveRequest>();
   readonly dropRejected = output<KanbanDropRejection>();
 
   /** Toque segura 250ms antes de iniciar o drag — o scroll da lista continua

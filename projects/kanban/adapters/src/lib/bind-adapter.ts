@@ -81,6 +81,46 @@ export function bindAdapter(
           index: change.from, // reverte para a posição original
         });
         break;
+      case 'move-entry':
+        applySilently({
+          type: 'moveEntry',
+          cardId: change.to.cardId,
+          field: change.to.field,
+          entryId: change.entry.id,
+          index: change.from.index,
+          toCardId: change.from.cardId,
+          toField: change.from.field,
+        });
+        break;
+      case 'update-entry':
+        if (change.op === 'add') {
+          applySilently({
+            type: 'removeEntry',
+            cardId: change.cardId,
+            field: change.field,
+            entryId: change.entry.id,
+          });
+        } else if (change.op === 'remove') {
+          applySilently({
+            type: 'addEntry',
+            cardId: change.cardId,
+            field: change.field,
+            entry: change.entry,
+          });
+        } else {
+          const previousValues: Record<string, unknown> = {};
+          for (const key of Object.keys(change.changes ?? {})) {
+            previousValues[key] = change.previous?.[key];
+          }
+          applySilently({
+            type: 'updateEntry',
+            cardId: change.cardId,
+            field: change.field,
+            entryId: change.entry.id,
+            changes: previousValues,
+          });
+        }
+        break;
     }
   };
 
@@ -125,6 +165,27 @@ export function bindAdapter(
         items: snapshot(),
       }),
     ),
+    board.on('after:entry-move', (ev) =>
+      persist({
+        type: 'move-entry',
+        entry: ev.entry,
+        from: ev.from,
+        to: ev.to,
+        items: snapshot(),
+      }),
+    ),
+    board.on('after:entry-update', (ev) =>
+      persist({
+        type: 'update-entry',
+        op: ev.op,
+        cardId: ev.cardId,
+        field: ev.field,
+        entry: ev.entry,
+        previous: ev.previous,
+        changes: ev.changes,
+        items: snapshot(),
+      }),
+    ),
   ];
 
   const offConnect = adapter.connect?.((change) => {
@@ -156,6 +217,42 @@ export function bindAdapter(
           groupId: change.groupId,
           index: change.to,
         });
+        break;
+      case 'move-entry':
+        applySilently({
+          type: 'moveEntry',
+          cardId: change.from.cardId,
+          field: change.from.field,
+          entryId: change.entry.id,
+          index: change.to.index,
+          toCardId: change.to.cardId,
+          toField: change.to.field,
+        });
+        break;
+      case 'update-entry':
+        if (change.op === 'add') {
+          applySilently({
+            type: 'addEntry',
+            cardId: change.cardId,
+            field: change.field,
+            entry: change.entry,
+          });
+        } else if (change.op === 'remove') {
+          applySilently({
+            type: 'removeEntry',
+            cardId: change.cardId,
+            field: change.field,
+            entryId: change.entry.id,
+          });
+        } else {
+          applySilently({
+            type: 'updateEntry',
+            cardId: change.cardId,
+            field: change.field,
+            entryId: change.entry.id,
+            changes: change.changes ?? {},
+          });
+        }
         break;
     }
   });

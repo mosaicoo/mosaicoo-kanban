@@ -26,6 +26,7 @@ describe('superfície pública de @mosaicoo/kanban', () => {
       'MKB_VERSION',
       'MOVE_REASONS',
       'createBoard',
+      'entriesOf',
       'isFieldBlock',
       'validateConfig',
     ]);

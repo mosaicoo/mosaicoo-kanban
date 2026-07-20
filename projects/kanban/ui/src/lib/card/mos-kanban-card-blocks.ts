@@ -1,3 +1,9 @@
+import {
+  CdkDrag,
+  CdkDragDrop,
+  CdkDragHandle,
+  CdkDropList,
+} from '@angular/cdk/drag-drop';
 import { NgClass } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -10,8 +16,10 @@ import {
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 
 import {
+  entriesOf,
   KanbanBlock,
   KanbanCardAction,
+  KanbanEntry,
   KanbanFact,
   KanbanItem,
   KanbanRegistry,
@@ -32,6 +40,30 @@ export interface KanbanBlockActionEvent {
   actionId: string;
 }
 
+/** Toggle do check de uma entry (bloco items, capability 'check'). */
+export interface KanbanEntryCheckEvent {
+  cardId: string;
+  field: string;
+  entryId: string;
+  checkField: string;
+  value: boolean;
+}
+
+/** Ação disparada numa entry (bloco items, capability 'action'). */
+export interface KanbanEntryActionEvent {
+  card: KanbanItem;
+  entry: KanbanEntry;
+  actionId: string;
+}
+
+/** Pedido de reordenação de entry (bloco items, capability 'reorder'). */
+export interface KanbanEntryMoveRequest {
+  cardId: string;
+  field: string;
+  entryId: string;
+  index: number;
+}
+
 type CustomRenderer = (item: KanbanItem) => string;
 
 /**
@@ -43,7 +75,7 @@ type CustomRenderer = (item: KanbanItem) => string;
 @Component({
   selector: 'mos-kanban-card-blocks',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, MosKanbanCardBlocks],
+  imports: [NgClass, CdkDropList, CdkDrag, CdkDragHandle, MosKanbanCardBlocks],
   template: `
     @for (block of blocks(); track $index) {
       @switch (block.type) {
@@ -150,6 +182,72 @@ type CustomRenderer = (item: KanbanItem) => string;
             }
           </div>
         }
+        @case ('items') {
+          @if (entryList(block).length) {
+            <div [ngClass]="classes(block)" [attr.data-entries]="block.field">
+              @if (block.showProgress && block.checkField) {
+                <div class="mkb-entries-progress">
+                  <span class="mkb-entries-count">
+                    {{ doneCount(block) }}/{{ entryList(block).length }}
+                  </span>
+                  <span class="mkb-progress-track">
+                    <span
+                      class="mkb-progress-fill"
+                      [style.width.%]="(doneCount(block) / entryList(block).length) * 100"
+                    ></span>
+                  </span>
+                </div>
+              }
+              <div
+                class="mkb-entries-list"
+                cdkDropList
+                [cdkDropListDisabled]="!hasCap(block, 'reorder')"
+                (cdkDropListDropped)="onEntryDrop(block, $event)"
+              >
+                @for (entry of visibleEntries(block); track entry.id) {
+                  <div
+                    class="mkb-entry"
+                    cdkDrag
+                    [cdkDragData]="entry.id"
+                    [cdkDragDisabled]="!hasCap(block, 'reorder')"
+                    [attr.data-entry]="entry.id"
+                  >
+                    @if (hasCap(block, 'reorder')) {
+                      <span class="mkb-entry-grip" cdkDragHandle aria-hidden="true">⠿</span>
+                    }
+                    @if (hasCap(block, 'check') && block.checkField) {
+                      <input
+                        type="checkbox"
+                        class="mkb-entry-check"
+                        [checked]="isDone(block, entry)"
+                        [attr.aria-label]="entryLabel(block, entry)"
+                        (change)="toggleEntry(block, entry)"
+                      />
+                    }
+                    <span class="mkb-entry-label" [class.is-done]="isDone(block, entry)">
+                      {{ entryLabel(block, entry) }}
+                    </span>
+                    @if (hasCap(block, 'action')) {
+                      @for (action of block.actions ?? []; track action.id) {
+                        <button
+                          type="button"
+                          class="mkb-entry-action"
+                          [attr.data-entry-action]="action.id"
+                          (click)="emitEntryAction(block, entry, action.id, $event)"
+                        >
+                          {{ action.label }}
+                        </button>
+                      }
+                    }
+                  </div>
+                }
+              </div>
+              @if (hiddenCount(block) > 0) {
+                <span class="mkb-entries-more">+{{ hiddenCount(block) }}</span>
+              }
+            </div>
+          }
+        }
         @case ('alert') {
           @if (raw(block.field); as v) {
             <div [ngClass]="classes(block, block.tone ?? 'warning')" role="status">
@@ -199,6 +297,9 @@ type CustomRenderer = (item: KanbanItem) => string;
               [column]="column()"
               [lane]="lane()"
               (action)="action.emit($event)"
+              (entryCheck)="entryCheck.emit($event)"
+              (entryAction)="entryAction.emit($event)"
+              (entryMove)="entryMove.emit($event)"
             />
           </div>
         }
@@ -312,6 +413,82 @@ type CustomRenderer = (item: KanbanItem) => string;
       align-items: center;
       gap: 3px;
     }
+    .mkb-block-items {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .mkb-entries-progress {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .mkb-entries-count {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--mkb-muted, #6f6a7c);
+    }
+    .mkb-entries-progress .mkb-progress-track {
+      flex: 1;
+    }
+    .mkb-entries-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--mkb-entry-gap, 4px);
+    }
+    .mkb-entry {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      color: var(--mkb-foreground, #241f33);
+      background: var(--mkb-column-bg, #efedf3);
+      border: 1px solid var(--mkb-border, #e3e0ea);
+      border-radius: var(--mkb-radius-sm, 6px);
+    }
+    .mkb-entry.cdk-drag-placeholder {
+      opacity: 0.4;
+      border-style: dashed;
+    }
+    .mkb-entry.cdk-drag-preview {
+      box-shadow: 0 6px 18px rgb(0 0 0 / 0.2);
+    }
+    .mkb-entry-grip {
+      cursor: grab;
+      color: var(--mkb-muted, #6f6a7c);
+      font-size: 10px;
+      line-height: 1;
+      user-select: none;
+    }
+    .mkb-entry-check {
+      accent-color: var(--mkb-accent, #5e35b1);
+      margin: 0;
+      flex: none;
+    }
+    .mkb-entry-label {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .mkb-entry-label.is-done {
+      text-decoration: line-through;
+      color: var(--mkb-muted, #6f6a7c);
+    }
+    .mkb-entry-action {
+      padding: 2px 8px;
+      border: 1px solid var(--mkb-border-strong, #c9c4d4);
+      border-radius: var(--mkb-radius-sm, 6px);
+      background: var(--mkb-card-bg, #fff);
+      color: var(--mkb-foreground, #241f33);
+      font: inherit;
+      font-size: 10.5px;
+      cursor: pointer;
+    }
+    .mkb-entries-more {
+      font-size: 10.5px;
+      color: var(--mkb-muted, #6f6a7c);
+    }
     .mkb-block-alert {
       display: flex;
       align-items: center;
@@ -404,6 +581,9 @@ export class MosKanbanCardBlocks {
   readonly lane = input<string | undefined>(undefined);
 
   readonly action = output<KanbanBlockActionEvent>();
+  readonly entryCheck = output<KanbanEntryCheckEvent>();
+  readonly entryAction = output<KanbanEntryActionEvent>();
+  readonly entryMove = output<KanbanEntryMoveRequest>();
 
   private readonly sanitizer = inject(DomSanitizer);
   private readonly ctx = computed(() => ({
@@ -477,6 +657,86 @@ export class MosKanbanCardBlocks {
     block: Extract<KanbanBlock, { type: 'actions' }>,
   ): KanbanCardAction[] {
     return block.items.filter((a) => this.matchesWhen(a));
+  }
+
+  // ---- bloco 'items' (entries do card) --------------------------------------
+
+  protected entryList(block: Extract<KanbanBlock, { type: 'items' }>): KanbanEntry[] {
+    return entriesOf(this.item(), block.field);
+  }
+
+  protected visibleEntries(block: Extract<KanbanBlock, { type: 'items' }>): KanbanEntry[] {
+    const list = this.entryList(block);
+    return block.maxVisible !== undefined ? list.slice(0, block.maxVisible) : list;
+  }
+
+  protected hiddenCount(block: Extract<KanbanBlock, { type: 'items' }>): number {
+    return this.entryList(block).length - this.visibleEntries(block).length;
+  }
+
+  protected hasCap(
+    block: Extract<KanbanBlock, { type: 'items' }>,
+    cap: 'check' | 'reorder' | 'action',
+  ): boolean {
+    return block.capabilities?.includes(cap) ?? false;
+  }
+
+  protected isDone(
+    block: Extract<KanbanBlock, { type: 'items' }>,
+    entry: KanbanEntry,
+  ): boolean {
+    return block.checkField !== undefined && entry[block.checkField] === true;
+  }
+
+  protected entryLabel(
+    block: Extract<KanbanBlock, { type: 'items' }>,
+    entry: KanbanEntry,
+  ): string {
+    const label = entry[block.labelField ?? 'label'];
+    return typeof label === 'string' && label !== '' ? label : entry.id;
+  }
+
+  protected doneCount(block: Extract<KanbanBlock, { type: 'items' }>): number {
+    return this.entryList(block).filter((e) => this.isDone(block, e)).length;
+  }
+
+  protected toggleEntry(
+    block: Extract<KanbanBlock, { type: 'items' }>,
+    entry: KanbanEntry,
+  ): void {
+    if (!block.checkField) return;
+    this.entryCheck.emit({
+      cardId: this.item().id,
+      field: block.field,
+      entryId: entry.id,
+      checkField: block.checkField,
+      value: !this.isDone(block, entry),
+    });
+  }
+
+  protected emitEntryAction(
+    _block: Extract<KanbanBlock, { type: 'items' }>,
+    entry: KanbanEntry,
+    actionId: string,
+    event: Event,
+  ): void {
+    event.stopPropagation(); // não seleciona o card
+    this.entryAction.emit({ card: this.item(), entry, actionId });
+  }
+
+  /** CDK same-list: currentIndex == posição entre as REMANESCENTES (mesma
+   * semântica do índice do comando moveEntry). */
+  protected onEntryDrop(
+    block: Extract<KanbanBlock, { type: 'items' }>,
+    event: CdkDragDrop<unknown, unknown, string>,
+  ): void {
+    if (event.previousIndex === event.currentIndex) return;
+    this.entryMove.emit({
+      cardId: this.item().id,
+      field: block.field,
+      entryId: event.item.data,
+      index: event.currentIndex,
+    });
   }
 
   private matchesWhen(action: KanbanCardAction): boolean {

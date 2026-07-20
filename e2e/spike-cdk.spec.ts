@@ -106,7 +106,7 @@ test('E2: lane reordena por MOUSE na grade e a linha inteira acompanha', async (
   await expect(cell('fila', 'T1 — Granéis').locator('[data-item="NAV-101"]')).toBeVisible();
 });
 
-test('E3: entry reordena DENTRO do card sem mover o card', async ({ page }) => {
+test('E3: entry (bloco items declarativo) reordena no card sem movê-lo; check atualiza progresso', async ({ page }) => {
   await page.goto('/');
   const entryOrder = () =>
     page
@@ -115,7 +115,7 @@ test('E3: entry reordena DENTRO do card sem mover o card', async ({ page }) => {
   await expect.poll(entryOrder).toEqual(['s1', 's2', 's3']);
 
   // arrasta a entry s3 (pelo handle próprio) para cima da s1
-  const grip = page.locator('[data-entry="s3"] .spike-entry-grip');
+  const grip = page.locator('[data-entry="s3"] .mkb-entry-grip');
   const target = page.locator('[data-entry="s1"]');
   const from = await grip.boundingBox();
   const to = await target.boundingBox();
@@ -125,15 +125,22 @@ test('E3: entry reordena DENTRO do card sem mover o card', async ({ page }) => {
   await page.mouse.move(to!.x + to!.width / 2, to!.y - 4, { steps: 12 });
   await page.waitForTimeout(220);
   await page.mouse.up();
+  await page.waitForTimeout(320);
 
   await expect.poll(entryOrder).toEqual(['s3', 's1', 's2']);
   // o CARD não saiu do lugar
   await expect(page.locator('[data-column="backlog"] [data-item="MKB-1"]')).toBeVisible();
+
+  // check via comando updateEntry: progresso 1/3 → 2/3
+  const progress = page.locator('[data-item="MKB-1"] .mkb-entries-count');
+  await expect(progress).toHaveText('1/3');
+  await page.locator('[data-entry="s2"] .mkb-entry-check').click();
+  await expect(progress).toHaveText('2/3');
 });
 
 test('E4: guarda — press-and-drag a partir de um BOTÃO não move o card', async ({ page }) => {
   await page.goto('/');
-  const button = page.locator('[data-item="MKB-1"] .spike-btn');
+  const button = page.locator('[data-item="MKB-1"] .mkb-action');
   const target = page.locator('[data-column="todo"]');
   const from = await button.boundingBox();
   const to = await target.boundingBox();
@@ -146,9 +153,9 @@ test('E4: guarda — press-and-drag a partir de um BOTÃO não move o card', asy
   await expect(page.locator('[data-column="backlog"] [data-item="MKB-1"]')).toBeVisible();
   await expect(page.locator('[data-column="todo"] [data-item="MKB-1"]')).toHaveCount(0);
 
-  // e o clique normal no botão continua funcionando
+  // e o clique normal no botão continua funcionando (dispara itemAction)
   await button.click();
-  await expect(page.locator('.pg-toast')).toContainText('guarda ok');
+  await expect(page.locator('.pg-toast')).toContainText('abrir');
 });
 
 test('E4: Esc cancela o drag de card em andamento', async ({ page }) => {

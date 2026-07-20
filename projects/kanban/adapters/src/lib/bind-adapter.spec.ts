@@ -150,6 +150,67 @@ describe('LocalStorageKanbanAdapter', () => {
   });
 });
 
+describe('entries via bindAdapter', () => {
+  const seedE: BoardConfig = {
+    columns: ['a'],
+    items: [
+      { id: 'c1', column: 'a', tarefas: [{ id: 't1', done: false }, { id: 't2', done: false }] },
+      { id: 'c2', column: 'a', tarefas: [] },
+    ],
+  };
+
+  it('persiste move-entry e update-entry; rollback restaura', async () => {
+    const persisted: string[] = [];
+    const adapter = new MemoryKanbanAdapter(seedE, {
+      failOn: (c) => c.type === 'move-entry',
+    });
+    const spy = adapter.persist.bind(adapter);
+    vi.spyOn(adapter, 'persist').mockImplementation((change: KanbanChange) => {
+      persisted.push(change.type);
+      return spy(change);
+    });
+    const board = await loadBoard(adapter);
+
+    // update-entry (check) persiste
+    board.execute({
+      type: 'updateEntry', cardId: 'c1', field: 'tarefas', entryId: 't1', changes: { done: true },
+    });
+    await flush();
+    expect(persisted).toEqual(['update-entry']);
+
+    // move-entry cross-card é rejeitado → rollback devolve à origem/posição
+    board.execute({
+      type: 'moveEntry', cardId: 'c1', field: 'tarefas', entryId: 't1', index: 0, toCardId: 'c2',
+    });
+    expect(board.entries('c2', 'tarefas')).toHaveLength(1); // otimista
+    await flush();
+    expect(board.entries('c2', 'tarefas')).toHaveLength(0); // rollback
+    expect(board.entries('c1', 'tarefas').map((e) => e.id)).toEqual(['t1', 't2']);
+  });
+
+  it('tempo real: update-entry remoto aplica sem re-persistir', async () => {
+    const adapter = new MemoryKanbanAdapter(seedE);
+    const persisted: string[] = [];
+    vi.spyOn(adapter, 'persist').mockImplementation((c) => {
+      persisted.push(c.type);
+      return Promise.resolve();
+    });
+    const board = await loadBoard(adapter);
+    adapter.emitRemote({
+      type: 'update-entry',
+      op: 'update',
+      cardId: 'c1',
+      field: 'tarefas',
+      entry: { id: 't2', done: true },
+      changes: { done: true },
+      items: [],
+    });
+    await flush();
+    expect(board.entries('c1', 'tarefas')[1]?.['done']).toBe(true);
+    expect(persisted).toHaveLength(0);
+  });
+});
+
 describe('reorder de grupos via bindAdapter', () => {
   const seedR: BoardConfig = {
     columns: { reorderable: true, groups: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] },

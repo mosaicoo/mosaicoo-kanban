@@ -30,6 +30,11 @@ import {
 
 import { MosKanbanCardDef } from '../card/kanban-card-def';
 import {
+  KanbanEntryActionEvent,
+  KanbanEntryCheckEvent,
+  KanbanEntryMoveRequest,
+} from '../card/mos-kanban-card-blocks';
+import {
   KanbanCardActivation,
   KanbanCardContextRequest,
   KanbanCardKeyEvent,
@@ -236,6 +241,9 @@ interface MenuState {
                           (cardContext)="onCardContext($event)"
                           (cardKey)="onCardKey($event)"
                           (cardAction)="itemAction.emit($event)"
+                          (entryCheck)="onEntryCheck($event)"
+                          (entryAction)="entryAction.emit($event)"
+                          (entryMove)="onEntryMove($event)"
                           (dropRejected)="onDropRejected($event)"
                         />
                       }
@@ -271,6 +279,9 @@ interface MenuState {
                 (cardContext)="onCardContext($event)"
                 (cardKey)="onCardKey($event)"
                 (cardAction)="itemAction.emit($event)"
+                (entryCheck)="onEntryCheck($event)"
+                (entryAction)="entryAction.emit($event)"
+                (entryMove)="onEntryMove($event)"
                 (reorderKey)="onColumnReorderKey(vm.column.id, $event)"
                 (dropRejected)="onDropRejected($event)"
               >
@@ -636,6 +647,8 @@ export class MosKanbanBoard {
   /** Drop recusado pelas regras — gancho para toast/feedback do host. */
   readonly moveRejected = output<KanbanDropRejection>();
   readonly itemAction = output<KanbanItemActionEvent>();
+  /** Ação disparada numa ENTRY (bloco items, capability 'action'). */
+  readonly entryAction = output<KanbanEntryActionEvent>();
 
   protected readonly version = MKB_VERSION;
   protected readonly cardDef = contentChild(MosKanbanCardDef);
@@ -778,6 +791,30 @@ export class MosKanbanBoard {
   /** Linhas-fantasma do preview de fatia de coluna (grade de swimlanes). */
   protected ghostRows(count: number): unknown[] {
     return Array.from({ length: Math.max(1, Math.min(count, 4)) });
+  }
+
+  /** Check de entry (bloco items): vira comando updateEntry no core. */
+  protected onEntryCheck(ev: KanbanEntryCheckEvent): void {
+    const result = this.board()?.execute({
+      type: 'updateEntry',
+      cardId: ev.cardId,
+      field: ev.field,
+      entryId: ev.entryId,
+      changes: { [ev.checkField]: ev.value },
+    });
+    if (result && !result.ok) this.announce(`Alteração recusada: ${result.reason}`);
+  }
+
+  /** Reordenação de entry (bloco items): vira comando moveEntry no core. */
+  protected onEntryMove(ev: KanbanEntryMoveRequest): void {
+    const result = this.board()?.execute({
+      type: 'moveEntry',
+      cardId: ev.cardId,
+      field: ev.field,
+      entryId: ev.entryId,
+      index: ev.index,
+    });
+    if (result && !result.ok) this.announce(`Movimento recusado: ${result.reason}`);
   }
 
   /** Esc durante um drag: arma o flag e encerra o gesto com mouseup sintético

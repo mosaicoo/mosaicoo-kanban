@@ -82,6 +82,17 @@ export function validateConfig(config: unknown): ValidationResult {
           });
         }
       }
+      if (cfg.rules.entryRules !== undefined) {
+        if (!Array.isArray(cfg.rules.entryRules)) {
+          err('rules.entryRules', 'deve ser um array de nomes');
+        } else {
+          cfg.rules.entryRules.forEach((name, i) => {
+            if (typeof name !== 'string' || name === '') {
+              err(`rules.entryRules[${i}]`, 'deve ser um nome (string não vazia)');
+            }
+          });
+        }
+      }
     }
   }
 

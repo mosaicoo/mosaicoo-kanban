@@ -13,5 +13,6 @@ export * from './lib/model/card';
 export { validateConfig } from './lib/model/validate';
 export { KanbanRegistry } from './lib/registry/registry';
 export { MOVE_REASONS } from './lib/board/rules';
+export { entriesOf } from './lib/board/entries';
 export { createBoard, KanbanBoard } from './lib/board/board';
 export type { CreateBoardOptions } from './lib/board/board';

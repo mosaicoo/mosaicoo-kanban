@@ -13,6 +13,24 @@ export interface KanbanItem {
   readonly [field: string]: unknown;
 }
 
+/**
+ * Item INTERNO de um card (checklist ágil, ações de negociação…): registro
+ * serializável que vive num ARRAY dentro de um campo do card
+ * (`card[field]: KanbanEntry[]`). Como no KanbanItem, os campos são livres —
+ * tipo/estado/responsável/prazo/prioridade são vocabulário do DOMÍNIO.
+ */
+export interface KanbanEntry {
+  readonly id: string;
+  readonly [field: string]: unknown;
+}
+
+/** Endereço de uma entry: card + campo + posição. */
+export interface EntryRef {
+  cardId: string;
+  field: string;
+  index: number;
+}
+
 /** Definição de um grupo (coluna ou lane) de eixo estático. */
 export interface KanbanGroupDef {
   id: string;
@@ -71,6 +89,9 @@ export interface KanbanRulesConfig {
   transitions?: KanbanTransition[];
   /** Regras nomeadas no registry: (ctx: MoveRuleContext) => true | 'motivo'. */
   rules?: string[];
+  /** Regras nomeadas para movimento de ENTRIES:
+   * (ctx: EntryMoveContext) => true | 'motivo'. */
+  entryRules?: string[];
 }
 
 /** A configuração COMPLETA do board — serializável de ponta a ponta. */
@@ -121,6 +142,27 @@ export type KanbanCommand =
   | { type: 'updateItem'; itemId: string; changes: Record<string, unknown> }
   | { type: 'removeItem'; itemId: string }
   | { type: 'moveGroup'; axis: KanbanAxis; groupId: string; index: number }
+  // entries (itens internos de card) — docs/02 §7
+  | {
+      type: 'moveEntry';
+      cardId: string;
+      field: string;
+      entryId: string;
+      /** Posição na lista de destino (SEM contar a entry movida). */
+      index: number;
+      /** Card/campo de destino; omitidos = mesmo card/campo. */
+      toCardId?: string;
+      toField?: string;
+    }
+  | { type: 'addEntry'; cardId: string; field: string; entry: KanbanEntry; index?: number }
+  | {
+      type: 'updateEntry';
+      cardId: string;
+      field: string;
+      entryId: string;
+      changes: Record<string, unknown>;
+    }
+  | { type: 'removeEntry'; cardId: string; field: string; entryId: string }
   | { type: 'setFilters'; filters: KanbanFilter[] }
   | { type: 'setSelection'; itemIds: string[] }
   | { type: 'setReadOnly'; readOnly: boolean };
@@ -148,9 +190,30 @@ export interface MoveRuleContext {
 export type KanbanRuleFn = (ctx: MoveRuleContext) => true | string;
 export type KanbanItemPredicate = (item: KanbanItem) => boolean;
 
+/** Contexto entregue às regras nomeadas de movimento de ENTRY. Puras, rodam
+ * no preview (canMoveEntry) e no commit — preview == commit. */
+export interface EntryMoveContext {
+  entry: KanbanEntry;
+  fromCard: KanbanItem;
+  toCard: KanbanItem;
+  from: EntryRef;
+  to: EntryRef;
+  /** Entries já presentes na lista de destino (sem contar a movida). */
+  targetCount: number;
+  state: BoardState;
+}
+
+export type KanbanEntryRuleFn = (ctx: EntryMoveContext) => true | string;
+
 // ---- Contexto do host --------------------------------------------------------
 
-export type KanbanAction = 'move' | 'add' | 'update' | 'remove';
+export type KanbanAction =
+  | 'move'
+  | 'add'
+  | 'update'
+  | 'remove'
+  | 'entry-move'
+  | 'entry-update';
 
 /**
  * O que o HOST fornece à instância (docs/01 §8) — permissões e locale.
@@ -201,6 +264,21 @@ export interface GroupMoveEventData {
   /** Nova ordem completa dos ids do eixo (já aplicada nos after:*). */
   order: readonly string[];
 }
+export interface EntryMoveEventData {
+  entry: KanbanEntry;
+  from: EntryRef;
+  to: EntryRef;
+}
+/** add/update/remove de entry num só par de eventos, discriminado por `op`. */
+export interface EntryUpdateEventData {
+  op: 'add' | 'update' | 'remove';
+  cardId: string;
+  field: string;
+  entry: KanbanEntry;
+  /** Presente em op='update': a entry ANTES das mudanças. */
+  previous?: KanbanEntry;
+  changes?: Record<string, unknown>;
+}
 
 export type KanbanEvents = {
   change: BoardState;
@@ -214,6 +292,10 @@ export type KanbanEvents = {
   'after:remove': RemoveEventData;
   'before:group-move': CancelableEvent<GroupMoveEventData>;
   'after:group-move': GroupMoveEventData;
+  'before:entry-move': CancelableEvent<EntryMoveEventData>;
+  'after:entry-move': EntryMoveEventData;
+  'before:entry-update': CancelableEvent<EntryUpdateEventData>;
+  'after:entry-update': EntryUpdateEventData;
 };
 
 export interface ValidationIssue {

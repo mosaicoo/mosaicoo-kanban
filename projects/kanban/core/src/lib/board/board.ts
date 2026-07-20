@@ -7,9 +7,15 @@ import {
   BoardState,
   CellRef,
   CommandResult,
+  EntryMoveContext,
+  EntryMoveEventData,
+  EntryRef,
+  EntryUpdateEventData,
   GroupMoveEventData,
   KanbanAxis,
   KanbanCommand,
+  KanbanEntry,
+  KanbanEntryRuleFn,
   KanbanEvents,
   KanbanGroup,
   KanbanGroupDef,
@@ -25,6 +31,7 @@ import {
 import { validateConfig } from '../model/validate';
 import { KanbanRegistry } from '../registry/registry';
 import { BoardStore, freezeItem } from '../state/store';
+import { entriesOf, findEntry, insertEntry } from './entries';
 import { evaluateMove, MOVE_REASONS } from './rules';
 
 export interface CreateBoardOptions {
@@ -145,6 +152,14 @@ export class KanbanBoard {
         return this.applyRemove(command.itemId, DO);
       case 'moveGroup':
         return this.applyMoveGroup(command.axis, command.groupId, command.index, DO);
+      case 'moveEntry':
+        return this.applyEntryMove(command, DO);
+      case 'addEntry':
+        return this.applyAddEntry(command, DO);
+      case 'updateEntry':
+        return this.applyUpdateEntry(command, DO);
+      case 'removeEntry':
+        return this.applyRemoveEntry(command, DO);
       case 'setFilters':
         this.store.set({ filters: Object.freeze([...command.filters]) });
         return ok();
@@ -179,6 +194,14 @@ export class KanbanBoard {
         return this.applyRemove(command.itemId, REMOTE);
       case 'moveGroup':
         return this.applyMoveGroup(command.axis, command.groupId, command.index, REMOTE);
+      case 'moveEntry':
+        return this.applyEntryMove(command, REMOTE);
+      case 'addEntry':
+        return this.applyAddEntry(command, REMOTE);
+      case 'updateEntry':
+        return this.applyUpdateEntry(command, REMOTE);
+      case 'removeEntry':
+        return this.applyRemoveEntry(command, REMOTE);
       default:
         return fail('unsupported-remote-command');
     }
@@ -229,6 +252,14 @@ export class KanbanBoard {
         return this.applyRemove(cmd.itemId, REDO);
       case 'moveGroup':
         return this.applyMoveGroup(cmd.axis, cmd.groupId, cmd.index, REDO);
+      case 'moveEntry':
+        return this.applyEntryMove(cmd, REDO);
+      case 'addEntry':
+        return this.applyAddEntry(cmd, REDO);
+      case 'updateEntry':
+        return this.applyUpdateEntry(cmd, REDO);
+      case 'removeEntry':
+        return this.applyRemoveEntry(cmd, REDO);
       case 'insertItem': {
         const items = [...this.state.items];
         items.splice(Math.min(cmd.globalIndex, items.length), 0, freezeItem(cmd.item));
@@ -633,6 +664,285 @@ export class KanbanBoard {
     }
     this.emitter.emit('after:group-move', data);
     return ok();
+  }
+
+  // ---- Entries (itens internos de card) — docs/02 §7 -------------------------
+
+  /** Entries de um campo do card ([] quando ausente/malformado). */
+  entries(cardId: string, field: string): KanbanEntry[] {
+    const card = this.getItem(cardId);
+    return card ? entriesOf(card, field) : [];
+  }
+
+  /** Dry-run do moveEntry — mesma cadeia do commit (preview == commit). */
+  canMoveEntry(
+    cmd: Omit<Extract<KanbanCommand, { type: 'moveEntry' }>, 'type'>,
+  ): CommandResult {
+    if (this.destroyed) return fail(MOVE_REASONS.destroyed);
+    return this.validateEntryMove(cmd, true).result;
+  }
+
+  private validateEntryMove(
+    cmd: Omit<Extract<KanbanCommand, { type: 'moveEntry' }>, 'type'>,
+    enforce: boolean,
+  ): {
+    result: CommandResult;
+    entry?: KanbanEntry;
+    fromCard?: KanbanItem;
+    toCard?: KanbanItem;
+    from?: EntryRef;
+    to?: EntryRef;
+  } {
+    const fromCard = this.getItem(cmd.cardId);
+    if (!fromCard) return { result: fail(MOVE_REASONS.notFound) };
+    const found = findEntry(fromCard, cmd.field, cmd.entryId);
+    if (!found) return { result: fail('entry-not-found') };
+    const toCard = this.getItem(cmd.toCardId ?? cmd.cardId);
+    if (!toCard) return { result: fail(MOVE_REASONS.notFound) };
+    const toField = cmd.toField ?? cmd.field;
+
+    if (enforce && this.state.readOnly) return { result: fail(MOVE_REASONS.readOnly) };
+    if (
+      enforce &&
+      (this.host.can?.('entry-move', fromCard) === false ||
+        this.host.can?.('entry-move', toCard) === false)
+    ) {
+      return { result: fail(MOVE_REASONS.forbidden) };
+    }
+
+    const crossList = toCard.id !== fromCard.id || toField !== cmd.field;
+    if (crossList && findEntry(toCard, toField, cmd.entryId)) {
+      return { result: fail('duplicate-entry') };
+    }
+
+    const targetList = crossList
+      ? entriesOf(toCard, toField)
+      : entriesOf(fromCard, cmd.field).filter((e) => e.id !== cmd.entryId);
+    const to: EntryRef = {
+      cardId: toCard.id,
+      field: toField,
+      index: Math.max(0, Math.min(cmd.index, targetList.length)),
+    };
+    const from: EntryRef = { cardId: fromCard.id, field: cmd.field, index: found.index };
+
+    if (enforce) {
+      const ctx: EntryMoveContext = {
+        entry: found.entry,
+        fromCard,
+        toCard,
+        from,
+        to,
+        targetCount: targetList.length,
+        state: this.state,
+      };
+      for (const name of this.config.rules?.entryRules ?? []) {
+        const rule = this.registry.get<KanbanEntryRuleFn>(name);
+        if (!rule) return { result: fail(`regra não registrada: ${name}`) };
+        const verdict = rule(ctx);
+        if (verdict !== true) return { result: fail(verdict) };
+      }
+    }
+
+    return { result: ok(), entry: found.entry, fromCard, toCard, from, to };
+  }
+
+  private applyEntryMove(
+    cmd: Omit<Extract<KanbanCommand, { type: 'moveEntry' }>, 'type'>,
+    opts: ApplyOptions,
+  ): CommandResult {
+    const { result, entry, fromCard, toCard, from, to } = this.validateEntryMove(
+      cmd,
+      opts.enforce,
+    );
+    if (!result.ok || !entry || !fromCard || !toCard || !from || !to) return result;
+
+    const sameList = from.cardId === to.cardId && from.field === to.field;
+    if (sameList && from.index === to.index) return ok(); // no-op
+
+    const data: EntryMoveEventData = { entry, from, to };
+    if (opts.cancelable) {
+      const ev = cancelable(data);
+      this.emitter.emit('before:entry-move', ev);
+      if (ev.canceled) return fail(ev.reason ?? MOVE_REASONS.canceled);
+    }
+
+    const sourceWithout = entriesOf(fromCard, from.field).filter((e) => e.id !== entry.id);
+    const patches = new Map<string, Record<string, unknown>>();
+    if (sameList) {
+      patches.set(fromCard.id, { [from.field]: insertEntry(sourceWithout, entry, to.index) });
+    } else {
+      const inserted = insertEntry(entriesOf(toCard, to.field), entry, to.index);
+      if (fromCard.id === toCard.id) {
+        // mesmo card, campos diferentes: um patch com os dois campos
+        patches.set(fromCard.id, { [from.field]: sourceWithout, [to.field]: inserted });
+      } else {
+        patches.set(fromCard.id, { [from.field]: sourceWithout });
+        patches.set(toCard.id, { [to.field]: inserted });
+      }
+    }
+    this.patchCards(patches);
+
+    if (opts.record) {
+      this.pushHistory({
+        undo: {
+          type: 'moveEntry',
+          cardId: to.cardId,
+          field: to.field,
+          entryId: entry.id,
+          index: from.index,
+          toCardId: from.cardId,
+          toField: from.field,
+        },
+        redo: { type: 'moveEntry', ...cmd },
+      });
+    }
+    this.emitter.emit('after:entry-move', data);
+    return ok();
+  }
+
+  private applyAddEntry(
+    cmd: Omit<Extract<KanbanCommand, { type: 'addEntry' }>, 'type'>,
+    opts: ApplyOptions,
+  ): CommandResult {
+    const guard = this.entryWriteGuard(cmd.cardId, opts);
+    if (!guard.ok) return guard.result;
+    const card = guard.card;
+    if (typeof cmd.entry.id !== 'string' || cmd.entry.id === '') return fail('invalid-entry');
+    if (findEntry(card, cmd.field, cmd.entry.id)) return fail('duplicate-entry');
+
+    const data: EntryUpdateEventData = {
+      op: 'add',
+      cardId: card.id,
+      field: cmd.field,
+      entry: cmd.entry,
+    };
+    if (opts.cancelable) {
+      const ev = cancelable(data);
+      this.emitter.emit('before:entry-update', ev);
+      if (ev.canceled) return fail(ev.reason ?? MOVE_REASONS.canceled);
+    }
+
+    const list = insertEntry(entriesOf(card, cmd.field), cmd.entry, cmd.index);
+    this.patchCards(new Map([[card.id, { [cmd.field]: list }]]));
+    if (opts.record) {
+      this.pushHistory({
+        undo: { type: 'removeEntry', cardId: card.id, field: cmd.field, entryId: cmd.entry.id },
+        redo: { type: 'addEntry', ...cmd },
+      });
+    }
+    this.emitter.emit('after:entry-update', data);
+    return ok();
+  }
+
+  private applyUpdateEntry(
+    cmd: Omit<Extract<KanbanCommand, { type: 'updateEntry' }>, 'type'>,
+    opts: ApplyOptions,
+  ): CommandResult {
+    const guard = this.entryWriteGuard(cmd.cardId, opts);
+    if (!guard.ok) return guard.result;
+    const card = guard.card;
+    const found = findEntry(card, cmd.field, cmd.entryId);
+    if (!found) return fail('entry-not-found');
+    if ('id' in cmd.changes && cmd.changes['id'] !== cmd.entryId) return fail('immutable-id');
+
+    const next: KanbanEntry = { ...found.entry, ...cmd.changes };
+    const data: EntryUpdateEventData = {
+      op: 'update',
+      cardId: card.id,
+      field: cmd.field,
+      entry: next,
+      previous: found.entry,
+      changes: cmd.changes,
+    };
+    if (opts.cancelable) {
+      const ev = cancelable(data);
+      this.emitter.emit('before:entry-update', ev);
+      if (ev.canceled) return fail(ev.reason ?? MOVE_REASONS.canceled);
+    }
+
+    const list = entriesOf(card, cmd.field).map((e) => (e.id === cmd.entryId ? next : e));
+    this.patchCards(new Map([[card.id, { [cmd.field]: list }]]));
+    if (opts.record) {
+      const previousValues: Record<string, unknown> = {};
+      for (const key of Object.keys(cmd.changes)) previousValues[key] = found.entry[key];
+      this.pushHistory({
+        undo: {
+          type: 'updateEntry',
+          cardId: card.id,
+          field: cmd.field,
+          entryId: cmd.entryId,
+          changes: previousValues,
+        },
+        redo: { type: 'updateEntry', ...cmd },
+      });
+    }
+    this.emitter.emit('after:entry-update', data);
+    return ok();
+  }
+
+  private applyRemoveEntry(
+    cmd: Omit<Extract<KanbanCommand, { type: 'removeEntry' }>, 'type'>,
+    opts: ApplyOptions,
+  ): CommandResult {
+    const guard = this.entryWriteGuard(cmd.cardId, opts);
+    if (!guard.ok) return guard.result;
+    const card = guard.card;
+    const found = findEntry(card, cmd.field, cmd.entryId);
+    if (!found) return fail('entry-not-found');
+
+    const data: EntryUpdateEventData = {
+      op: 'remove',
+      cardId: card.id,
+      field: cmd.field,
+      entry: found.entry,
+    };
+    if (opts.cancelable) {
+      const ev = cancelable(data);
+      this.emitter.emit('before:entry-update', ev);
+      if (ev.canceled) return fail(ev.reason ?? MOVE_REASONS.canceled);
+    }
+
+    const list = entriesOf(card, cmd.field).filter((e) => e.id !== cmd.entryId);
+    this.patchCards(new Map([[card.id, { [cmd.field]: list }]]));
+    if (opts.record) {
+      this.pushHistory({
+        undo: {
+          type: 'addEntry',
+          cardId: card.id,
+          field: cmd.field,
+          entry: found.entry,
+          index: found.index,
+        },
+        redo: { type: 'removeEntry', ...cmd },
+      });
+    }
+    this.emitter.emit('after:entry-update', data);
+    return ok();
+  }
+
+  /** Guardas comuns de escrita de entry (card existe, readOnly, permissão). */
+  private entryWriteGuard(
+    cardId: string,
+    opts: ApplyOptions,
+  ): { ok: true; card: KanbanItem } | { ok: false; result: CommandResult } {
+    const card = this.getItem(cardId);
+    if (!card) return { ok: false, result: fail(MOVE_REASONS.notFound) };
+    if (opts.enforce && this.state.readOnly) {
+      return { ok: false, result: fail(MOVE_REASONS.readOnly) };
+    }
+    if (opts.enforce && this.host.can?.('entry-update', card) === false) {
+      return { ok: false, result: fail(MOVE_REASONS.forbidden) };
+    }
+    return { ok: true, card };
+  }
+
+  /** Aplica patches de campos a um ou mais cards num único snapshot. */
+  private patchCards(patches: Map<string, Record<string, unknown>>): void {
+    const items = this.state.items.map((item) => {
+      const patch = patches.get(item.id);
+      return patch ? freezeItem({ ...item, ...patch }) : item;
+    });
+    this.store.set({ items });
   }
 
   // ---- Infra interna ----------------------------------------------------------

@@ -7,24 +7,15 @@ import {
 import {
   BoardConfig,
   KanbanBoard,
-  KanbanItem,
   KanbanRegistry,
   MKB_VERSION,
 } from '@mosaicoo/kanban/core';
 import {
-  CdkDrag,
-  CdkDragDrop,
-  CdkDragHandle,
-  CdkDropList,
-  moveItemInArray,
-} from '@angular/cdk/drag-drop';
-
-import {
   KanbanDropRejection,
+  KanbanEntryActionEvent,
   KanbanItemAction,
   KanbanItemActionEvent,
   MosKanbanBoard,
-  MosKanbanCardDef,
 } from '@mosaicoo/kanban/ui';
 
 import kanbanClassico from './templates/kanban-classico.json';
@@ -73,13 +64,7 @@ const TEMPLATES: Record<string, { label: string; config: BoardConfig }> = {
 
 @Component({
   selector: 'app-root',
-  imports: [
-    MosKanbanBoard,
-    MosKanbanCardDef,
-    CdkDropList,
-    CdkDrag,
-    CdkDragHandle,
-  ],
+  imports: [MosKanbanBoard],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -205,28 +190,10 @@ export class App {
     this.toastTimer = setTimeout(() => this.toast.set(null), 3500);
   }
 
-  // ---- Spike D0/E3: itens internos (entries) dentro do card -----------------
-
-  protected entriesOf(item: KanbanItem): Array<{ id: string; label: string }> {
-    return (item['subtasks'] as Array<{ id: string; label: string }>) ?? [];
-  }
-
-  /** Reordena entries do card via updateItem (4º nível de drag do spike). */
-  protected onEntryDrop(
-    item: KanbanItem,
-    event: CdkDragDrop<unknown>,
-  ): void {
-    if (event.previousIndex === event.currentIndex) return;
-    const entries = [...this.entriesOf(item)];
-    moveItemInArray(entries, event.previousIndex, event.currentIndex);
-    this.board()?.execute({
-      type: 'updateItem',
-      itemId: item.id,
-      changes: { subtasks: entries },
-    });
-  }
-
-  protected onSpikeClick(item: KanbanItem): void {
-    this.showToast(`Botão do card ${item.id} clicado (guarda ok — card não arrastou)`);
+  /** Ações de ENTRY (bloco items declarativo, D3). */
+  protected onEntryAction(event: KanbanEntryActionEvent): void {
+    this.showToast(
+      `Entry "${event.entry['label'] ?? event.entry.id}" do card ${event.card.id}: ação ${event.actionId}`,
+    );
   }
 }

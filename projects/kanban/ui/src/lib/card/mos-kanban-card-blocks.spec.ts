@@ -6,6 +6,8 @@ import { KanbanBlock, KanbanItem, KanbanRegistry } from '@mosaicoo/kanban/core';
 
 import {
   KanbanBlockActionEvent,
+  KanbanEntryActionEvent,
+  KanbanEntryCheckEvent,
   MosKanbanCardBlocks,
 } from './mos-kanban-card-blocks';
 
@@ -19,6 +21,8 @@ import {
       [locale]="'pt-BR'"
       [column]="column()"
       (action)="last = $event"
+      (entryCheck)="lastCheck = $event"
+      (entryAction)="lastEntryAction = $event"
     />
   `,
 })
@@ -28,6 +32,8 @@ class Host {
   readonly column = signal<string | undefined>(undefined);
   readonly registry = new KanbanRegistry();
   last: KanbanBlockActionEvent | null = null;
+  lastCheck: KanbanEntryCheckEvent | null = null;
+  lastEntryAction: KanbanEntryActionEvent | null = null;
 }
 
 describe('MosKanbanCardBlocks', () => {
@@ -141,6 +147,73 @@ describe('MosKanbanCardBlocks', () => {
     expect(buttons).toHaveLength(1); // só a que casa a coluna
     (buttons[0] as HTMLButtonElement).click();
     expect(host.last).toEqual({ item: host.item(), actionId: 'agendar' });
+  });
+
+  it('bloco items: entries, progresso, done e maxVisible', async () => {
+    const fixture = await render();
+    host.item.set({
+      id: '1',
+      tarefas: [
+        { id: 't1', label: 'Primeira', done: true },
+        { id: 't2', label: 'Segunda', done: false },
+        { id: 't3', label: 'Terceira', done: false },
+      ],
+    });
+    host.blocks.set([
+      {
+        type: 'items',
+        field: 'tarefas',
+        checkField: 'done',
+        capabilities: ['check'],
+        showProgress: true,
+        maxVisible: 2,
+      },
+    ]);
+    await fixture.whenStable();
+    expect(el.querySelectorAll('[data-entry]')).toHaveLength(2); // maxVisible
+    expect(el.querySelector('.mkb-entries-more')?.textContent).toContain('+1');
+    expect(el.querySelector('.mkb-entries-count')?.textContent).toContain('1/3');
+    expect(
+      el.querySelector('[data-entry="t1"] .mkb-entry-label')?.classList,
+    ).toContain('is-done');
+    expect(el.querySelector('.mkb-entry-grip')).toBeNull(); // sem 'reorder'
+  });
+
+  it('bloco items: check emite entryCheck com o valor alternado', async () => {
+    const fixture = await render();
+    host.item.set({ id: 'c9', lista: [{ id: 'x', label: 'X', ok: false }] });
+    host.blocks.set([
+      { type: 'items', field: 'lista', checkField: 'ok', capabilities: ['check'] },
+    ]);
+    await fixture.whenStable();
+    (el.querySelector('.mkb-entry-check') as HTMLInputElement).click();
+    expect(host.lastCheck).toEqual({
+      cardId: 'c9',
+      field: 'lista',
+      entryId: 'x',
+      checkField: 'ok',
+      value: true,
+    });
+  });
+
+  it('bloco items: ação por entry emite entryAction', async () => {
+    const fixture = await render();
+    host.item.set({ id: 'c1', lista: [{ id: 'x', label: 'X' }] });
+    host.blocks.set([
+      {
+        type: 'items',
+        field: 'lista',
+        capabilities: ['action'],
+        actions: [{ id: 'abrir', label: 'Abrir' }],
+      },
+    ]);
+    await fixture.whenStable();
+    (el.querySelector('[data-entry-action="abrir"]') as HTMLButtonElement).click();
+    expect(host.lastEntryAction).toMatchObject({
+      card: { id: 'c1' },
+      entry: { id: 'x' },
+      actionId: 'abrir',
+    });
   });
 
   it('custom renderer do registry injeta conteúdo do host', async () => {

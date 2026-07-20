@@ -148,6 +148,28 @@ export interface FactsBlock extends BlockBase {
   items: KanbanFact[];
 }
 
+/**
+ * ENTRIES do card (docs/02 §7): renderiza `card[field]: KanbanEntry[]` como
+ * itens internos com capacidades configuráveis — nada de regra de domínio.
+ */
+export interface ItemsBlock extends FieldBlockBase {
+  type: 'items';
+  /** Campo da entry exibido como rótulo (default 'label'). */
+  labelField?: string;
+  /** Campo booleano de conclusão — habilita 'check' e o progresso. */
+  checkField?: string;
+  /** Capacidades opt-in: 'check' (marcar/desmarcar via updateEntry),
+   * 'reorder' (arrastar dentro do card via moveEntry), 'action' (botões por
+   * entry → (entryAction)). Default: só exibição. */
+  capabilities?: Array<'check' | 'reorder' | 'action'>;
+  /** Ações por entry (exige capability 'action'). */
+  actions?: KanbanCardAction[];
+  /** Mostra "N/M" + barra de progresso (exige checkField). */
+  showProgress?: boolean;
+  /** Exibe só as N primeiras entries (indicador "+k" para o resto). */
+  maxVisible?: number;
+}
+
 /** Faixa de alerta (a faixa amarela "Sem resposta há…" da referência). */
 export interface AlertBlock extends FieldBlockBase {
   type: 'alert';
@@ -201,6 +223,7 @@ export type KanbanBlock =
   | IconBlock
   | AvatarBlock
   | FactsBlock
+  | ItemsBlock
   | AlertBlock
   | ProgressBlock
   | DividerBlock
@@ -228,6 +251,7 @@ export const KANBAN_BLOCK_TYPES: readonly KanbanBlockType[] = [
   'icon',
   'avatar',
   'facts',
+  'items',
   'alert',
   'progress',
   'divider',
@@ -246,6 +270,7 @@ const FIELD_BLOCKS: ReadonlySet<KanbanBlockType> = new Set([
   'image',
   'tag',
   'badge',
+  'items',
   'alert',
   'progress',
 ]);
