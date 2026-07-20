@@ -53,14 +53,16 @@ Alternativas comparadas:
 │                           board, colunas, swimlanes, cartões, drag-and-drop,
 │                           indicadores, estados visuais, a11y, responsividade
 @mosaicoo/kanban/adapters   INTEGRAÇÕES — contratos de persistência/tempo real
-│                           + adapters de referência (memory, localStorage, REST)
-@mosaicoo/kanban/domains    EXTENSÕES DE DOMÍNIO — presets de CONFIGURAÇÃO
-                            (kanban clássico, lineup portuário, pipeline
-                            imobiliário); nenhuma regra vaza para o core
+                            + adapters de referência (memory, localStorage, REST)
 projects/playground         APP DEMO — exemplos básicos→avançados, um caso por
                             domínio, documentação interativa (modelo playground
                             do SVGEngine, embedável via ?embed=1)
 ```
+
+- **Domínios são DADOS, não código**: kanban clássico, lineup portuário e
+  pipeline imobiliário existem como **templates JSON de `BoardConfig`**
+  (exemplos no playground/docs e sementes para a tela de configuração do
+  host), não como entry point do pacote. Ver §4.
 
 - O **core é headless**: não importa Angular, DOM ou RxJS. Estado imutável com
   store próprio minimalista (padrão observer/emitter, ~zero custo). Isso é o
@@ -105,6 +107,22 @@ Nível 3 — extensão por injeção: `adapter` (persistência/tempo real), `hos
 Princípio: **defaults sensatos em tudo**; nenhuma opção obrigatória além de
 `columns`/`items` (ou `adapter`).
 
+**Propriedade arquitetural central: o `BoardConfig` é 100% serializável
+(JSON).** É isso que habilita o modelo SaaS do Mosaicoo — uma **tela de
+configuração no host** edita nomes, ícones, colunas, lanes, agrupamentos,
+limites, aparência etc. por instância, persiste no banco e a lib apenas
+renderiza a config. O que for código (validação custom, renderer de cartão,
+regra de transição programática) entra por **registro nomeado**: o host
+registra a função uma vez (`registry.register('rule:berco-livre', fn)`) e a
+config referencia pelo nome (`"rules": { "transitions": ["rule:berco-livre"] }`).
+Nada na config carrega função inline — config viaja por rede/banco sem perda.
+
+Os **domínios** decorrem disso de graça: são templates JSON prontos (sementes),
+editáveis na tela de configuração do host — nenhum preset em código, nenhum
+deploy para mudar um rótulo ou ícone. Uma UI genérica de configuração de board
+pode virar entry point opcional futuro (`/config-ui`), mas na v1 cada host faz
+a sua (a lib fornece o schema JSON + validação da config pelo core).
+
 ## 5. API pública inicial (esboço)
 
 ```ts
@@ -128,10 +146,10 @@ board.destroy()
 interface KanbanDataAdapter { load(); persist(change); connect?(push): Unsubscribe }
 interface KanbanHostContext { can?(action, item?): boolean; locale? }  // sem noção de tenant
 
-// domains
-portLineupPreset(opts): BoardConfig
-realEstatePipelinePreset(opts): BoardConfig
-classicKanbanPreset(opts): BoardConfig
+// extensibilidade serializável (core)
+registry.register('rule:berco-livre', fn)     // host registra código nomeado
+validateConfig(json): ValidationResult        // valida config vinda do banco
+// a config referencia código só por NOME — nunca função inline
 ```
 
 O guard-rail de superfície pública do SVGEngine (snapshot de exports + teste)
@@ -247,9 +265,9 @@ mosaicoo-kanban/
 │   │   ├── core/     (entry point secundário, TS puro)
 │   │   ├── ui/       (entry point secundário, Angular)
 │   │   ├── adapters/ (entry point secundário)
-│   │   ├── domains/  (entry point secundário)
 │   │   └── src/      (entry primário: re-exports)
 │   └── playground/                 # app demo/vitrine (deploy GitHub Pages)
+│       └── …/templates/            # templates JSON de domínio (sementes)
 ├── e2e/                            # Playwright (modelo do SVGEngine)
 ├── docs/                           # documentação viva (este arquivo = 01)
 ├── .github/workflows/              # ci.yml + release.yml (build ANTES de testar)
@@ -279,7 +297,7 @@ Replicar o pipeline do `@mosaicoo/svg-engine`, que já paga as armadilhas:
 | Perf do CDK DragDrop em boards grandes (centenas de cartões, lanes aninhadas) | Abstração `DragStrategy`; render sob demanda por célula; virtualização por coluna na F6; orçamento de perf medido no playground desde cedo |
 | Grade lane×coluna aninhada complica drop targets | Modelar drop por **célula** (não por lista global); testes E2E de DnD desde a F2 |
 | Flexibilidade inflar a API (a doença dos boards genéricos) | Config progressiva (§4); guard-rail de API; toda feature nova entra como opção com default off |
-| Regras de domínio vazando para o core | `domains/` só produz `BoardConfig`; revisão com esta regra explícita; core sem strings de negócio |
+| Regras de domínio vazando para o core | Domínios são templates JSON fora do pacote; config referencia código só por registro nomeado; core sem strings de negócio |
 | Tokens do DS mudarem e descolar o visual | Fallbacks em cadeia; teste visual no playground com e sem tokens Mosaicoo |
 | Compat de versões no Federation (Angular do host × do remote) | O remote compartilha `@angular/*` singleton (receituário provado); a lib declara peer range aberto |
 | Vazamento entre instâncias por cache/storage (afetaria cenários multi-tenant do host) | Proibição estrutural de estado global; lib nunca persiste por conta própria (só via adapter do host); teste específico de duas instâncias isoladas |
@@ -293,7 +311,7 @@ Replicar o pipeline do `@mosaicoo/svg-engine`, que já paga as armadilhas:
 | **F0** | Scaffold do workspace, entry points, CI (build+test), guard-rail de API, tokens `--mkb-*`, README com identidade | `npm run build && npm test` verdes; pacote empacota |
 | **F1** | Core headless completo: modelo, store imutável, comandos, eixos/agrupamento, ordenação, filtros, regras de transição, eventos before/after, undo/redo | Cobertura de testes do core; zero deps confirmado |
 | **F2** | UI essencial: board, colunas, cartões, DnD (CDK) com placeholder/auto-scroll, estados vazio/carregando/erro/somente-leitura | Kanban clássico funcional no playground; E2E de DnD |
-| **F3** | Swimlanes, agrupamento dinâmico (eixos derivados), WIP limits, filtros/pesquisa/seleção/menus contextuais na UI | Preset portuário e imobiliário rodando só com config |
+| **F3** | Swimlanes, agrupamento dinâmico (eixos derivados), WIP limits, filtros/pesquisa/seleção/menus contextuais na UI | Templates portuário e imobiliário rodando só com config JSON (zero código novo); `validateConfig` cobrindo o schema |
 | **F4** | Adapters (memory/localStorage/REST), contexto de host (permissões/locale), tempo real via `connect()` | Demo multi-instância sem vazamento; rollback otimista testado |
 | **F5** | Acessibilidade (teclado completo, ARIA, foco), touch, responsividade, polimento visual profissional | Auditoria a11y; DnD por teclado |
 | **F6** | Perf/virtualização quando medido necessário; publicação `0.x` no npm; `plugin-kanban-v21` no mosaicoo-plugins; playground no Pages | Gate de saúde runtime; plugin carregando no host Mosaicoo |
@@ -306,13 +324,17 @@ seguinte — mesmo ritmo D-xxx do SVGEngine.
 ## Decisão consolidada
 
 1. **Produto independente** em repo próprio, núcleo **headless TS puro**,
-   UI Angular por cima, tudo num pacote `@mosaicoo/kanban` com entry points.
+   UI Angular por cima, tudo num pacote `@mosaicoo/kanban` com entry points
+   (`core`, `ui`, `adapters`).
 2. **Nenhuma dependência** de `@mosaicoo/material`/`@mosaicoo/template` (não
    publicáveis hoje); identidade Mosaicoo preservada **via design tokens** com
    fallback.
 3. **Federation como camada externa**: `plugin-kanban-v21` no repo
    `mosaicoo-plugins`, consumindo o pacote npm — integração controlada sem
    acoplar o produto à plataforma.
-4. **Domínios são configuração** (`domains/` = presets), nunca código no core.
+4. **Domínios são DADOS**: `BoardConfig` 100% serializável (JSON) + registro
+   nomeado para código custom — a tela de configuração do HOST edita nomes,
+   ícones, colunas etc. por instância e persiste no banco; templates JSON de
+   domínio são só sementes/exemplos, nunca código no núcleo.
 5. **Pipeline de release herdado do SVGEngine** com todas as lições (OIDC,
    sem minify, build-antes-de-testar, gate de runtime, guard-rail de API).
