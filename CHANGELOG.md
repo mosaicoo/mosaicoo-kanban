@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.2.0](https://github.com/mosaicoo/mosaicoo-kanban/compare/v0.1.0...v0.2.0) (2026-07-21)
+
+
+### Features
+
+* **designer:** tela de design do board como entry point opt-in ([ccda10c](https://github.com/mosaicoo/mosaicoo-kanban/commit/ccda10ccae25e137b68a078126753dbc7e98fb95))
+
+
+### Bug Fixes
+
+* **designer:** design file manda no tema; config pura preserva ([b0afff4](https://github.com/mosaicoo/mosaicoo-kanban/commit/b0afff45b31be0b523e8f552854b68c4a129c8e5))
+
 ## 0.1.0 (2026-07-21)
 
 
