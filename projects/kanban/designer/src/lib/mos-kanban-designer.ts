@@ -96,7 +96,7 @@ import { MkbThemeEditor } from './theme-editor';
               [value]="store.exportConfigJson()"
               #jsonArea
             ></textarea>
-            <button matButton type="button" (click)="applyJson(jsonArea.value)">Aplicar JSON</button>
+            <button matButton type="button" (click)="applyJson(jsonArea)">Aplicar JSON</button>
           </mat-tab>
         </mat-tab-group>
       </div>
@@ -213,9 +213,13 @@ export class MosKanbanDesigner implements OnDestroy {
     });
   }
 
-  protected applyJson(raw: string): void {
-    const result = this.store.import(raw);
+  protected applyJson(area: HTMLTextAreaElement): void {
+    const result = this.store.import(area.value);
     this.importErrors.set(result.ok ? [] : result.errors);
+    // O textarea é editado pelo usuário, e o [value] só reescreve quando a
+    // string ligada muda — sem isto ele fica com o texto digitado (design file
+    // ou açúcar de eixo) em vez da config canônica que passou a valer.
+    if (result.ok) area.value = this.store.exportConfigJson();
   }
 
   protected exportConfig(): void {

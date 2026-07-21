@@ -33,6 +33,29 @@ test('JSON inválido é rejeitado sem derrubar o preview', async ({ page }) => {
   await expect(page.locator('[data-column-header="backlog"]')).toBeVisible();
 });
 
+test('design file sem theme zera os tokens; config pura preserva', async ({ page }) => {
+  const preview = page.locator('.mkbd-preview-board');
+  const json = page.locator('.mkbd-json');
+
+  await page.getByRole('tab', { name: 'Tema' }).click();
+  await page.getByLabel('Entre cartões').fill('24px');
+  await expect(preview).toHaveAttribute('style', /--mkb-card-gap: 24px/);
+
+  // config PURA: só estrutura, mantém o tema em edição
+  await page.getByRole('tab', { name: 'JSON' }).click();
+  const config = await json.inputValue();
+  await page.getByRole('button', { name: 'Aplicar JSON' }).click();
+  await expect(preview).toHaveAttribute('style', /--mkb-card-gap: 24px/);
+
+  // design file SEM theme: descreve o design inteiro, então volta ao padrão
+  await json.fill(JSON.stringify({ version: 1, config: JSON.parse(config) }));
+  await page.getByRole('button', { name: 'Aplicar JSON' }).click();
+  await expect(preview).toHaveAttribute('style', '');
+  await expect(page.getByRole('button', { name: 'Exportar CSS' })).toBeDisabled();
+  // e o textarea passa a mostrar a config canônica, não o wrapper aplicado
+  await expect(json).not.toHaveValue(/"version"/);
+});
+
 test('token de tema alterado aplica no preview e habilita Exportar CSS', async ({ page }) => {
   const exportCss = page.getByRole('button', { name: 'Exportar CSS' });
   await expect(exportCss).toBeDisabled();

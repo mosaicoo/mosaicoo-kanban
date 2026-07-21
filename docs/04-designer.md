@@ -58,8 +58,19 @@ novo → entra em `TOKEN_GROUPS`**. Nenhum formulário é escrito à mão por ti
 | `board-design.json` | `{ version: 1, config, theme? }` | Round-trip completo do designer |
 | `kanban-theme.css` | `:root { --mkb-*: … }` só com tokens alterados | Folha de tema para o host |
 
-O **import aceita os dois JSONs** (detecta pelo campo `config`). Import
-inválido devolve os erros de `validateConfig` e **não toca** no design atual.
+Há **um só importador** para os dois JSONs — ele detecta o formato pelo campo
+`config`. A diferença está no tema:
+
+- **design file** descreve o design INTEIRO: aplica `theme`, e a **ausência de
+  `theme` significa tema no padrão** (zera os tokens em edição);
+- **BoardConfig puro** só traz estrutura: **preserva** o tema em edição.
+
+O `kanban-theme.css` é de mão única (folha para o host publicar); quem quer o
+tema de volta no designer reimporta o design file.
+
+Import inválido devolve os erros de `validateConfig` e **não toca** no design
+atual. Na aba JSON, um "Aplicar" bem-sucedido ressincroniza o textarea com a
+config canônica — o `[value]` sozinho não reescreve o que o usuário digitou.
 
 Rascunho automático: cada mudança válida salva em `localStorage`
 (`storageKey`, default `mkb-designer-draft`; `''` desliga).

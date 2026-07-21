@@ -151,10 +151,14 @@ export class DesignerStore {
       return { ok: false, errors: [{ path: '', message: `JSON inválido: ${(e as Error).message}` }] };
     }
     const asFile = parsed as Partial<KanbanDesignFile>;
+    const isDesignFile = !!asFile.config;
     const config = (asFile.config ?? parsed) as BoardConfig;
     const result = validateConfig(config);
     if (!result.valid) return { ok: false, errors: result.errors };
-    this.load(config, asFile.config ? asFile.theme : undefined);
+    // Design file descreve o design INTEIRO: sem `theme` = tema no padrão, o
+    // que ZERA os tokens em edição. BoardConfig puro só traz estrutura, então
+    // preserva o tema atual.
+    this.load(config, isDesignFile ? (asFile.theme ?? {}) : undefined);
     return { ok: true, errors: [] };
   }
 

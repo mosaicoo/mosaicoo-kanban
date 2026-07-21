@@ -54,6 +54,19 @@ describe('DesignerStore', () => {
     expect(store.theme()).toEqual({ '--mkb-card-gap': '4px' });
   });
 
+  it('design file manda no tema; config pura preserva o tema atual', () => {
+    store.setToken('--mkb-accent', '#ff0000');
+
+    // design SEM theme = tema no padrão → zera os tokens em edição
+    store.import(JSON.stringify({ version: 1, config: CONFIG }));
+    expect(store.theme()).toEqual({});
+
+    // config pura só traz estrutura → mantém o tema
+    store.setToken('--mkb-accent', '#00ff00');
+    store.import(JSON.stringify(CONFIG));
+    expect(store.theme()).toEqual({ '--mkb-accent': '#00ff00' });
+  });
+
   it('import inválido devolve erros SEM tocar no estado', () => {
     const before = store.config();
     const bad = store.import('{"columns": []}');
