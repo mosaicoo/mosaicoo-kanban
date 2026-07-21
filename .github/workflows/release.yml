@@ -30,6 +30,12 @@ jobs:
           cache: npm
           registry-url: https://registry.npmjs.org
 
+      # Trusted Publishing (OIDC) exige npm >= 11.5.1 e o Node 22 traz o npm 10:
+      # sem isto o publish sai SEM autenticação e o registro responde E404
+      # ("not in this registry"), não 401. Mesma linha do @mosaicoo/svg-engine.
+      - name: Atualizar npm (suporte a OIDC)
+        run: npm install -g npm@latest
+
       - name: Instalar dependências
         run: npm ci
 
@@ -50,8 +56,9 @@ jobs:
       - name: Gate de saúde do pacote
         run: npm run health-gate
 
-      - name: Publicar no npm (OIDC + provenance)
+      # Sem NPM_CONFIG_PROVENANCE forçado: provenance exige repositório PÚBLICO
+      # e este é privado. Em publicação OIDC o npm gera provenance sozinho
+      # quando o repo permite — reative o flag quando o repo abrir.
+      - name: Publicar no npm (OIDC / Trusted Publishing)
         run: npm publish
         working-directory: dist/kanban
-        env:
-          NPM_CONFIG_PROVENANCE: 'true'
