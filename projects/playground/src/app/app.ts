@@ -17,6 +17,7 @@ import {
   KanbanItemActionEvent,
   MosKanbanBoard,
 } from '@mosaicoo/kanban/ui';
+import { MosKanbanDesigner } from '@mosaicoo/kanban/designer';
 
 import kanbanClassico from './templates/kanban-classico.json';
 import lineupPortuario from './templates/lineup-portuario.json';
@@ -95,19 +96,26 @@ const TEMPLATES: Record<string, { label: string; config: BoardConfig }> = {
 
 @Component({
   selector: 'app-root',
-  imports: [MosKanbanBoard],
+  imports: [MosKanbanBoard, MosKanbanDesigner],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
 export class App {
   protected readonly version = MKB_VERSION;
+
+  /** Modo Designer (entry point opt-in @mosaicoo/kanban/designer). */
+  protected readonly designerMode = signal(false);
+  /** Semente do designer: a config do template selecionado. */
+  protected designerSeed(): BoardConfig {
+    return TEMPLATES[this.templateKey()]!.config;
+  }
   protected readonly templates = Object.entries(TEMPLATES).map(([key, t]) => ({
     key,
     label: t.label,
   }));
 
   /** Registry compartilhado com os ícones do cartão declarativo. */
-  private readonly registry = ((): KanbanRegistry => {
+  protected readonly registry = ((): KanbanRegistry => {
     const r = new KanbanRegistry();
     for (const [name, glyph] of Object.entries(ICONS)) r.register(`icon:${name}`, glyph);
     return r;

@@ -39,23 +39,35 @@
       />
       Somente leitura
     </label>
+    <button
+      type="button"
+      data-testid="toggle-designer"
+      [class.pg-active]="designerMode()"
+      (click)="designerMode.set(!designerMode())"
+    >
+      🎨 Designer
+    </button>
   </div>
 </header>
 
 <main class="pg-main">
-  <mos-kanban-board
-    [board]="board()"
-    [loading]="loading()"
-    [showSearch]="true"
-    [itemActions]="itemActions"
-    (moveRejected)="onRejected($event)"
-    (itemAction)="onItemAction($event)"
-    (entryAction)="onEntryAction($event)"
-  />
-  <!-- D3: entries são bloco declarativo `items` na config (JSON) — o spike
-       de template custom foi substituído pelo modelo de 1ª classe. -->
-
-
+  @if (designerMode()) {
+    <!-- Entry point OPT-IN: só este ramo paga por Material/forms. A semente é
+         a config do template atual; o rascunho fica em localStorage. -->
+    <mos-kanban-designer [config]="designerSeed()" [registry]="registry" />
+  } @else {
+    <mos-kanban-board
+      [board]="board()"
+      [loading]="loading()"
+      [showSearch]="true"
+      [itemActions]="itemActions"
+      (moveRejected)="onRejected($event)"
+      (itemAction)="onItemAction($event)"
+      (entryAction)="onEntryAction($event)"
+    />
+    <!-- D3: entries são bloco declarativo `items` na config (JSON) — o spike
+         de template custom foi substituído pelo modelo de 1ª classe. -->
+  }
 
   @if (toast(); as message) {
     <div class="pg-toast" role="status">{{ message }}</div>

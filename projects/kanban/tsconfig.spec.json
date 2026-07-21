@@ -11,6 +11,7 @@
     "src/**/*.spec.ts",
     "core/src/**/*.spec.ts",
     "ui/src/**/*.spec.ts",
-    "adapters/src/**/*.spec.ts"
+    "adapters/src/**/*.spec.ts",
+    "designer/src/**/*.spec.ts"
   ]
 }

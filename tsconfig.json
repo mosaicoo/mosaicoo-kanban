@@ -12,6 +12,9 @@
       "@mosaicoo/kanban/ui": ["./projects/kanban/ui/src/public-api.ts"],
       "@mosaicoo/kanban/adapters": [
         "./projects/kanban/adapters/src/public-api.ts"
+      ],
+      "@mosaicoo/kanban/designer": [
+        "./projects/kanban/designer/src/public-api.ts"
       ]
     },
     "noImplicitReturns": true,

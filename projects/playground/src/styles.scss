@@ -1,7 +1,24 @@
 /* Playground = consumidor FORA do ecossistema Mosaicoo: importa o tema
  * default do produto (tokens --mkb-*). Dentro da plataforma este import não
  * existe — os componentes herdam o tema do DS pela cadeia de fallback. */
+@use '@angular/material' as mat;
+
 @import '../../kanban/styles/kanban-tokens.css';
+
+/* Tema Material M3 (exigência do Designer; o board em si não usa Material).
+ * Violeta alinhado ao acento do produto (--mkb-accent) e densidade -1 para
+ * os formulários densos da tela de design. */
+html {
+  color-scheme: light;
+  @include mat.theme((
+    color: mat.$violet-palette,
+    typography: (
+      plain-family: (system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif),
+      brand-family: (system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif),
+    ),
+    density: -1,
+  ));
+}
 
 * {
   box-sizing: border-box;

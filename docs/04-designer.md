@@ -1,0 +1,115 @@
+# 04 — Designer do Board (`@mosaicoo/kanban/designer`)
+
+> Documento VIVO. Criado em 2026-07-21 junto com a implementação do Designer.
+
+## 1. O que é
+
+Tela de **design visual do BoardConfig**: criação/edição de colunas e lanes,
+regras, ordenação, estrutura do cartão (blocos) e seus itens internos, dados de
+exemplo e tema (tokens `--mkb-*`) — com **preview ao vivo** e
+**import/export no formato que o kanban consome em runtime**.
+
+É a materialização da decisão de docs/01 §4: domínio é **DADO**. O host edita
+a config numa tela (esta) e persiste onde quiser; o board monta dinamicamente.
+
+## 2. Isolamento (decisão estrutural)
+
+O Designer é um **entry point separado e opt-in**: `@mosaicoo/kanban/designer`.
+
+- Quem só usa o board (`ui`/`core`/`adapters`) **não paga nada** — nem
+  `@angular/material`, nem `@angular/forms`.
+- Os dois são `peerDependencies` **opcionais** (`peerDependenciesMeta`): só
+  quem importa o designer precisa tê-los instalados.
+- Dependência interna: `designer → ui → core`. Nunca o contrário.
+
+## 3. Anatomia
+
+| Arquivo | Papel |
+|---|---|
+| `mos-kanban-designer.ts` | Shell: toolbar (validação, import/export), abas Pipeline · Cartão · Dados · Tema · JSON, preview ao vivo |
+| `designer-store.ts` | Estado (`@Injectable` **por componente**): config canônica + tema, validação contínua, preview last-good, import/export, rascunho localStorage |
+| `design-meta.ts` | **Tabelas que GERAM a tela**: `TOKEN_GROUPS` (tokens de tema), `BLOCK_FIELDS` (campos editáveis por tipo de bloco), `BLOCK_TYPE_LABELS` |
+| `pipeline-editor.ts` | Eixos (estático/derivado, grupos, WIP, travado, reorderable, sortGroups), transições, regras nomeadas, sort, readOnly |
+| `card-editor.ts` | Árvore de blocos (nesting de `row`) + painel de propriedades **gerado** de `BLOCK_FIELDS` |
+| `data-editor.ts` | Itens de exemplo (campos livres com coerção de tipo, entries por bloco `items`), filtros iniciais |
+| `theme-editor.ts` | Tokens por grupo (espaçamento/cores/forma); só o alterado conta |
+
+Regra de manutenção: **campo novo em bloco → entra em `BLOCK_FIELDS`; token
+novo → entra em `TOKEN_GROUPS`**. Nenhum formulário é escrito à mão por tipo.
+
+## 4. Estado e preview (leis)
+
+- Toda mutação passa por `DesignerStore.update()`: clone → muta → publica
+  (imutável, OnPush-friendly).
+- `validateConfig` roda em cada mudança (computed). Config **inválida não
+  derruba o preview**: ele mantém a última config boa e os erros (com path)
+  aparecem listados ao lado.
+- Eixos são mantidos na **forma canônica de edição** (objeto com `groups` de
+  `KanbanGroupDef`); o açúcar de array é normalizado no load/import.
+- O preview é um `createBoard` real (mesma validação, mesmas regras do
+  runtime) e recebe o `registry` do host — `icon:*`/`rule:*`/`format:*`
+  resolvem de verdade na tela.
+
+## 5. Formatos de import/export
+
+| Formato | Conteúdo | Uso |
+|---|---|---|
+| `board-config.json` | `BoardConfig` puro | O que o runtime consome (`createBoard`/`loadBoard`) |
+| `board-design.json` | `{ version: 1, config, theme? }` | Round-trip completo do designer |
+| `kanban-theme.css` | `:root { --mkb-*: … }` só com tokens alterados | Folha de tema para o host |
+
+O **import aceita os dois JSONs** (detecta pelo campo `config`). Import
+inválido devolve os erros de `validateConfig` e **não toca** no design atual.
+
+Rascunho automático: cada mudança válida salva em `localStorage`
+(`storageKey`, default `mkb-designer-draft`; `''` desliga).
+
+## 6. API pública
+
+```ts
+import { MosKanbanDesigner } from '@mosaicoo/kanban/designer';
+```
+
+```html
+<mos-kanban-designer
+  [config]="configInicial"     <!-- senão: rascunho salvo → default -->
+  [theme]="temaInicial"        <!-- tokens alterados -->
+  [registry]="registryDoHost"  <!-- icon:/rule:/format: no preview -->
+  storageKey="meu-rascunho"
+  (configChange)="persistir($event)"  <!-- cada mudança VÁLIDA -->
+  (themeChange)="persistirTema($event)"
+/>
+```
+
+Também exportados: `DesignerStore` (para telas custom), `TOKEN_GROUPS`,
+`BLOCK_FIELDS`, `BLOCK_TYPE_LABELS` e os types `KanbanDesignFile`/
+`KanbanDesignTheme` — o host pode construir a própria UI sobre as mesmas
+tabelas.
+
+## 7. Material M3 / DS
+
+- Angular Material 21 (M3): form fields outline, tabs, slide-toggle,
+  checkbox, expansion. O tema M3 é do **host** (`mat.theme`); o playground usa
+  paleta violeta + densidade -1 (`projects/playground/src/styles.scss`).
+- O chrome do designer usa os MESMOS tokens `--mkb-*` (com fallback), então
+  herda o DS do Mosaicoo pela mesma cadeia do board.
+
+## 8. Testes
+
+- `designer-store.spec.ts` — estado puro: imutabilidade, last-good, canônica,
+  import/export/tema/rascunho (10 testes).
+- `mos-kanban-designer.spec.ts` — smoke TestBed: render + input→preview +
+  `configChange` (2 testes; total da lib: 159).
+- `e2e/designer.spec.ts` — Playwright: edição→preview ao vivo, JSON inválido
+  rejeitado sem derrubar, token de tema aplicado + Exportar CSS (3 testes).
+- Guard-rails atualizados: `api-surface.spec.ts` (5 exports runtime) e
+  `health-gate.mjs` (exige o export `./designer` no pacote).
+
+## 9. Pendências conhecidas
+
+- Reordenação de blocos do cartão é por botões ↑/↓ (sem drag na árvore) —
+  suficiente; drag na árvore é polimento futuro.
+- `map` (tag/badge) e `filters` editam como JSON bruto com validação de parse —
+  um editor estruturado é evolução, não requisito.
+- Download de arquivo usa anchor + Blob; em ambientes sem DOM de download
+  (webview restrita) o host pode usar `DesignerStore.export*()` direto.

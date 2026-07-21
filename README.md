@@ -16,7 +16,7 @@ drag-and-drop design in [docs/02-drag-drop.md](docs/02-drag-drop.md).
 
 | Path | What it is |
 |---|---|
-| `projects/kanban` | The `@mosaicoo/kanban` library — entry points `core` (headless, pure TS, zero deps), `ui` (Angular components), `adapters` (persistence contracts) + `styles/kanban-tokens.css` (default theme) |
+| `projects/kanban` | The `@mosaicoo/kanban` library — entry points `core` (headless, pure TS, zero deps), `ui` (Angular components), `adapters` (persistence contracts), `designer` (opt-in visual board designer, requires Angular Material) + `styles/kanban-tokens.css` (default theme) |
 | `projects/playground` | Demo app / product showcase (basic → advanced examples, domain templates as JSON) |
 | `docs/` | Living documentation (pt-BR) |
 
@@ -51,6 +51,26 @@ commit.
 Full rationale, trade-offs and roadmap: [docs/01-arquitetura.md](docs/01-arquitetura.md).
 Drag-and-drop design: [docs/02-drag-drop.md](docs/02-drag-drop.md).
 Release / npm / Pages / plugin: [docs/03-publicacao.md](docs/03-publicacao.md).
+Board Designer (opt-in entry point): [docs/04-designer.md](docs/04-designer.md).
+
+## Board Designer (opt-in)
+
+`@mosaicoo/kanban/designer` ships a full visual designer for the board config:
+pipeline (columns/lanes/rules), declarative card blocks, sample data and theme
+tokens — with live preview and import/export in the exact JSON the runtime
+consumes. It is an isolated entry point: only consumers importing it need
+`@angular/material` + `@angular/forms` (optional peers).
+
+```html
+<mos-kanban-designer
+  [config]="initialConfig"
+  [registry]="hostRegistry"
+  (configChange)="persist($event)"
+/>
+```
+
+Try it in the playground via the “🎨 Designer” toolbar button. Details:
+[docs/04-designer.md](docs/04-designer.md).
 
 ## Releasing
 

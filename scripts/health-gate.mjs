@@ -28,7 +28,7 @@ if (!existsSync(DIST)) fail('dist/kanban não existe — rode `npm run build` an
 
 // 1) exports map: cada alvo aponta um arquivo existente ------------------------
 const pkg = JSON.parse(readFileSync(join(DIST, 'package.json'), 'utf8'));
-const expected = ['.', './core', './ui', './adapters'];
+const expected = ['.', './core', './ui', './adapters', './designer'];
 for (const key of expected) {
   const entry = pkg.exports?.[key];
   if (!entry) fail(`exports["${key}"] ausente no package.json publicado`);

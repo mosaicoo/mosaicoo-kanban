@@ -12,7 +12,8 @@
     "src/**/*.ts",
     "core/src/**/*.ts",
     "ui/src/**/*.ts",
-    "adapters/src/**/*.ts"
+    "adapters/src/**/*.ts",
+    "designer/src/**/*.ts"
   ],
   "exclude": ["**/*.spec.ts"]
 }

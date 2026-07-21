@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest';
 import * as root from '@mosaicoo/kanban';
 import * as adapters from '@mosaicoo/kanban/adapters';
 import * as core from '@mosaicoo/kanban/core';
+import * as designer from '@mosaicoo/kanban/designer';
 import * as ui from '@mosaicoo/kanban/ui';
 
 const surface = (mod: object) => Object.keys(mod).sort();
@@ -52,6 +53,16 @@ describe('superfície pública de @mosaicoo/kanban', () => {
       'initials',
       'resolveDropIndex',
       'resolveIcon',
+    ]);
+  });
+
+  it('designer (opt-in)', () => {
+    expect(surface(designer)).toEqual([
+      'BLOCK_FIELDS',
+      'BLOCK_TYPE_LABELS',
+      'DesignerStore',
+      'MosKanbanDesigner',
+      'TOKEN_GROUPS',
     ]);
   });
 
