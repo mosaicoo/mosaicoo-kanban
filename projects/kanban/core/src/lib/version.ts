@@ -4,4 +4,4 @@
  * Mantida em sincronia com projects/kanban/package.json pelo processo de
  * release (standard-version updater — mesmo mecanismo do @mosaicoo/svg-engine).
  */
-export const MKB_VERSION = '0.0.1';
+export const MKB_VERSION = '0.1.0';

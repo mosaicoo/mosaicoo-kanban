@@ -1,0 +1,29 @@
+# Changelog
+
+All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
+
+## 0.1.0 (2026-07-21)
+
+
+### Features
+
+* **adapters:** F4 — persistência otimista, tempo real e contexto de host ([93c44aa](https://github.com/mosaicoo/mosaicoo-kanban/commit/93c44aa3352d3ae88af4c8fd33722d5db19c9264))
+* **core:** F1 — motor headless completo (estado, comandos, regras, undo/redo) ([0a47c95](https://github.com/mosaicoo/mosaicoo-kanban/commit/0a47c9538126a1e0a4f1e49c56a3460f1581ff75))
+* D3 — entries (itens internos de card) como modelo de 1ª classe ([b41b972](https://github.com/mosaicoo/mosaicoo-kanban/commit/b41b972de791bf80dbd29910d478af56ee0c4b74))
+* D4 — move-across de entries, card.dragHandle, ciclo de gesto e teclado ([8231151](https://github.com/mosaicoo/mosaicoo-kanban/commit/82311519c443c3c50e4420ca1f72d35e91e1ed9e))
+* D5 — tokens de espaçamento configuráveis, polish e perf ([4465844](https://github.com/mosaicoo/mosaicoo-kanban/commit/446584412810222d55093be8cf73505fbf6600b0))
+* F0 — scaffold do workspace, entry points, guard-rail de API, tokens e CI ([59788ae](https://github.com/mosaicoo/mosaicoo-kanban/commit/59788aea142c0b376a9edc49544ae48ca91ab066))
+* F5.5 — cartão declarativo (blocos composicionais) + meta.color ([519e674](https://github.com/mosaicoo/mosaicoo-kanban/commit/519e674d70afb964bff251163f117c11cc2e4245))
+* F5.5 — reordenação de colunas e lanes (moveGroup + drag nativo + teclado) ([f4f9ca3](https://github.com/mosaicoo/mosaicoo-kanban/commit/f4f9ca32a27b9e312b9ad60c9904ede9c08ce839))
+* F6 (pipeline) — release npm com OIDC, gate de saúde e Pages ([2ddc791](https://github.com/mosaicoo/mosaicoo-kanban/commit/2ddc79187c8eeb669fb7e029f44bdce018b980eb))
+* **ui:** F2 — board com colunas, cartões e drag and drop (CDK) ([040fb2e](https://github.com/mosaicoo/mosaicoo-kanban/commit/040fb2edc474a2da4082ff41aeadd064e10985a0))
+* **ui:** F3 — swimlanes, agrupamento dinâmico, seleção e menu contextual ([226afca](https://github.com/mosaicoo/mosaicoo-kanban/commit/226afca63376f8285c5f47ab76ffd421434aa6a1))
+* **ui:** F5 — DnD por teclado, ARIA, foco, touch e polimento ([33e09f5](https://github.com/mosaicoo/mosaicoo-kanban/commit/33e09f57ec11525ac786b7667c15d1111050c929))
+
+
+### Bug Fixes
+
+* **release:** provenance só no CI (fora do publishConfig) ([edf2c7a](https://github.com/mosaicoo/mosaicoo-kanban/commit/edf2c7a86763888600631552135e379728c95734))
+* **release:** updater da constante MKB_VERSION por caminho de módulo ([f72e490](https://github.com/mosaicoo/mosaicoo-kanban/commit/f72e4901177a23dbb4e600db002fa1058e6f2362))
+* **ui:** colunas da grade de lanes com a MESMA largura das colunas por padrão ([bb44857](https://github.com/mosaicoo/mosaicoo-kanban/commit/bb4485799a33e942f1f5fdca39577f0f0a98ef72))
+* **ui:** espaçamento REAL entre linhas de lane na grade de swimlanes ([7791630](https://github.com/mosaicoo/mosaicoo-kanban/commit/7791630fbf4f42b8603822a38c9a8f03ef5815f3))
