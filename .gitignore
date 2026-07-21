@@ -44,6 +44,9 @@ __screenshots__/
 /playwright-report
 /blob-report
 
+# Empacotamento
+*.tgz
+
 # System files
 .DS_Store
 Thumbs.db

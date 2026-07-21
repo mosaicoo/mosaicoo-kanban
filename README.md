@@ -49,3 +49,18 @@ commit.
 - **No global state** — multiple board instances never share anything.
 
 Full rationale, trade-offs and roadmap: [docs/01-arquitetura.md](docs/01-arquitetura.md).
+Drag-and-drop design: [docs/02-drag-drop.md](docs/02-drag-drop.md).
+Release / npm / Pages / plugin: [docs/03-publicacao.md](docs/03-publicacao.md).
+
+## Releasing
+
+```bash
+npm run release:dry                    # preview bump + changelog
+npm run release -- --release-as 0.1.0  # first suggested release (pre-1.0)
+git push --follow-tags origin main     # tag triggers npm publish (OIDC)
+```
+
+The release CI runs build → tests → e2e → **package health gate** before
+publishing via npm Trusted Publishing (no token in the repo). See
+[docs/03-publicacao.md](docs/03-publicacao.md) for the one-time Trusted
+Publisher setup and the GitHub Pages / Module Federation plugin steps.

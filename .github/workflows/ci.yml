@@ -24,11 +24,14 @@ jobs:
       - name: Instalar dependências
         run: npm ci
 
-      - name: Build da library (@mosaicoo/kanban)
-        run: npm run build
+      - name: Build de release da library (strip de .map)
+        run: npm run build:release
 
       - name: Testes da library (guard-rail de API incluso)
         run: npm test
+
+      - name: Gate de saúde do pacote (estrutura + runtime)
+        run: npm run health-gate
 
       - name: Testes do playground
         run: npm run test:playground

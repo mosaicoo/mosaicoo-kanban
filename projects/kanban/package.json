@@ -2,9 +2,14 @@
   "name": "@mosaicoo/kanban",
   "version": "0.0.1",
   "description": "Flexible board engine and Angular UI for Kanban-style visual organization — configurable columns, swimlanes and dynamic grouping, with a headless zero-dependency core.",
+  "license": "MIT",
+  "homepage": "https://github.com/mosaicoo/mosaicoo-kanban#readme",
+  "bugs": {
+    "url": "https://github.com/mosaicoo/mosaicoo-kanban/issues"
+  },
   "repository": {
     "type": "git",
-    "url": "https://github.com/mosaicoo/mosaicoo-kanban.git"
+    "url": "git+https://github.com/mosaicoo/mosaicoo-kanban.git"
   },
   "keywords": [
     "kanban",
@@ -15,6 +20,10 @@
     "headless",
     "mosaicoo"
   ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "exports": {
     "./styles/*.css": "./styles/*.css"
   },

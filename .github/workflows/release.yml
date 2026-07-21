@@ -1,0 +1,57 @@
+# Release de @mosaicoo/kanban no npm — disparado por tag de versão.
+#
+# Fluxo (herdado do @mosaicoo/svg-engine, com as lições dele):
+#   git tag vX.Y.Z (gerado pelo `npm run release` = standard-version) → push
+#   → este workflow BUILDA (release, com strip de .map, SEM minificar) →
+#   TESTA (unit + e2e) → GATE DE SAÚDE em runtime → publica com OIDC
+#   (Trusted Publishing / provenance, sem NPM_TOKEN no repo).
+#
+# Pré-requisito no npm: o pacote @mosaicoo/kanban configurado como Trusted
+# Publisher apontando para este repo + workflow (Settings do pacote no npm).
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+  id-token: write # OIDC — Trusted Publishing e provenance
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://registry.npmjs.org
+
+      - name: Instalar dependências
+        run: npm ci
+
+      # BUILD ANTES DE TESTAR (specs de release podem importar o dist).
+      - name: Build de release (strip de .map, sem minificar)
+        run: npm run build:release
+
+      - name: Testes da library
+        run: npm test
+
+      - name: Instalar Chromium do Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E
+        run: npm run e2e
+
+      # Gate de pré-publicação: valida o pacote REAL (estrutura + runtime).
+      - name: Gate de saúde do pacote
+        run: npm run health-gate
+
+      - name: Publicar no npm (OIDC + provenance)
+        run: npm publish
+        working-directory: dist/kanban
+        env:
+          NPM_CONFIG_PROVENANCE: 'true'
