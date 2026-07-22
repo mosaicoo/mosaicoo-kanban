@@ -146,18 +146,24 @@ export interface KanbanCardKeyEvent {
     </div>
   `,
   styles: `
+    /* O host é FLEX (não block) e o corpo cresce por flex, não por
+     * height:100%: a porcentagem não resolve contra a altura que o flex do
+     * pai dá ao host, então o corpo crescia com os cartões e vazava para
+     * fora do fundo da coluna em vez de rolar dentro dela. */
     :host {
-      display: block;
+      display: flex;
+      flex-direction: column;
       min-width: 0;
+      min-height: 0;
     }
     .mkb-cell-body {
       display: flex;
       flex-direction: column;
+      flex: 1;
       gap: var(--mkb-card-gap, 8px);
       padding: var(--mkb-cell-padding, 4px 8px 10px);
       overflow-y: auto;
       min-height: 60px;
-      height: 100%;
     }
     .mkb-card {
       position: relative;

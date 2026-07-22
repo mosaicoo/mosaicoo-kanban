@@ -148,6 +148,23 @@ test('teclado: Ctrl+setas movem, setas navegam o foco', async ({ page }) => {
   expect(await readOrder()).toEqual(['MKB-3', 'MKB-1', 'MKB-4']); // ordem intacta
 });
 
+test('coluna cheia rola por dentro (o fundo cobre todos os cartões)', async ({ page }) => {
+  await page.getByLabel('Template de domínio').selectOption('stress');
+  await expect(page.locator('[data-column="backlog"] [data-item]').first()).toBeVisible();
+
+  const metricas = await page.locator('mos-kanban-column').first().evaluate((col) => {
+    const corpo = col.querySelector('.mkb-cell-body')!;
+    return {
+      vazamentoDaColuna: col.scrollHeight - col.clientHeight,
+      corpoRola: corpo.scrollHeight > corpo.clientHeight,
+    };
+  });
+
+  // os cartões rolam DENTRO da célula; a coluna não transborda o próprio fundo
+  expect(metricas.corpoRola).toBe(true);
+  expect(metricas.vazamentoDaColuna).toBeLessThanOrEqual(2);
+});
+
 test('somente leitura desabilita o drag', async ({ page }) => {
   await page.getByLabel('Somente leitura').check();
   await expect(page.getByText('somente leitura').first()).toBeVisible();
