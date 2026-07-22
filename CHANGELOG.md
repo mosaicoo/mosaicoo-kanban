@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.3.0](https://github.com/mosaicoo/mosaicoo-kanban/compare/v0.2.0...v0.3.0) (2026-07-22)
+
+
+### Features
+
+* **designer:** limita a altura do combobox e adiciona busca acima de 10 itens ([032861f](https://github.com/mosaicoo/mosaicoo-kanban/commit/032861f14b610ac5e73e1230e259a32567e747d5))
+* **designer:** reveste o modo design com a linguagem do DS Mosaicoo ([2ae0972](https://github.com/mosaicoo/mosaicoo-kanban/commit/2ae09720b9782d0e8b6d77cf2cf8a94a263eea45)), closes [#5e35b1](https://github.com/mosaicoo/mosaicoo-kanban/issues/5e35b1) [#e8f5e9](https://github.com/mosaicoo/mosaicoo-kanban/issues/e8f5e9) [#2e7d32](https://github.com/mosaicoo/mosaicoo-kanban/issues/2e7d32) [#5e35b1](https://github.com/mosaicoo/mosaicoo-kanban/issues/5e35b1)
+
+
+### Bug Fixes
+
+* **designer:** combobox do DS no lugar de todo select nativo ([50305b6](https://github.com/mosaicoo/mosaicoo-kanban/commit/50305b6c0d23f742dc2a0b2a20fa932a68686959)), closes [fff/#14171](https://github.com/fff/mosaicoo-kanban/issues/14171) [#ede7f6](https://github.com/mosaicoo/mosaicoo-kanban/issues/ede7f6) [#2a1258](https://github.com/mosaicoo/mosaicoo-kanban/issues/2a1258) [#4b3b80](https://github.com/mosaicoo/mosaicoo-kanban/issues/4b3b80) [#e7](https://github.com/mosaicoo/mosaicoo-kanban/issues/e7)
+* **designer:** trava ao criar regra, combobox de destino, arraste e dark ([acf8c15](https://github.com/mosaicoo/mosaicoo-kanban/commit/acf8c155cd6245f0361d80553b8657496cccdb69)), closes [#14171](https://github.com/mosaicoo/mosaicoo-kanban/issues/14171) [#3a4048](https://github.com/mosaicoo/mosaicoo-kanban/issues/3a4048) [#1e3a24](https://github.com/mosaicoo/mosaicoo-kanban/issues/1e3a24) [#81c784](https://github.com/mosaicoo/mosaicoo-kanban/issues/81c784)
+* **ui:** coluna cheia rola por dentro em vez de vazar o próprio fundo ([2fbdf29](https://github.com/mosaicoo/mosaicoo-kanban/commit/2fbdf29b20f3a87fc532b71ad61aa3bea52de508))
+
 ## [0.2.0](https://github.com/mosaicoo/mosaicoo-kanban/compare/v0.1.0...v0.2.0) (2026-07-21)
 
 
