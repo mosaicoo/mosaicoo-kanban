@@ -340,7 +340,53 @@ import { MkbThemeEditor } from './theme-editor';
       background: var(--color-panel, #ffffff);
       box-shadow: var(--elevation-2, 0 1px 2px rgba(20, 22, 30, 0.1), 0 2px 6px rgba(20, 22, 30, 0.08));
     }
-    ::ng-deep .mkbd-menu .mat-mdc-menu-content { padding: 0; }
+    /* Altura do painel: ~7,5 itens de 38px. O meio item cortado é o sinal
+     * de que há mais conteúdo (convenção do Material, que corta em 5,5 itens
+     * de 48px). Sem isso, uma lista de 18 tipos cobria a tela inteira. */
+    ::ng-deep .mkbd-menu .mat-mdc-menu-content {
+      padding: 0;
+      max-height: 285px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    /* busca fixa no topo enquanto a lista rola */
+    ::ng-deep .mkbd-menu .mkbd-menu-search {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 2px 4px 8px;
+      background: var(--color-panel, #ffffff);
+    }
+    ::ng-deep .mkbd-menu .mkbd-menu-search input {
+      flex: 1;
+      min-width: 0;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--color-border-strong, #c9cdd6);
+      border-radius: var(--radius-sm, 8px);
+      background: var(--color-panel, #ffffff);
+      color: var(--color-foreground, #1e1f24);
+      font: 400 12.5px var(--font-sans, 'Roboto', system-ui, sans-serif);
+      outline: none;
+    }
+    ::ng-deep .mkbd-menu .mkbd-menu-search input:focus {
+      border-color: var(--color-primary, #5e35b1);
+      box-shadow: var(--focus-ring, 0 0 0 3px rgba(94, 53, 177, 0.4));
+    }
+    ::ng-deep .mkbd-menu .mkbd-menu-count {
+      font: 500 10px var(--font-mono, ui-monospace, monospace);
+      color: var(--color-muted, #8b909c);
+      padding-right: 4px;
+    }
+    ::ng-deep .mkbd-menu .mkbd-menu-empty {
+      margin: 0;
+      padding: 10px;
+      font-size: 12px;
+      color: var(--color-muted, #8b909c);
+    }
     ::ng-deep .mkbd-menu .mat-mdc-menu-item {
       display: flex;
       align-items: center;

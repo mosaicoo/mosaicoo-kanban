@@ -96,6 +96,31 @@ test('criar regra de transição não trava a tela e o destino é combobox', asy
   await expect(marcado).toHaveAttribute('aria-checked', 'true');
 });
 
+test('lista longa: painel rola e ganha busca; lista curta não', async ({ page }) => {
+  await page.getByRole('tab', { name: 'Cartão' }).click();
+  const tipo = page.getByRole('button', { name: 'Tipo do novo bloco' });
+  await tipo.click();
+
+  // 18 tipos não podem esticar o painel: ele limita a altura e rola
+  const conteudo = page.locator('.mkbd-menu .mat-mdc-menu-content');
+  const [visivel, total] = await conteudo.evaluate((el) => [el.clientHeight, el.scrollHeight]);
+  expect(total).toBeGreaterThan(visivel);
+
+  // acima do limiar, busca — e ela ignora acento
+  const busca = page.getByRole('textbox', { name: 'Filtrar Tipo do novo bloco' });
+  await expect(busca).toBeVisible();
+  await busca.fill('icone');
+  await expect(page.getByRole('menuitemradio')).toHaveCount(2);
+
+  await page.getByRole('menuitemradio', { name: 'Ícone', exact: true }).click();
+  await expect(tipo).toHaveText('Ícone');
+
+  // lista curta continua direta, sem busca
+  await page.getByRole('tab', { name: 'Pipeline' }).click();
+  await page.getByRole('button', { name: 'Modo' }).click();
+  await expect(page.locator('.mkbd-menu-search')).toHaveCount(0);
+});
+
 test('editar o título de uma coluna reflete no preview ao vivo', async ({ page }) => {
   const titulo = page.getByLabel('Título').first();
   await expect(titulo).toHaveValue('Backlog');

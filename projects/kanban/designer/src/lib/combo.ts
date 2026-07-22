@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { MatMenuModule } from '@angular/material/menu';
 
 import { MkbIcon } from './icon';
@@ -6,6 +15,15 @@ import { MkbIcon } from './icon';
 export interface MkbComboOption {
   value: string;
   label: string;
+}
+
+/** Comparação tolerante: sem caixa e sem acento (ex.: "icone" acha "Ícone"). */
+function normalize(text: string): string {
+  return text
+    .toLocaleLowerCase('pt-BR')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
 }
 
 /**
@@ -31,8 +49,8 @@ export interface MkbComboOption {
         type="button"
         class="mkbd-combo-btn"
         [matMenuTriggerFor]="menu"
-        (menuOpened)="open.set(true)"
-        (menuClosed)="open.set(false)"
+        (menuOpened)="onOpen()"
+        (menuClosed)="onClose()"
         [attr.aria-label]="label()"
       >
         <span class="mkbd-combo-value" [class.mkbd-combo-empty]="!summary()">
@@ -43,7 +61,24 @@ export interface MkbComboOption {
     </div>
 
     <mat-menu #menu="matMenu" class="mkbd-menu">
-      @for (opt of options(); track opt.value) {
+      @if (searchable()) {
+        <div class="mkbd-menu-search" (click)="$event.stopPropagation()">
+          <input
+            #search
+            type="text"
+            [value]="filter()"
+            (input)="filter.set($any($event.target).value)"
+            (keydown)="onSearchKeydown($event)"
+            [attr.aria-label]="'Filtrar ' + label()"
+            [placeholder]="'Filtrar ' + options().length + ' opções…'"
+          />
+          @if (filter()) {
+            <span class="mkbd-menu-count">{{ visible().length }}/{{ options().length }}</span>
+          }
+        </div>
+      }
+
+      @for (opt of visible(); track opt.value) {
         <button
           mat-menu-item
           type="button"
@@ -61,6 +96,8 @@ export interface MkbComboOption {
           }
           {{ opt.label }}
         </button>
+      } @empty {
+        <p class="mkbd-menu-empty">Nenhuma opção corresponde a “{{ filter() }}”.</p>
       }
     </mat-menu>
   `,
@@ -81,7 +118,48 @@ export class MkbCombo {
   readonly valueChange = output<string>();
   readonly valuesChange = output<string[]>();
 
+  /** Acima deste número a varredura visual perde para a digitação: o painel
+   * ganha campo de filtro (convenção de ~10 itens). */
+  private static readonly SEARCH_THRESHOLD = 10;
+
   protected readonly open = signal(false);
+  protected readonly filter = signal('');
+  protected readonly search = viewChild<ElementRef<HTMLInputElement>>('search');
+
+  protected readonly searchable = computed(
+    () => this.options().length > MkbCombo.SEARCH_THRESHOLD,
+  );
+
+  /** Opções após o filtro — sem acento e sem caixa, como se espera em pt-BR. */
+  protected readonly visible = computed<MkbComboOption[]>(() => {
+    const query = normalize(this.filter());
+    if (!query) return this.options();
+    return this.options().filter((o) => normalize(o.label).includes(query));
+  });
+
+  protected onOpen(): void {
+    this.open.set(true);
+    // o menu foca o primeiro item; com filtro, o cursor deve ir para a busca
+    if (this.searchable()) {
+      setTimeout(() => this.search()?.nativeElement.focus());
+    }
+  }
+
+  protected onClose(): void {
+    this.open.set(false);
+    this.filter.set('');
+  }
+
+  /** Deixa passar o que o MENU precisa tratar (fechar, navegar, escolher) e
+   * segura o resto, senão o typeahead do Material rouba a digitação. */
+  protected onSearchKeydown(event: KeyboardEvent): void {
+    const passthrough =
+      event.key === 'Escape' ||
+      event.key === 'Enter' ||
+      event.key === 'Tab' ||
+      event.key.startsWith('Arrow');
+    if (!passthrough) event.stopPropagation();
+  }
 
   private readonly selected = computed<string[]>(() => {
     const v = this.value();

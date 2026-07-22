@@ -161,6 +161,12 @@ o playground demonstra isso mapeando `--color-*` e `--mkb-*` em
   pela lista (o arraste simplesmente não faz nada). Por isso `cdkDrag` e a
   alça ficam no mesmo template do `cdkDropList`; só o *corpo* da linha
   continua fatorado em `ng-template`.
+- **Listas longas não crescem: rolam e filtram.** O painel corta em **~7,5
+  itens** (285px com itens de 38px) — o meio item visível é o sinal de que há
+  mais, mesma convenção do Material (que corta em 5,5 itens de 48px). Acima de
+  **10 opções** o painel ganha **busca** no topo (fixa, com foco automático,
+  contador "n/N", filtro sem acento e sem caixa, estado vazio). Abaixo disso a
+  varredura visual é mais rápida que digitar, e a busca só atrapalharia.
 - **Nenhum `<select>` nativo na tela.** O popup do `<select>` é renderizado
   pelo SISTEMA e não aceita estilo: dentro do DS ele destoa por completo.
   Todo select virou `<mkb-combo>` (`combo.ts`) — gatilho no padrão de campo +
