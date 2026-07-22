@@ -40,10 +40,18 @@ if (!pkg.exports['./styles/*.css']) fail('exports["./styles/*.css"] ausente');
 ok(`exports map resolve os ${expected.length} entry points + styles`);
 
 // 2) empacota como o npm faria e inspeciona o CONTEÚDO real --------------------
-const listing = JSON.parse(
+// ARMADILHA: o envelope de `npm pack --json` MUDOU entre versões — o npm 10
+// devolve um ARRAY [{files}] e o npm 11 um OBJETO {"<pacote>": {files}}. O CI
+// roda npm@latest (exigência do Trusted Publishing), então o gate precisa
+// aceitar os dois; sem isso ele quebrava com TypeError no release.
+const packed = JSON.parse(
   execFileSync(NPM, ['pack', DIST, '--dry-run', '--json'], { encoding: 'utf8', ...SH }),
 );
-const files = listing[0].files.map((f) => f.path);
+const listing = Array.isArray(packed) ? packed[0] : Object.values(packed ?? {})[0];
+if (!Array.isArray(listing?.files)) {
+  fail(`formato inesperado de \`npm pack --json\` (npm ${process.env['npm_config_user_agent'] ?? '?'})`);
+}
+const files = listing.files.map((f) => f.path);
 const maps = files.filter((f) => f.endsWith('.map'));
 if (maps.length) fail(`.map vazando no pacote (${maps.length}) — devem ser strip`);
 ok(`tarball sem .map (${files.length} arquivos)`);
