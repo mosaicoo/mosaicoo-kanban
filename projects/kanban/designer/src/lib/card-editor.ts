@@ -10,6 +10,7 @@ import {
   KanbanFact,
 } from '@mosaicoo/kanban/core';
 
+import { MkbCombo, MkbComboOption } from './combo';
 import { BLOCK_FIELDS, BLOCK_TYPE_LABELS, BlockFieldDef } from './design-meta';
 import { DesignerStore } from './designer-store';
 import { MkbIcon } from './icon';
@@ -46,7 +47,7 @@ function blankBlock(type: KanbanBlockType): KanbanBlock {
 @Component({
   selector: 'mkb-card-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, FormsModule, CdkDropList, CdkDrag, CdkDragHandle, MkbIcon],
+  imports: [NgTemplateOutlet, FormsModule, CdkDropList, CdkDrag, CdkDragHandle, MkbCombo, MkbIcon],
   styleUrl: './designer.css',
   template: `
     <div class="mkbd-options">
@@ -170,14 +171,12 @@ function blankBlock(type: KanbanBlockType): KanbanBlock {
     </ng-template>
 
     <div class="mkbd-new-block">
-      <label class="mkbd-field mkbd-field-select">
-        <span class="mkbd-label">Tipo do novo bloco</span>
-        <select [(ngModel)]="newType">
-          @for (t of blockTypes; track t.type) {
-            <option [value]="t.type">{{ t.label }}</option>
-          }
-        </select>
-      </label>
+      <mkb-combo
+        label="Tipo do novo bloco"
+        [options]="blockTypeOptions"
+        [value]="newType()"
+        (valueChange)="newType.set($any($event))"
+      />
       <button class="mkbd-btn mkbd-btn-outline" type="button" (click)="add(false)">
         <mkb-icon name="add" />
         Adicionar
@@ -228,17 +227,12 @@ function blankBlock(type: KanbanBlockType): KanbanBlock {
               </label>
             }
             @case ('select') {
-              <label class="mkbd-field mkbd-field-select">
-                <span class="mkbd-label">{{ def.label }}</span>
-                <select
-                  [ngModel]="str(block, def.key)"
-                  (ngModelChange)="setProp(def.key, $event || undefined)"
-                >
-                  @for (opt of def.options; track opt) {
-                    <option [value]="opt">{{ opt || '—' }}</option>
-                  }
-                </select>
-              </label>
+              <mkb-combo
+                [label]="def.label"
+                [options]="selectOptions(def)"
+                [value]="str(block, def.key)"
+                (valueChange)="setProp(def.key, $event || undefined)"
+              />
             }
             @case ('csv') {
               <label class="mkbd-field mkbd-field-grow">
@@ -328,17 +322,13 @@ function blankBlock(type: KanbanBlockType): KanbanBlock {
                       <span class="mkbd-label">Ícone</span>
                       <input [ngModel]="action.icon ?? ''" (ngModelChange)="setAction(def.key, ai, 'icon', $event || undefined)" />
                     </label>
-                    <label class="mkbd-field mkbd-field-sm mkbd-field-select">
-                      <span class="mkbd-label">Tom</span>
-                      <select
-                        [ngModel]="action.tone ?? ''"
-                        (ngModelChange)="setAction(def.key, ai, 'tone', $event || undefined)"
-                      >
-                        @for (tone of tones; track tone) {
-                          <option [value]="tone">{{ tone || '—' }}</option>
-                        }
-                      </select>
-                    </label>
+                    <mkb-combo
+                      class="mkbd-field-sm"
+                      label="Tom"
+                      [options]="toneOptions"
+                      [value]="action.tone ?? ''"
+                      (valueChange)="setAction(def.key, ai, 'tone', $event || undefined)"
+                    />
                     <label class="mkbd-field mkbd-field-sm">
                       <span class="mkbd-label">Só nas colunas</span>
                       <input
@@ -413,11 +403,28 @@ export class MkbCardEditor {
   protected readonly store = inject(DesignerStore);
   protected readonly config = this.store.config;
 
-  protected readonly blockTypes = BLOCK_TYPE_LABELS;
-  protected readonly tones = ['', 'neutral', 'info', 'success', 'warning', 'danger'];
+  protected readonly blockTypeOptions: MkbComboOption[] = BLOCK_TYPE_LABELS.map((t) => ({
+    value: t.type,
+    label: t.label,
+  }));
+  protected readonly toneOptions: MkbComboOption[] = ['', 'neutral', 'info', 'success', 'warning', 'danger'].map(
+    (tone) => ({ value: tone, label: tone || '—' }),
+  );
   protected readonly allCapabilities = ['check', 'reorder', 'move-across', 'action'] as const;
 
-  protected newType: KanbanBlockType = 'text';
+  /** Opções por descritor de campo — memoizadas: os defs são constantes do
+   * módulo, então a referência da lista precisa ser estável entre ciclos. */
+  private readonly selectOptionsCache = new WeakMap<BlockFieldDef, MkbComboOption[]>();
+  protected selectOptions(def: BlockFieldDef): MkbComboOption[] {
+    let options = this.selectOptionsCache.get(def);
+    if (!options) {
+      options = (def.options ?? []).map((opt) => ({ value: opt, label: opt || '—' }));
+      this.selectOptionsCache.set(def, options);
+    }
+    return options;
+  }
+
+  protected readonly newType = signal<KanbanBlockType>('text');
   protected readonly selectedPath = signal<number[] | null>(null);
   protected readonly jsonError = signal<string | null>(null);
 
@@ -480,7 +487,7 @@ export class MkbCardEditor {
   }
 
   protected add(intoSelectedRow: boolean): void {
-    const block = blankBlock(this.newType);
+    const block = blankBlock(this.newType());
     const rowPath = intoSelectedRow ? this.selectedPath() : null;
     this.store.update((d) => {
       d.card ??= { blocks: [] };

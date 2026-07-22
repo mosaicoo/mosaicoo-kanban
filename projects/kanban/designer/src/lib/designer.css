@@ -303,12 +303,15 @@
   background: var(--mkbd-panel);
   transition: border-color var(--mkbd-dur) var(--mkbd-ease), box-shadow var(--mkbd-dur) var(--mkbd-ease);
 }
+/* O label recorta a borda, então precisa do fundo de QUEM ESTÁ ATRÁS do
+ * campo — o contexto informa isso por variável (o combobox é um componente
+ * separado e não teria como saber sozinho). */
 .mkbd-field > .mkbd-label {
   position: absolute;
   top: -6px;
   left: 8px;
   padding: 0 4px;
-  background: var(--mkbd-panel);
+  background: var(--mkbd-label-bg, var(--mkbd-panel));
   font-size: 9.5px;
   line-height: 1;
   color: var(--mkbd-muted);
@@ -606,14 +609,16 @@
   align-items: center;
   margin-bottom: 20px;
 }
-.mkbd-options > .mkbd-field {
+/* fora de um card, o que está atrás do campo é o painel de edição */
+.mkbd-options,
+.mkbd-stack,
+.mkbd-new-block {
+  --mkbd-label-bg: var(--mkbd-canvas);
+}
+.mkbd-options > .mkbd-field,
+.mkbd-options > mkb-combo {
   flex: 1;
   min-width: 150px;
-}
-/* o label flutuante recorta o fundo do painel de edição, não o do campo */
-.mkbd-options > .mkbd-field > .mkbd-label,
-.mkbd-stack > .mkbd-field > .mkbd-label {
-  background: var(--mkbd-canvas);
 }
 
 .mkbd-stack {
@@ -622,13 +627,16 @@
   gap: 14px 12px;
   align-items: center;
 }
-.mkbd-stack .mkbd-field {
+.mkbd-stack .mkbd-field,
+.mkbd-stack mkb-combo {
   width: 190px;
 }
-.mkbd-stack .mkbd-field-sm {
-  width: 120px;
+.mkbd-stack .mkbd-field-sm,
+.mkbd-stack mkb-combo.mkbd-field-sm {
+  width: 130px;
 }
-.mkbd-stack .mkbd-field-grow {
+.mkbd-stack .mkbd-field-grow,
+.mkbd-stack mkb-combo.mkbd-field-grow {
   flex: 1;
   min-width: 220px;
   width: auto;
@@ -637,6 +645,46 @@
   flex: 1 0 100%;
   width: auto;
 }
+
+/* ============================ combobox ============================== */
+
+/* Gatilho: a mesma caixa dos campos, com resumo + seta. */
+.mkbd-combo-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: 400 12.5px var(--mkbd-font);
+  text-align: left;
+  cursor: pointer;
+}
+.mkbd-combo-btn:focus-visible { outline: none; }
+.mkbd-combo-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mkbd-combo-empty { color: var(--mkbd-disabled); }
+.mkbd-combo-caret {
+  font-size: 18px;
+  color: var(--mkbd-muted);
+  transition: transform var(--mkbd-dur) var(--mkbd-ease);
+}
+.mkbd-field-combo:focus-within {
+  border-color: var(--mkbd-primary);
+  border-width: 1.5px;
+  padding: 0 9.5px;
+}
+.mkbd-field-combo:focus-within > .mkbd-label { color: var(--mkbd-primary); }
+.mkbd-combo-open .mkbd-combo-caret { transform: rotate(180deg); }
 
 /* ===================== item de menu com marcação ==================== */
 

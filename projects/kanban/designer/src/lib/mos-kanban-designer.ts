@@ -327,6 +327,75 @@ import { MkbThemeEditor } from './theme-editor';
     }
     .mkbd-json:focus-visible { outline: none; border-color: var(--mkbd-primary); box-shadow: var(--mkbd-focus-ring); }
 
+    /* ---- painel de menu (§11 do DS) ----
+     * O overlay do CDK é irmão do app no <body>, fora deste componente: a
+     * regra precisa ser global (::ng-deep sem :host) e o tema escuro vem do
+     * seletor raiz do DS, não do :host-context daqui. Fica no shell porque
+     * ele está sempre presente enquanto a tela existe. */
+    ::ng-deep .mat-mdc-menu-panel.mkbd-menu {
+      min-width: 176px;
+      padding: 6px;
+      border: 1px solid var(--color-border, #e6e8ee);
+      border-radius: var(--radius-xl, 14px);
+      background: var(--color-panel, #ffffff);
+      box-shadow: var(--elevation-2, 0 1px 2px rgba(20, 22, 30, 0.1), 0 2px 6px rgba(20, 22, 30, 0.08));
+    }
+    ::ng-deep .mkbd-menu .mat-mdc-menu-content { padding: 0; }
+    ::ng-deep .mkbd-menu .mat-mdc-menu-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 38px;
+      padding: 0 10px;
+      border-radius: var(--radius-md, 10px);
+      color: var(--color-secondary, #4a4d57);
+      font: 400 12.5px var(--font-sans, 'Roboto', system-ui, sans-serif);
+      letter-spacing: 0;
+    }
+    ::ng-deep .mkbd-menu .mat-mdc-menu-item .mat-mdc-menu-item-text {
+      font: inherit;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    ::ng-deep .mkbd-menu .mat-mdc-menu-item:hover:not([disabled]) {
+      background: color-mix(in srgb, var(--color-foreground, #1e1f24) 8%, transparent);
+    }
+    ::ng-deep .mkbd-menu .mkbd-menu-item-active {
+      background: var(--color-primary-container, #ede7f6);
+      color: var(--color-on-primary-container, #2a1258);
+      font-weight: 500;
+    }
+    ::ng-deep .mkbd-menu .mat-mdc-menu-item[disabled] { color: var(--color-disabled-fg, #b3b7c1); }
+    /* itens ricos do menu Exportar */
+    ::ng-deep .mkbd-menu .mkbd-menu-item { display: flex; flex-direction: column; line-height: 1.35; }
+    ::ng-deep .mkbd-menu .mkbd-menu-item strong { font: 500 13px var(--font-sans, sans-serif); }
+    ::ng-deep .mkbd-menu .mkbd-menu-item small { font-size: 11px; color: var(--color-muted, #8b909c); }
+    /* indicador de seleção múltipla */
+    ::ng-deep .mkbd-menu .mkbd-menu-check {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      flex: none;
+      border: 1.5px solid var(--color-border-strong, #c9cdd6);
+      border-radius: 4px;
+    }
+    ::ng-deep .mkbd-menu .mkbd-menu-check-on {
+      background: var(--color-primary, #5e35b1);
+      border-color: var(--color-primary, #5e35b1);
+    }
+    ::ng-deep .mkbd-menu .mkbd-menu-check-on::after {
+      content: '';
+      width: 4px;
+      height: 8px;
+      margin-top: -2px;
+      border: solid var(--color-on-primary, #ffffff);
+      border-width: 0 1.8px 1.8px 0;
+      transform: rotate(45deg);
+    }
+
     @media (max-width: 900px) {
       .mkbd-body { flex-direction: column; }
       .mkbd-editors { border-right: none; border-bottom: 1px solid var(--mkbd-border); }

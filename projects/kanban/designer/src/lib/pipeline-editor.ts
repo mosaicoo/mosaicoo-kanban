@@ -1,11 +1,11 @@
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { MatMenuModule } from '@angular/material/menu';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 
 import { BoardConfig, KanbanGroupDef, KanbanTransition } from '@mosaicoo/kanban/core';
 
+import { MkbCombo, MkbComboOption } from './combo';
 import { DesignerStore, DraftAxis } from './designer-store';
 import { MkbIcon } from './icon';
 
@@ -22,15 +22,7 @@ type AxisKey = 'columns' | 'lanes';
 @Component({
   selector: 'mkb-pipeline-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    NgTemplateOutlet,
-    FormsModule,
-    MatMenuModule,
-    CdkDropList,
-    CdkDrag,
-    CdkDragHandle,
-    MkbIcon,
-  ],
+  imports: [NgTemplateOutlet, FormsModule, CdkDropList, CdkDrag, CdkDragHandle, MkbCombo, MkbIcon],
   styleUrl: './designer.css',
   template: `
     <!-- ======================= COLUNAS ======================= -->
@@ -61,16 +53,12 @@ type AxisKey = 'columns' | 'lanes';
     <!-- ================= EDITOR DE EIXO (template) ============ -->
     <ng-template #axisEditor let-axis="axis" let-key="key">
       <div class="mkbd-options">
-        <label class="mkbd-field mkbd-field-select">
-          <span class="mkbd-label">Modo</span>
-          <select
-            [ngModel]="axis.groups ? 'static' : 'derived'"
-            (ngModelChange)="setAxisMode(key, $event)"
-          >
-            <option value="static">Estático (grupos)</option>
-            <option value="derived">Derivado (dinâmico)</option>
-          </select>
-        </label>
+        <mkb-combo
+          label="Modo"
+          [options]="modeOptions"
+          [value]="axis.groups ? 'static' : 'derived'"
+          (valueChange)="setAxisMode(key, $any($event))"
+        />
         <label class="mkbd-field">
           <span class="mkbd-label">Campo do item</span>
           <input
@@ -79,17 +67,12 @@ type AxisKey = 'columns' | 'lanes';
             [placeholder]="key === 'columns' ? 'column' : 'lane'"
           />
         </label>
-        <label class="mkbd-field mkbd-field-select">
-          <span class="mkbd-label">Ordenar grupos</span>
-          <select
-            [ngModel]="axis.sortGroups ?? ''"
-            (ngModelChange)="setAxisProp(key, 'sortGroups', $event || undefined)"
-          >
-            <option value="">Ordem declarada</option>
-            <option value="asc">Crescente</option>
-            <option value="desc">Decrescente</option>
-          </select>
-        </label>
+        <mkb-combo
+          label="Ordenar grupos"
+          [options]="sortGroupOptions"
+          [value]="axis.sortGroups ?? ''"
+          (valueChange)="setAxisProp(key, 'sortGroups', $event || undefined)"
+        />
         @if (axis.groups) {
           <label class="mkbd-switch mkbd-switch-boxed">
             <input
@@ -221,44 +204,22 @@ type AxisKey = 'columns' | 'lanes';
       <div class="mkbd-rows">
         @for (t of transitions(); track $index; let i = $index) {
           <div class="mkbd-row mkbd-row-rule">
-            <label class="mkbd-field mkbd-field-select">
-              <span class="mkbd-label">De</span>
-              <select [ngModel]="fromOf(t)" (ngModelChange)="setTransition(i, 'from', $event)">
-                <option value="*">Qualquer</option>
-                @for (id of columnIds(); track id) {
-                  <option [value]="id">{{ id }}</option>
-                }
-              </select>
-            </label>
-            <!-- Multi-seleção como COMBOBOX: um <select multiple> além de
-                 destoar do DS, receberia um array novo a cada ciclo em
-                 [ngModel] e realimentava a detecção de mudanças (a tela
-                 travava ao criar a regra). Aqui o estado são booleanos. -->
-            <div class="mkbd-field mkbd-field-select mkbd-field-combo">
-              <span class="mkbd-label">Para</span>
-              <button
-                type="button"
-                class="mkbd-combo-btn"
-                [matMenuTriggerFor]="toMenu"
-                [class.mkbd-combo-empty]="!toOf(t).length"
-              >
-                {{ toSummary(t) }}
-              </button>
-            </div>
-            <mat-menu #toMenu="matMenu">
-              @for (id of columnIds(); track id) {
-                <button
-                  mat-menu-item
-                  type="button"
-                  role="menuitemcheckbox"
-                  [attr.aria-checked]="isTo(t, id)"
-                  (click)="toggleTo(i, id); $event.stopPropagation()"
-                >
-                  <span class="mkbd-menu-check" [class.mkbd-menu-check-on]="isTo(t, id)" aria-hidden="true"></span>
-                  {{ id }}
-                </button>
-              }
-            </mat-menu>
+            <mkb-combo
+              label="De"
+              [options]="fromOptions()"
+              [value]="fromOf(t)"
+              (valueChange)="setTransition(i, 'from', $event)"
+            />
+            <!-- Destino é multi-seleção: o valor vem da própria config (sem
+                 alocar array a cada ciclo, que foi o que travou a tela). -->
+            <mkb-combo
+              label="Para"
+              [multiple]="true"
+              placeholder="Qualquer"
+              [options]="columnOptions()"
+              [value]="t.to ?? null"
+              (valuesChange)="setTransition(i, 'to', $event)"
+            />
             <button
               class="mkbd-icon-btn mkbd-icon-btn-danger"
               type="button"
@@ -309,13 +270,12 @@ type AxisKey = 'columns' | 'lanes';
           <span class="mkbd-label">Campo</span>
           <input [ngModel]="sort.field" (ngModelChange)="setSort('field', $event)" />
         </label>
-        <label class="mkbd-field mkbd-field-select">
-          <span class="mkbd-label">Direção</span>
-          <select [ngModel]="sort.direction ?? 'asc'" (ngModelChange)="setSort('direction', $event)">
-            <option value="asc">Crescente</option>
-            <option value="desc">Decrescente</option>
-          </select>
-        </label>
+        <mkb-combo
+          label="Direção"
+          [options]="directionOptions"
+          [value]="sort.direction ?? 'asc'"
+          (valueChange)="setSort('direction', $event)"
+        />
       }
       <label class="mkbd-switch mkbd-switch-boxed">
         <input
@@ -388,6 +348,31 @@ export class MkbPipelineEditor {
 
   /** Cor default por posição — a paleta de dados do DS (--viz-*). */
   private static readonly PALETTE = ['#6f6a7c', '#2264c4', '#9a6b00', '#2e7d32', '#c62828', '#00897b'];
+
+  // Opções fixas: constantes de instância (referência estável entre ciclos).
+  protected readonly modeOptions: MkbComboOption[] = [
+    { value: 'static', label: 'Estático (grupos)' },
+    { value: 'derived', label: 'Derivado (dinâmico)' },
+  ];
+  protected readonly sortGroupOptions: MkbComboOption[] = [
+    { value: '', label: 'Ordem declarada' },
+    { value: 'asc', label: 'Crescente' },
+    { value: 'desc', label: 'Decrescente' },
+  ];
+  protected readonly directionOptions: MkbComboOption[] = [
+    { value: 'asc', label: 'Crescente' },
+    { value: 'desc', label: 'Decrescente' },
+  ];
+
+  /** Opções derivadas da config — computed, para não realocar a cada ciclo.
+   * Nas regras o rótulo é o ID puro: é ele que a transição referencia. */
+  protected readonly columnOptions = computed<MkbComboOption[]>(() =>
+    (this.store.columnsAxis().groups ?? []).map((g) => ({ value: g.id, label: g.id })),
+  );
+  protected readonly fromOptions = computed<MkbComboOption[]>(() => [
+    { value: '*', label: 'Qualquer' },
+    ...this.columnOptions(),
+  ]);
 
   protected columnIds(): string[] {
     return (this.store.columnsAxis().groups ?? []).map((g) => g.id);
@@ -501,28 +486,6 @@ export class MkbPipelineEditor {
     return typeof t.from === 'string' ? t.from : Array.isArray(t.from) ? (t.from[0] ?? '*') : '*';
   }
 
-  protected toOf(t: KanbanTransition): string[] {
-    return typeof t.to === 'string' ? [t.to] : (t.to ?? []);
-  }
-
-  /** Resumo do combobox de destinos ("to" ausente = qualquer coluna). */
-  protected toSummary(t: KanbanTransition): string {
-    const list = this.toOf(t);
-    if (!list.length) return 'Qualquer';
-    if (list.length <= 2) return list.join(', ');
-    return `${list.length} colunas`;
-  }
-
-  protected isTo(t: KanbanTransition, id: string): boolean {
-    return this.toOf(t).includes(id);
-  }
-
-  /** Alterna um destino da transição (estado booleano, sem array em ngModel). */
-  protected toggleTo(index: number, id: string): void {
-    const current = this.toOf(this.transitions()[index] ?? {});
-    const next = current.includes(id) ? current.filter((x) => x !== id) : [...current, id];
-    this.setTransition(index, 'to', next);
-  }
 
   protected addTransition(): void {
     this.store.update((d) => {

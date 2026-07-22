@@ -78,16 +78,22 @@ test('criar regra de transição não trava a tela e o destino é combobox', asy
 
   // a tela continua respondendo (o <select multiple> antigo realimentava a
   // detecção de mudanças com um array novo a cada ciclo e travava aqui)
-  const combo = page.locator('.mkbd-combo-btn');
-  await expect(combo).toHaveText('Qualquer');
-  expect(await page.locator('select[multiple]').count()).toBe(0);
+  const para = page.getByRole('button', { name: 'Para', exact: true });
+  await expect(para).toHaveText('Qualquer');
+  // nenhum <select> nativo no designer: a lista do SO não aceita estilo do DS
+  expect(await page.locator('mos-kanban-designer select').count()).toBe(0);
 
-  await combo.click();
-  await page.getByRole('menuitemcheckbox', { name: 'todo' }).click();
-  await page.getByRole('menuitemcheckbox', { name: 'doing' }).click();
+  await para.click();
+  await page.getByRole('menuitemcheckbox', { name: 'todo', exact: true }).click();
+  await page.getByRole('menuitemcheckbox', { name: 'doing', exact: true }).click();
   await page.keyboard.press('Escape');
 
-  await expect(combo).toHaveText('todo, doing');
+  await expect(para).toHaveText('todo, doing');
+
+  // e o painel segue o §11 do DS (superfície card, item selecionado tonal)
+  await para.click();
+  const marcado = page.getByRole('menuitemcheckbox', { name: 'todo', exact: true });
+  await expect(marcado).toHaveAttribute('aria-checked', 'true');
 });
 
 test('editar o título de uma coluna reflete no preview ao vivo', async ({ page }) => {

@@ -161,6 +161,19 @@ o playground demonstra isso mapeando `--color-*` e `--mkb-*` em
   pela lista (o arraste simplesmente não faz nada). Por isso `cdkDrag` e a
   alça ficam no mesmo template do `cdkDropList`; só o *corpo* da linha
   continua fatorado em `ng-template`.
+- **Nenhum `<select>` nativo na tela.** O popup do `<select>` é renderizado
+  pelo SISTEMA e não aceita estilo: dentro do DS ele destoa por completo.
+  Todo select virou `<mkb-combo>` (`combo.ts`) — gatilho no padrão de campo +
+  painel de menu do §11 (superfície card, itens de 38px, selecionado em
+  `primary-container`). Serve seleção única e múltipla.
+- **O painel do menu exige regra GLOBAL.** O overlay do CDK é irmão do app no
+  `<body>`, fora do componente: o estilo mora no shell com `::ng-deep` sem
+  `:host`, e o tema escuro vem do seletor raiz do DS (não do `:host-context`).
+- **`role` do `mat-menu-item` é INPUT, não atributo.** `[attr.role]` é
+  sobrescrito pelo host binding da diretiva; use `[role]="…"`.
+- **Opções de combobox precisam de referência estável** (`computed`/constante
+  /`WeakMap`): recriar o array a cada ciclo reintroduz o problema que travava
+  a tela.
 - **Multi-seleção é combobox**, não `<select multiple>`. Além de destoar do
   DS, o `<select multiple>` recebia em `[ngModel]` um **array novo a cada
   ciclo** (`to ?? []`), realimentando a detecção de mudanças até **travar a

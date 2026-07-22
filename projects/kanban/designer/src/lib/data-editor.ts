@@ -1,8 +1,9 @@
 import { FormsModule } from '@angular/forms';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
 import { KanbanBlock, KanbanEntry, KanbanItem } from '@mosaicoo/kanban/core';
 
+import { MkbCombo, MkbComboOption } from './combo';
 import { DesignerStore } from './designer-store';
 import { MkbIcon } from './icon';
 
@@ -30,7 +31,7 @@ function coerce(raw: string): unknown {
 @Component({
   selector: 'mkb-data-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, MkbIcon],
+  imports: [FormsModule, MkbCombo, MkbIcon],
   styleUrl: './designer.css',
   template: `
     <div class="mkbd-section">
@@ -73,44 +74,40 @@ function coerce(raw: string): unknown {
                   <input [ngModel]="item.id" (ngModelChange)="setItemProp(i, 'id', $event)" />
                 </label>
 
-                <label class="mkbd-field" [class.mkbd-field-select]="columnIds().length">
-                  <span class="mkbd-label">Coluna ({{ columnField() }})</span>
-                  @if (columnIds().length) {
-                    <select
-                      [ngModel]="str(item, columnField())"
-                      (ngModelChange)="setItemProp(i, columnField(), $event)"
-                    >
-                      @for (id of columnIds(); track id) {
-                        <option [value]="id">{{ id }}</option>
-                      }
-                    </select>
-                  } @else {
+                @if (columnOptions().length) {
+                  <mkb-combo
+                    [label]="'Coluna (' + columnField() + ')'"
+                    [options]="columnOptions()"
+                    [value]="str(item, columnField())"
+                    (valueChange)="setItemProp(i, columnField(), $event)"
+                  />
+                } @else {
+                  <label class="mkbd-field">
+                    <span class="mkbd-label">Coluna ({{ columnField() }})</span>
                     <input
                       [ngModel]="str(item, columnField())"
                       (ngModelChange)="setItemProp(i, columnField(), $event)"
                     />
-                  }
-                </label>
+                  </label>
+                }
 
                 @if (hasLanes()) {
-                  <label class="mkbd-field" [class.mkbd-field-select]="laneIds().length">
-                    <span class="mkbd-label">Lane ({{ laneField() }})</span>
-                    @if (laneIds().length) {
-                      <select
-                        [ngModel]="str(item, laneField())"
-                        (ngModelChange)="setItemProp(i, laneField(), $event)"
-                      >
-                        @for (id of laneIds(); track id) {
-                          <option [value]="id">{{ id }}</option>
-                        }
-                      </select>
-                    } @else {
+                  @if (laneOptions().length) {
+                    <mkb-combo
+                      [label]="'Lane (' + laneField() + ')'"
+                      [options]="laneOptions()"
+                      [value]="str(item, laneField())"
+                      (valueChange)="setItemProp(i, laneField(), $event)"
+                    />
+                  } @else {
+                    <label class="mkbd-field">
+                      <span class="mkbd-label">Lane ({{ laneField() }})</span>
                       <input
                         [ngModel]="str(item, laneField())"
                         (ngModelChange)="setItemProp(i, laneField(), $event)"
                       />
-                    }
-                  </label>
+                    </label>
+                  }
                 }
               </div>
 
@@ -283,6 +280,20 @@ export class MkbDataEditor {
   protected hasLanes(): boolean {
     return !!this.store.lanesAxis();
   }
+
+  /** Opções derivadas da config — computed, para a referência ser estável. */
+  protected readonly columnOptions = computed<MkbComboOption[]>(() =>
+    (this.store.columnsAxis().groups ?? []).map((g) => ({
+      value: g.id,
+      label: g.title ? `${g.id} · ${g.title}` : g.id,
+    })),
+  );
+  protected readonly laneOptions = computed<MkbComboOption[]>(() =>
+    (this.store.lanesAxis()?.groups ?? []).map((g) => ({
+      value: g.id,
+      label: g.title ? `${g.id} · ${g.title}` : g.id,
+    })),
+  );
 
   protected columnIds(): string[] {
     return (this.store.columnsAxis().groups ?? []).map((g) => g.id);
