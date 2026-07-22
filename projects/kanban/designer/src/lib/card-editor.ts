@@ -1,15 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 
 import {
-  isFieldBlock,
   KanbanBlock,
   KanbanBlockType,
   KanbanCardAction,
@@ -18,6 +11,7 @@ import {
 
 import { BLOCK_FIELDS, BLOCK_TYPE_LABELS, BlockFieldDef } from './design-meta';
 import { DesignerStore } from './designer-store';
+import { MkbIcon } from './icon';
 
 const TYPE_LABEL = new Map(BLOCK_TYPE_LABELS.map((t) => [t.type, t.label]));
 
@@ -51,28 +45,26 @@ function blankBlock(type: KanbanBlockType): KanbanBlock {
 @Component({
   selector: 'mkb-card-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    NgTemplateOutlet,
-    FormsModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatSlideToggleModule,
-    MatCheckboxModule,
-    MatButtonModule,
-  ],
+  imports: [NgTemplateOutlet, FormsModule, MkbIcon],
+  styleUrl: './designer.css',
   template: `
-    <div class="mkbd-row">
-      <mat-slide-toggle
-        [ngModel]="config().card?.dragHandle ?? false"
-        (ngModelChange)="setDragHandle($event)"
-      >
-        Arrastar só pela alça ⠿
-      </mat-slide-toggle>
+    <div class="mkbd-options">
+      <label class="mkbd-switch mkbd-switch-boxed">
+        <input
+          type="checkbox"
+          [ngModel]="config().card?.dragHandle ?? false"
+          (ngModelChange)="setDragHandle($event)"
+        />
+        Arrastar só pela alça
+      </label>
     </div>
 
-    <h3 class="mkbd-h">Blocos do cartão</h3>
-    <div class="mkbd-tree" role="tree" aria-label="Blocos do cartão">
+    <div class="mkbd-section">
+      <span class="mkbd-overline">Blocos do cartão</span>
+      <span class="mkbd-count">{{ blocks().length }}</span>
+    </div>
+
+    <div class="mkbd-rows" role="tree" aria-label="Blocos do cartão">
       @for (block of blocks(); track $index; let i = $index) {
         <ng-container
           *ngTemplateOutlet="blockRow; context: { block, path: [i], siblings: blocks().length }"
@@ -94,121 +86,147 @@ function blankBlock(type: KanbanBlockType): KanbanBlock {
 
     <ng-template #blockRow let-block="block" let-path="path" let-siblings="siblings">
       <div
-        class="mkbd-node"
+        class="mkbd-row mkbd-block"
         role="treeitem"
         tabindex="0"
-        [class.mkbd-node-child]="path.length > 1"
-        [class.mkbd-node-selected]="isSelected(path)"
+        [class.mkbd-block-child]="path.length > 1"
+        [class.mkbd-row-selected]="isSelected(path)"
         [attr.aria-selected]="isSelected(path)"
         (click)="select(path)"
         (keydown.enter)="select(path)"
       >
-        <span class="mkbd-node-type">{{ typeLabel(block.type) }}</span>
-        <span class="mkbd-node-summary">{{ summary(block) }}</span>
-        <span class="mkbd-spacer"></span>
-        <button matIconButton type="button" (click)="move(path, -1); $event.stopPropagation()" [disabled]="path[path.length - 1] === 0" aria-label="Subir bloco">↑</button>
-        <button matIconButton type="button" (click)="move(path, 1); $event.stopPropagation()" [disabled]="path[path.length - 1] === siblings - 1" aria-label="Descer bloco">↓</button>
-        <button matIconButton type="button" (click)="remove(path); $event.stopPropagation()" aria-label="Remover bloco">✕</button>
+        <span class="mkbd-handle" aria-hidden="true"><mkb-icon name="drag" /></span>
+        <span class="mkbd-block-type">{{ typeLabel(block.type) }}</span>
+        <span class="mkbd-block-summary">{{ summary(block) }}</span>
+        <div class="mkbd-row-ctrls">
+          <button
+            class="mkbd-icon-btn"
+            type="button"
+            (click)="move(path, -1); $event.stopPropagation()"
+            [disabled]="path[path.length - 1] === 0"
+            aria-label="Mover para cima"
+          >
+            <mkb-icon name="up" />
+          </button>
+          <button
+            class="mkbd-icon-btn"
+            type="button"
+            (click)="move(path, 1); $event.stopPropagation()"
+            [disabled]="path[path.length - 1] === siblings - 1"
+            aria-label="Mover para baixo"
+          >
+            <mkb-icon name="down" />
+          </button>
+          <button
+            class="mkbd-icon-btn mkbd-icon-btn-danger"
+            type="button"
+            (click)="remove(path); $event.stopPropagation()"
+            aria-label="Remover bloco"
+          >
+            <mkb-icon name="close" />
+          </button>
+        </div>
       </div>
     </ng-template>
 
-    <div class="mkbd-row mkbd-mt">
-      <mat-form-field appearance="outline" class="mkbd-slim">
-        <mat-label>Tipo do novo bloco</mat-label>
-        <mat-select [(ngModel)]="newType">
+    <div class="mkbd-new-block">
+      <label class="mkbd-field mkbd-field-select">
+        <span class="mkbd-label">Tipo do novo bloco</span>
+        <select [(ngModel)]="newType">
           @for (t of blockTypes; track t.type) {
-            <mat-option [value]="t.type">{{ t.label }}</mat-option>
+            <option [value]="t.type">{{ t.label }}</option>
           }
-        </mat-select>
-      </mat-form-field>
-      <button matButton type="button" (click)="add(false)">+ Adicionar</button>
+        </select>
+      </label>
+      <button class="mkbd-btn mkbd-btn-outline" type="button" (click)="add(false)">
+        <mkb-icon name="add" />
+        Adicionar
+      </button>
       @if (selectedIsRow()) {
-        <button matButton type="button" (click)="add(true)">+ Adicionar DENTRO da linha</button>
+        <button class="mkbd-btn mkbd-btn-tonal" type="button" (click)="add(true)">
+          <mkb-icon name="add" />
+          Dentro da linha
+        </button>
       }
     </div>
 
     @if (selectedBlock(); as block) {
-      <h3 class="mkbd-h">Propriedades — {{ typeLabel(block.type) }}</h3>
-      <div class="mkbd-props">
+      <div class="mkbd-section">
+        <span class="mkbd-overline">Propriedades · {{ typeLabel(block.type) }}</span>
+      </div>
+      <div class="mkbd-stack">
         @for (def of fieldsFor(block.type); track def.key) {
           @switch (def.kind) {
             @case ('text') {
-              <mat-form-field appearance="outline" class="mkbd-slim">
-                <mat-label>{{ def.label }}</mat-label>
+              <label class="mkbd-field">
+                <span class="mkbd-label">{{ def.label }}</span>
                 <input
-                  matInput
                   [ngModel]="str(block, def.key)"
                   (ngModelChange)="setProp(def.key, $event || undefined)"
+                  [placeholder]="def.hint ?? ''"
                 />
-                @if (def.hint) { <mat-hint>{{ def.hint }}</mat-hint> }
-              </mat-form-field>
+              </label>
             }
             @case ('number') {
-              <mat-form-field appearance="outline" class="mkbd-tiny">
-                <mat-label>{{ def.label }}</mat-label>
+              <label class="mkbd-field mkbd-field-sm">
+                <span class="mkbd-label">{{ def.label }}</span>
                 <input
-                  matInput
                   type="number"
                   [ngModel]="num(block, def.key)"
                   (ngModelChange)="setProp(def.key, $event === null || $event === '' ? undefined : +$event)"
                 />
-              </mat-form-field>
+              </label>
             }
             @case ('toggle') {
-              <mat-slide-toggle
-                [ngModel]="bool(block, def.key)"
-                (ngModelChange)="setProp(def.key, $event || undefined)"
-              >
+              <label class="mkbd-switch mkbd-switch-boxed">
+                <input
+                  type="checkbox"
+                  [ngModel]="bool(block, def.key)"
+                  (ngModelChange)="setProp(def.key, $event || undefined)"
+                />
                 {{ def.label }}
-              </mat-slide-toggle>
+              </label>
             }
             @case ('select') {
-              <mat-form-field appearance="outline" class="mkbd-slim">
-                <mat-label>{{ def.label }}</mat-label>
-                <mat-select
+              <label class="mkbd-field mkbd-field-select">
+                <span class="mkbd-label">{{ def.label }}</span>
+                <select
                   [ngModel]="str(block, def.key)"
                   (ngModelChange)="setProp(def.key, $event || undefined)"
                 >
                   @for (opt of def.options; track opt) {
-                    <mat-option [value]="opt">{{ opt || '—' }}</mat-option>
+                    <option [value]="opt">{{ opt || '—' }}</option>
                   }
-                </mat-select>
-              </mat-form-field>
+                </select>
+              </label>
             }
             @case ('csv') {
-              <mat-form-field appearance="outline" class="mkbd-grow">
-                <mat-label>{{ def.label }}</mat-label>
-                <input
-                  matInput
-                  [ngModel]="csv(block, def.key)"
-                  (ngModelChange)="setCsv(def.key, $event)"
-                />
-              </mat-form-field>
+              <label class="mkbd-field mkbd-field-grow">
+                <span class="mkbd-label">{{ def.label }}</span>
+                <input [ngModel]="csv(block, def.key)" (ngModelChange)="setCsv(def.key, $event)" />
+              </label>
             }
             @case ('json') {
-              <mat-form-field appearance="outline" class="mkbd-full">
-                <mat-label>{{ def.label }}</mat-label>
-                <textarea
-                  matInput
-                  rows="4"
-                  [value]="json(block, def.key)"
-                  (change)="setJson(def.key, $event)"
-                ></textarea>
-                <mat-hint [class.mkbd-error]="jsonError()">
-                  {{ jsonError() || def.hint || 'Objeto JSON; vazio remove.' }}
-                </mat-hint>
-              </mat-form-field>
+              <label class="mkbd-field mkbd-field-area mkbd-field-full">
+                <span class="mkbd-label">{{ def.label }}</span>
+                <textarea rows="4" [value]="json(block, def.key)" (change)="setJson(def.key, $event)"></textarea>
+              </label>
+              <p class="mkbd-hint mkbd-full" [class.mkbd-error-text]="jsonError()">
+                {{ jsonError() || def.hint || 'Objeto JSON; vazio remove.' }}
+              </p>
             }
             @case ('capabilities') {
               <div class="mkbd-caps">
-                <span class="mkbd-caps-label">{{ def.label }}:</span>
+                <span class="mkbd-caps-label">{{ def.label }}</span>
                 @for (cap of allCapabilities; track cap) {
-                  <mat-checkbox
-                    [ngModel]="hasCapability(block, cap)"
-                    (ngModelChange)="toggleCapability(cap, $event)"
-                  >
+                  <label class="mkbd-check">
+                    <input
+                      type="checkbox"
+                      [ngModel]="hasCapability(block, cap)"
+                      (ngModelChange)="toggleCapability(cap, $event)"
+                    />
                     {{ cap }}
-                  </mat-checkbox>
+                  </label>
                 }
               </div>
             }
@@ -216,105 +234,128 @@ function blankBlock(type: KanbanBlockType): KanbanBlock {
               <div class="mkbd-sub">
                 <span class="mkbd-caps-label">{{ def.label }}</span>
                 @for (fact of facts(block); track $index; let fi = $index) {
-                  <div class="mkbd-subrow">
-                    <mat-form-field appearance="outline" class="mkbd-tiny2">
-                      <mat-label>Campo</mat-label>
-                      <input matInput [ngModel]="fact.field" (ngModelChange)="setFact(fi, 'field', $event)" />
-                    </mat-form-field>
-                    <mat-form-field appearance="outline" class="mkbd-tiny2">
-                      <mat-label>Ícone</mat-label>
-                      <input matInput [ngModel]="fact.icon ?? ''" (ngModelChange)="setFact(fi, 'icon', $event || undefined)" />
-                    </mat-form-field>
-                    <mat-form-field appearance="outline" class="mkbd-tiny2">
-                      <mat-label>Rótulo</mat-label>
-                      <input matInput [ngModel]="fact.label ?? ''" (ngModelChange)="setFact(fi, 'label', $event || undefined)" />
-                    </mat-form-field>
-                    <mat-form-field appearance="outline" class="mkbd-tiny2">
-                      <mat-label>Prefixo</mat-label>
-                      <input matInput [ngModel]="fact.prefix ?? ''" (ngModelChange)="setFact(fi, 'prefix', $event || undefined)" />
-                    </mat-form-field>
-                    <mat-form-field appearance="outline" class="mkbd-tiny2">
-                      <mat-label>Sufixo</mat-label>
-                      <input matInput [ngModel]="fact.suffix ?? ''" (ngModelChange)="setFact(fi, 'suffix', $event || undefined)" />
-                    </mat-form-field>
-                    <button matIconButton type="button" (click)="removeListItem(def.key, fi)" aria-label="Remover fato">✕</button>
+                  <div class="mkbd-stack mkbd-subrow">
+                    <label class="mkbd-field mkbd-field-sm">
+                      <span class="mkbd-label">Campo</span>
+                      <input [ngModel]="fact.field" (ngModelChange)="setFact(fi, 'field', $event)" />
+                    </label>
+                    <label class="mkbd-field mkbd-field-sm">
+                      <span class="mkbd-label">Ícone</span>
+                      <input [ngModel]="fact.icon ?? ''" (ngModelChange)="setFact(fi, 'icon', $event || undefined)" />
+                    </label>
+                    <label class="mkbd-field mkbd-field-sm">
+                      <span class="mkbd-label">Rótulo</span>
+                      <input [ngModel]="fact.label ?? ''" (ngModelChange)="setFact(fi, 'label', $event || undefined)" />
+                    </label>
+                    <label class="mkbd-field mkbd-field-sm">
+                      <span class="mkbd-label">Prefixo</span>
+                      <input [ngModel]="fact.prefix ?? ''" (ngModelChange)="setFact(fi, 'prefix', $event || undefined)" />
+                    </label>
+                    <label class="mkbd-field mkbd-field-sm">
+                      <span class="mkbd-label">Sufixo</span>
+                      <input [ngModel]="fact.suffix ?? ''" (ngModelChange)="setFact(fi, 'suffix', $event || undefined)" />
+                    </label>
+                    <button
+                      class="mkbd-icon-btn mkbd-icon-btn-danger"
+                      type="button"
+                      (click)="removeListItem(def.key, fi)"
+                      aria-label="Remover fato"
+                    >
+                      <mkb-icon name="close" />
+                    </button>
                   </div>
                 }
-                <button matButton type="button" (click)="addFact(def.key)">+ Fato</button>
+                <button class="mkbd-add mkbd-add-sm" type="button" (click)="addFact(def.key)">
+                  <mkb-icon name="add" />
+                  Fato
+                </button>
               </div>
             }
             @case ('card-actions') {
               <div class="mkbd-sub">
                 <span class="mkbd-caps-label">{{ def.label }}</span>
                 @for (action of actions(block, def.key); track $index; let ai = $index) {
-                  <div class="mkbd-subrow">
-                    <mat-form-field appearance="outline" class="mkbd-tiny2">
-                      <mat-label>Id</mat-label>
-                      <input matInput [ngModel]="action.id" (ngModelChange)="setAction(def.key, ai, 'id', $event)" />
-                    </mat-form-field>
-                    <mat-form-field appearance="outline" class="mkbd-tiny2">
-                      <mat-label>Rótulo</mat-label>
-                      <input matInput [ngModel]="action.label" (ngModelChange)="setAction(def.key, ai, 'label', $event)" />
-                    </mat-form-field>
-                    <mat-form-field appearance="outline" class="mkbd-tiny2">
-                      <mat-label>Ícone</mat-label>
-                      <input matInput [ngModel]="action.icon ?? ''" (ngModelChange)="setAction(def.key, ai, 'icon', $event || undefined)" />
-                    </mat-form-field>
-                    <mat-form-field appearance="outline" class="mkbd-tiny2">
-                      <mat-label>Tom</mat-label>
-                      <mat-select [ngModel]="action.tone ?? ''" (ngModelChange)="setAction(def.key, ai, 'tone', $event || undefined)">
+                  <div class="mkbd-stack mkbd-subrow">
+                    <label class="mkbd-field mkbd-field-sm mkbd-field-mono">
+                      <span class="mkbd-label">Id</span>
+                      <input [ngModel]="action.id" (ngModelChange)="setAction(def.key, ai, 'id', $event)" />
+                    </label>
+                    <label class="mkbd-field mkbd-field-sm">
+                      <span class="mkbd-label">Rótulo</span>
+                      <input [ngModel]="action.label" (ngModelChange)="setAction(def.key, ai, 'label', $event)" />
+                    </label>
+                    <label class="mkbd-field mkbd-field-sm">
+                      <span class="mkbd-label">Ícone</span>
+                      <input [ngModel]="action.icon ?? ''" (ngModelChange)="setAction(def.key, ai, 'icon', $event || undefined)" />
+                    </label>
+                    <label class="mkbd-field mkbd-field-sm mkbd-field-select">
+                      <span class="mkbd-label">Tom</span>
+                      <select
+                        [ngModel]="action.tone ?? ''"
+                        (ngModelChange)="setAction(def.key, ai, 'tone', $event || undefined)"
+                      >
                         @for (tone of tones; track tone) {
-                          <mat-option [value]="tone">{{ tone || '—' }}</mat-option>
+                          <option [value]="tone">{{ tone || '—' }}</option>
                         }
-                      </mat-select>
-                    </mat-form-field>
-                    <mat-form-field appearance="outline" class="mkbd-tiny2">
-                      <mat-label>Só nas colunas</mat-label>
+                      </select>
+                    </label>
+                    <label class="mkbd-field mkbd-field-sm">
+                      <span class="mkbd-label">Só nas colunas</span>
                       <input
-                        matInput
                         placeholder="col-a, col-b"
                         [ngModel]="whenColumns(action)"
                         (ngModelChange)="setActionWhen(def.key, ai, $event)"
                       />
-                    </mat-form-field>
-                    <button matIconButton type="button" (click)="removeListItem(def.key, ai)" aria-label="Remover ação">✕</button>
+                    </label>
+                    <button
+                      class="mkbd-icon-btn mkbd-icon-btn-danger"
+                      type="button"
+                      (click)="removeListItem(def.key, ai)"
+                      aria-label="Remover ação"
+                    >
+                      <mkb-icon name="close" />
+                    </button>
                   </div>
                 }
-                <button matButton type="button" (click)="addAction(def.key)">+ Ação</button>
+                <button class="mkbd-add mkbd-add-sm" type="button" (click)="addAction(def.key)">
+                  <mkb-icon name="add" />
+                  Ação
+                </button>
               </div>
             }
           }
         }
       </div>
     } @else {
-      <p class="mkbd-hint mkbd-mt">Selecione um bloco para editar as propriedades.</p>
+      <p class="mkbd-hint">Selecione um bloco para editar as propriedades.</p>
     }
   `,
   styles: `
     :host { display: block; }
-    .mkbd-h { margin: 18px 0 8px; font-size: 13px; font-weight: 600; }
-    .mkbd-hint { font-size: 11.5px; color: var(--mkb-muted, #6f6a7c); }
-    .mkbd-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    .mkbd-mt { margin-top: 12px; }
-    .mkbd-tree { display: flex; flex-direction: column; gap: 3px; }
-    .mkbd-node { display: flex; align-items: center; gap: 8px; padding: 3px 10px; border: 1px solid var(--mkb-border, #e3e0ea); border-radius: 8px; cursor: pointer; background: var(--mkb-card-bg, #fff); }
-    .mkbd-node:focus-visible { outline: 2px solid var(--mkb-accent, #5e35b1); outline-offset: 1px; }
-    .mkbd-node-child { margin-left: 26px; }
-    .mkbd-node-selected { border-color: var(--mkb-accent, #5e35b1); box-shadow: inset 2px 0 0 var(--mkb-accent, #5e35b1); }
-    .mkbd-node-type { font-size: 12px; font-weight: 600; }
-    .mkbd-node-summary { font-size: 11.5px; color: var(--mkb-muted, #6f6a7c); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .mkbd-spacer { flex: 1; }
-    .mkbd-props { display: flex; flex-wrap: wrap; gap: 18px 10px; align-items: center; }
-    .mkbd-slim { width: 200px; }
-    .mkbd-tiny { width: 110px; }
-    .mkbd-tiny2 { width: 130px; }
-    .mkbd-grow { flex: 1; min-width: 220px; }
-    .mkbd-full { width: 100%; }
+    .mkbd-block {
+      grid-template-columns: 22px auto minmax(0, 1fr) auto;
+      cursor: pointer;
+      border-left-color: var(--mkbd-border-strong);
+    }
+    .mkbd-block:focus-visible { outline: none; box-shadow: var(--mkbd-focus-ring); }
+    .mkbd-block-child { margin-left: 26px; border-left-color: var(--mkbd-primary-outline); }
+    .mkbd-block-type { font-size: 12.5px; font-weight: 500; }
+    .mkbd-block-summary {
+      font: 500 11.5px var(--mkbd-font-mono);
+      color: var(--mkbd-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .mkbd-new-block { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    .mkbd-new-block .mkbd-field { width: 230px; }
+    .mkbd-new-block .mkbd-field > .mkbd-label { background: var(--mkbd-canvas); }
     .mkbd-caps, .mkbd-sub { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; width: 100%; }
-    .mkbd-sub { flex-direction: column; align-items: stretch; gap: 4px; }
-    .mkbd-subrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .mkbd-caps-label { font-size: 12px; color: var(--mkb-muted, #6f6a7c); }
-    .mkbd-error { color: var(--mkb-danger, #b3261e); }
+    .mkbd-sub { flex-direction: column; align-items: stretch; gap: 8px; }
+    .mkbd-subrow { flex-wrap: wrap; }
+    .mkbd-caps-label { font: 500 11px var(--mkbd-font-mono); letter-spacing: .5px; text-transform: uppercase; color: var(--mkbd-muted); }
+    .mkbd-full { flex: 1 0 100%; margin: 0; }
+    .mkbd-error-text { color: var(--mkbd-error); }
   `,
 })
 export class MkbCardEditor {

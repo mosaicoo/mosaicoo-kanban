@@ -1,0 +1,601 @@
+/*
+ * Camada visual do Designer — linguagem do Mosaicoo Design System.
+ *
+ * Fonte: docs-reviews/design do mosaicoo-front-end — "A. Fundação" (tokens),
+ * "B. Componentes" §16 (linha de lista editável) e a tela 13a dos Layouts
+ * ("Kanban Designer — modo DESIGN redesenhado no padrão do DS").
+ *
+ * REGRA DE INTEGRAÇÃO: cada token do designer aponta primeiro para o token do
+ * DS do host (--color-*, --space-*, --radius-*, --font-*) e só cai no literal
+ * quando roda fora da plataforma. Embarcado no mosaicoo-front-end, a tela
+ * herda o tema do host (inclusive claro/escuro) sem configuração.
+ *
+ * Nada aqui vaza para o board em runtime: o preview continua governado pelos
+ * tokens --mkb-* do produto.
+ */
+
+:host {
+  /* marca / ação */
+  --mkbd-primary: var(--color-primary, #5e35b1);
+  --mkbd-on-primary: var(--color-on-primary, #ffffff);
+  --mkbd-primary-container: var(--color-primary-container, #ede7f6);
+  --mkbd-primary-soft: color-mix(in srgb, var(--mkbd-primary) 8%, transparent);
+  --mkbd-primary-outline: color-mix(in srgb, var(--mkbd-primary) 28%, #ffffff);
+
+  /* superfícies */
+  --mkbd-surface: var(--color-surface, #f4f5f7);
+  --mkbd-panel: var(--color-panel, #ffffff);
+  --mkbd-panel-2: var(--color-panel-2, #f6f7f9);
+  --mkbd-panel-3: var(--color-panel-3, #f1f2f5);
+  --mkbd-canvas: color-mix(in srgb, var(--mkbd-panel) 70%, var(--mkbd-surface));
+
+  /* bordas */
+  --mkbd-border: var(--color-border, #e6e8ee);
+  --mkbd-border-soft: var(--color-border-soft, #eef0f4);
+  --mkbd-border-strong: var(--color-border-strong, #c9cdd6);
+
+  /* texto */
+  --mkbd-fg: var(--color-foreground, #1e1f24);
+  --mkbd-secondary: var(--color-secondary, #4a4d57);
+  --mkbd-muted: var(--color-muted, #8b909c);
+  --mkbd-muted-2: var(--color-muted-2, #a2a7b2);
+  --mkbd-disabled: var(--color-disabled-fg, #b3b7c1);
+
+  /* semânticos */
+  --mkbd-success: var(--color-success, #2e7d32);
+  --mkbd-success-container: var(--color-success-container, #e8f5e9);
+  --mkbd-error: var(--color-error-text, #c62828);
+  --mkbd-error-container: var(--color-error-container, #fdecea);
+  --mkbd-warning-text: var(--color-warning-text, #b76e00);
+  --mkbd-warning-container: var(--color-warning-container, #fff4e0);
+
+  /* forma, sombra, movimento */
+  --mkbd-radius-sm: var(--radius-sm, 8px);
+  --mkbd-radius-md: var(--radius-md, 10px);
+  --mkbd-radius-lg: var(--radius-lg, 12px);
+  --mkbd-radius-pill: var(--radius-pill, 999px);
+  --mkbd-elevation-1: var(--elevation-1, 0 1px 3px rgba(20, 22, 30, 0.1));
+  --mkbd-focus-ring: var(--focus-ring, 0 0 0 3px rgba(94, 53, 177, 0.4));
+  --mkbd-dur: var(--dur-fast, 120ms);
+  --mkbd-ease: var(--ease-standard, cubic-bezier(0.2, 0, 0, 1));
+
+  /* tipografia */
+  --mkbd-font: var(--font-sans, 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif);
+  --mkbd-font-mono: var(--font-mono, 'Roboto Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace);
+
+  font-family: var(--mkbd-font);
+  color: var(--mkbd-fg);
+}
+
+/* ============================ tipografia ============================ */
+
+/* Overline monoespaçado — cabeçalho de seção do DS. */
+.mkbd-overline {
+  font: 500 11px var(--mkbd-font-mono);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--mkbd-muted);
+}
+
+.mkbd-hint {
+  margin: 0 0 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--mkbd-muted);
+}
+
+/* Cabeçalho de seção: overline + contador + régua que ocupa a sobra. */
+.mkbd-section {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 22px 0 12px;
+}
+.mkbd-section:first-child {
+  margin-top: 0;
+}
+.mkbd-section::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--mkbd-border-soft);
+}
+.mkbd-count {
+  font: 500 10px var(--mkbd-font-mono);
+  color: var(--mkbd-primary);
+  background: var(--mkbd-primary-container);
+  padding: 2px 8px;
+  border-radius: var(--mkbd-radius-pill);
+}
+
+/* ============================== botões ============================== */
+
+.mkbd-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: var(--mkbd-radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  font: 500 12.5px var(--mkbd-font);
+  color: var(--mkbd-secondary);
+  cursor: pointer;
+  transition: background var(--mkbd-dur) var(--mkbd-ease), border-color var(--mkbd-dur) var(--mkbd-ease);
+}
+.mkbd-btn:disabled {
+  color: var(--mkbd-disabled);
+  cursor: default;
+}
+.mkbd-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--mkbd-focus-ring);
+}
+
+/* outline: ação secundária (Importar, Adicionar transição) */
+.mkbd-btn-outline {
+  border-color: var(--mkbd-primary-outline);
+  background: var(--mkbd-panel);
+  color: var(--mkbd-primary);
+}
+.mkbd-btn-outline:hover:not(:disabled) {
+  background: var(--mkbd-primary-soft);
+}
+
+/* tonal: ação principal do contexto (Exportar) */
+.mkbd-btn-tonal {
+  background: var(--mkbd-primary-container);
+  color: var(--mkbd-primary);
+}
+.mkbd-btn-tonal:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--mkbd-primary) 16%, var(--mkbd-panel));
+}
+.mkbd-btn-tonal:disabled {
+  background: var(--mkbd-panel-3);
+}
+
+/* texto neutro e texto de perigo (Limpar rascunho) */
+.mkbd-btn-text:hover:not(:disabled) {
+  background: var(--mkbd-panel-3);
+}
+.mkbd-btn-danger {
+  color: var(--mkbd-error);
+}
+.mkbd-btn-danger:hover:not(:disabled) {
+  background: var(--mkbd-error-container);
+}
+
+/* ícone puro (reordenar/remover): ghost 30px */
+.mkbd-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--mkbd-muted);
+  font-size: 19px;
+  cursor: pointer;
+  transition: background var(--mkbd-dur) var(--mkbd-ease), color var(--mkbd-dur) var(--mkbd-ease);
+}
+.mkbd-icon-btn:hover:not(:disabled) {
+  background: var(--mkbd-panel-3);
+  color: var(--mkbd-secondary);
+}
+.mkbd-icon-btn:disabled {
+  color: var(--mkbd-disabled);
+  cursor: default;
+}
+.mkbd-icon-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--mkbd-focus-ring);
+}
+.mkbd-icon-btn-danger {
+  color: color-mix(in srgb, var(--mkbd-error) 45%, var(--mkbd-muted));
+}
+.mkbd-icon-btn-danger:hover:not(:disabled) {
+  background: var(--mkbd-error-container);
+  color: var(--mkbd-error);
+}
+
+/* adicionar: tracejado, largura total */
+.mkbd-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 44px;
+  margin-top: 12px;
+  border: 1.5px dashed var(--mkbd-border-strong);
+  border-radius: var(--mkbd-radius-lg);
+  background: transparent;
+  color: var(--mkbd-primary);
+  font: 500 13px var(--mkbd-font);
+  cursor: pointer;
+  transition: background var(--mkbd-dur) var(--mkbd-ease), border-color var(--mkbd-dur) var(--mkbd-ease);
+}
+.mkbd-add:hover {
+  background: var(--mkbd-primary-soft);
+  border-color: var(--mkbd-primary);
+}
+.mkbd-add:focus-visible {
+  outline: none;
+  box-shadow: var(--mkbd-focus-ring);
+}
+
+/* ============================== chips =============================== */
+
+.mkbd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: var(--mkbd-radius-pill);
+  font: 500 11px var(--mkbd-font);
+  white-space: nowrap;
+}
+.mkbd-chip-ok {
+  background: var(--mkbd-success-container);
+  color: var(--mkbd-success);
+}
+.mkbd-chip-error {
+  background: var(--mkbd-error-container);
+  color: var(--mkbd-error);
+}
+
+/* ====================== campos (outline + label) ==================== */
+
+/* Campo do DS: borda outline, label flutuante recortando a borda. O rótulo
+ * fica DENTRO do <label>, então continua sendo o nome acessível do controle. */
+.mkbd-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--mkbd-border-strong);
+  border-radius: var(--mkbd-radius-sm);
+  background: var(--mkbd-panel);
+  transition: border-color var(--mkbd-dur) var(--mkbd-ease), box-shadow var(--mkbd-dur) var(--mkbd-ease);
+}
+.mkbd-field > .mkbd-label {
+  position: absolute;
+  top: -6px;
+  left: 8px;
+  padding: 0 4px;
+  background: var(--mkbd-panel);
+  font-size: 9.5px;
+  line-height: 1;
+  color: var(--mkbd-muted);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.mkbd-field input,
+.mkbd-field select,
+.mkbd-field textarea {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: 400 12.5px var(--mkbd-font);
+  padding: 0;
+}
+.mkbd-field input::placeholder {
+  color: var(--mkbd-disabled);
+}
+.mkbd-field select {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 18px;
+}
+/* seta do select desenhada em CSS (sem depender de fonte de ícones) */
+.mkbd-field-select::after {
+  content: '';
+  position: absolute;
+  right: 12px;
+  width: 8px;
+  height: 8px;
+  border-right: 1.6px solid var(--mkbd-muted);
+  border-bottom: 1.6px solid var(--mkbd-muted);
+  transform: translateY(-2px) rotate(45deg);
+  pointer-events: none;
+}
+.mkbd-field:focus-within {
+  border-color: var(--mkbd-primary);
+  border-width: 1.5px;
+  padding: 0 9.5px;
+}
+.mkbd-field:focus-within > .mkbd-label {
+  color: var(--mkbd-primary);
+}
+.mkbd-field-mono input {
+  font-family: var(--mkbd-font-mono);
+  font-weight: 500;
+}
+.mkbd-field-grow {
+  flex: 1;
+}
+/* numérico opcional (WIP): tracejado e apagado enquanto vazio */
+.mkbd-field-optional {
+  border-style: dashed;
+  border-color: var(--mkbd-border);
+  background: var(--mkbd-panel-2);
+}
+.mkbd-field-optional > .mkbd-label {
+  background: var(--mkbd-panel-2);
+  color: var(--mkbd-muted-2);
+}
+.mkbd-field-optional input {
+  text-align: center;
+  font-family: var(--mkbd-font-mono);
+  font-weight: 500;
+}
+.mkbd-field-optional:focus-within {
+  border-style: solid;
+  background: var(--mkbd-panel);
+}
+.mkbd-field-optional:focus-within > .mkbd-label {
+  background: var(--mkbd-panel);
+}
+.mkbd-field textarea {
+  height: 100%;
+  padding: 8px 0;
+  resize: vertical;
+  font-family: var(--mkbd-font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.mkbd-field-area {
+  height: auto;
+  align-items: stretch;
+  padding: 2px 10px;
+}
+
+/* ===================== checkbox · switch · swatch =================== */
+
+.mkbd-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--mkbd-muted);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+.mkbd-check input {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1.5px solid var(--mkbd-border-strong);
+  border-radius: 4px;
+  background: var(--mkbd-panel);
+  cursor: pointer;
+  position: relative;
+  flex: none;
+  transition: background var(--mkbd-dur) var(--mkbd-ease), border-color var(--mkbd-dur) var(--mkbd-ease);
+}
+.mkbd-check input:checked {
+  background: var(--mkbd-primary);
+  border-color: var(--mkbd-primary);
+}
+/* marca de seleção desenhada em CSS */
+.mkbd-check input:checked::after {
+  content: '';
+  position: absolute;
+  left: 4.5px;
+  top: 1px;
+  width: 4px;
+  height: 8px;
+  border: solid var(--mkbd-on-primary);
+  border-width: 0 1.8px 1.8px 0;
+  transform: rotate(45deg);
+}
+.mkbd-check input:focus-visible {
+  outline: none;
+  box-shadow: var(--mkbd-focus-ring);
+}
+.mkbd-check:has(input:checked) {
+  color: var(--mkbd-primary);
+  font-weight: 500;
+}
+
+.mkbd-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--mkbd-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+.mkbd-switch input {
+  appearance: none;
+  position: relative;
+  width: 38px;
+  height: 22px;
+  margin: 0;
+  border-radius: var(--mkbd-radius-pill);
+  background: var(--mkbd-border-strong);
+  cursor: pointer;
+  flex: none;
+  transition: background var(--mkbd-dur) var(--mkbd-ease);
+}
+.mkbd-switch input::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--mkbd-panel);
+  transition: transform var(--mkbd-dur) var(--mkbd-ease);
+}
+.mkbd-switch input:checked {
+  background: var(--mkbd-primary);
+}
+.mkbd-switch input:checked::after {
+  transform: translateX(16px);
+}
+.mkbd-switch input:focus-visible {
+  outline: none;
+  box-shadow: var(--mkbd-focus-ring);
+}
+/* switch dentro de campo emoldurado (barra de opções) */
+.mkbd-switch-boxed {
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--mkbd-border);
+  border-radius: var(--mkbd-radius-md);
+  background: var(--mkbd-panel);
+}
+
+/* swatch de cor: quadrado com anel interno (§14 do DS) */
+.mkbd-swatch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--mkbd-border-strong);
+  border-radius: var(--mkbd-radius-sm);
+  background: var(--mkbd-panel);
+  cursor: pointer;
+  overflow: hidden;
+}
+.mkbd-swatch input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.mkbd-swatch span {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+.mkbd-swatch:focus-within {
+  border-color: var(--mkbd-primary);
+  box-shadow: var(--mkbd-focus-ring);
+}
+
+/* ===================== linha de lista editável (§16) ================ */
+
+.mkbd-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Card com acento de cor à esquerda; a cor vem do grupo (--mkbd-accent). */
+.mkbd-row {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 12px 12px 8px;
+  border: 1px solid var(--mkbd-border);
+  border-left: 4px solid var(--mkbd-accent, var(--mkbd-border-strong));
+  border-radius: var(--mkbd-radius-lg);
+  background: var(--mkbd-panel);
+  transition: border-color var(--mkbd-dur) var(--mkbd-ease), box-shadow var(--mkbd-dur) var(--mkbd-ease);
+}
+.mkbd-row-selected {
+  border-color: var(--mkbd-primary);
+  border-width: 1.5px;
+  padding: 11.5px 11.5px 11.5px 7.5px;
+  box-shadow: 0 0 0 3px var(--mkbd-primary-soft);
+}
+.mkbd-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mkbd-disabled);
+  font-size: 19px;
+  cursor: grab;
+}
+.mkbd-row-ctrls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* card de recurso: ícone + título + descrição + switch (Lanes) */
+.mkbd-feature {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 22px;
+  padding: 14px 16px;
+  border: 1px solid var(--mkbd-border);
+  border-radius: var(--mkbd-radius-lg);
+  background: var(--mkbd-panel);
+}
+.mkbd-feature > mkb-icon {
+  font-size: 20px;
+  color: var(--mkbd-primary);
+}
+.mkbd-feature-title {
+  font-weight: 500;
+  font-size: 13.5px;
+}
+.mkbd-feature-desc {
+  font-size: 11.5px;
+  color: var(--mkbd-muted);
+}
+.mkbd-feature > .mkbd-switch {
+  margin-left: auto;
+}
+
+/* barra de opções acima das listas */
+.mkbd-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+.mkbd-options > .mkbd-field {
+  flex: 1;
+  min-width: 150px;
+}
+/* o label flutuante recorta o fundo do painel de edição, não o do campo */
+.mkbd-options > .mkbd-field > .mkbd-label,
+.mkbd-stack > .mkbd-field > .mkbd-label {
+  background: var(--mkbd-canvas);
+}
+
+.mkbd-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 12px;
+  align-items: center;
+}
+.mkbd-stack .mkbd-field {
+  width: 190px;
+}
+.mkbd-stack .mkbd-field-sm {
+  width: 120px;
+}
+.mkbd-stack .mkbd-field-grow {
+  flex: 1;
+  min-width: 220px;
+  width: auto;
+}
+.mkbd-stack .mkbd-field-full {
+  flex: 1 0 100%;
+  width: auto;
+}

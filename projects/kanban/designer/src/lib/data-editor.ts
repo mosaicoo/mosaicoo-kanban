@@ -1,15 +1,10 @@
 import { FormsModule } from '@angular/forms';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatExpansionModule } from '@angular/material/expansion';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 
 import { KanbanBlock, KanbanEntry, KanbanItem } from '@mosaicoo/kanban/core';
 
 import { DesignerStore } from './designer-store';
+import { MkbIcon } from './icon';
 
 /** Blocos `items` do cartão que definem campos de ENTRIES no item. */
 interface EntryFieldDef {
@@ -35,146 +30,243 @@ function coerce(raw: string): unknown {
 @Component({
   selector: 'mkb-data-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    FormsModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatCheckboxModule,
-    MatButtonModule,
-    MatExpansionModule,
-  ],
+  imports: [FormsModule, MkbIcon],
+  styleUrl: './designer.css',
   template: `
-    <h3 class="mkbd-h">Itens ({{ items().length }})</h3>
-    <mat-accordion displayMode="flat" [multi]="false">
-      @for (item of items(); track item.id; let i = $index) {
-        <mat-expansion-panel class="mat-elevation-z0 mkbd-panel">
-          <mat-expansion-panel-header>
-            <mat-panel-title>{{ label(item) }}</mat-panel-title>
-            <mat-panel-description>{{ position(item) }}</mat-panel-description>
-          </mat-expansion-panel-header>
+    <div class="mkbd-section">
+      <span class="mkbd-overline">Itens</span>
+      <span class="mkbd-count">{{ items().length }}</span>
+    </div>
 
-          <div class="mkbd-row">
-            <mat-form-field appearance="outline" class="mkbd-slim">
-              <mat-label>Id</mat-label>
-              <input matInput [ngModel]="item.id" (ngModelChange)="setItemProp(i, 'id', $event)" />
-            </mat-form-field>
-            @if (columnIds().length) {
-              <mat-form-field appearance="outline" class="mkbd-slim">
-                <mat-label>Coluna ({{ columnField() }})</mat-label>
-                <mat-select
-                  [ngModel]="str(item, columnField())"
-                  (ngModelChange)="setItemProp(i, columnField(), $event)"
-                >
-                  @for (id of columnIds(); track id) {
-                    <mat-option [value]="id">{{ id }}</mat-option>
-                  }
-                </mat-select>
-              </mat-form-field>
-            } @else {
-              <mat-form-field appearance="outline" class="mkbd-slim">
-                <mat-label>Coluna ({{ columnField() }})</mat-label>
-                <input matInput [ngModel]="str(item, columnField())" (ngModelChange)="setItemProp(i, columnField(), $event)" />
-              </mat-form-field>
-            }
-            @if (hasLanes()) {
-              @if (laneIds().length) {
-                <mat-form-field appearance="outline" class="mkbd-slim">
-                  <mat-label>Lane ({{ laneField() }})</mat-label>
-                  <mat-select [ngModel]="str(item, laneField())" (ngModelChange)="setItemProp(i, laneField(), $event)">
-                    @for (id of laneIds(); track id) {
-                      <mat-option [value]="id">{{ id }}</mat-option>
-                    }
-                  </mat-select>
-                </mat-form-field>
-              } @else {
-                <mat-form-field appearance="outline" class="mkbd-slim">
-                  <mat-label>Lane ({{ laneField() }})</mat-label>
-                  <input matInput [ngModel]="str(item, laneField())" (ngModelChange)="setItemProp(i, laneField(), $event)" />
-                </mat-form-field>
-              }
-            }
+    <div class="mkbd-rows">
+      @for (item of items(); track $index; let i = $index) {
+        <div class="mkbd-row mkbd-item" [class.mkbd-row-selected]="expanded() === i">
+          <div class="mkbd-item-head">
+            <button
+              class="mkbd-item-toggle"
+              type="button"
+              [attr.aria-expanded]="expanded() === i"
+              (click)="toggle(i)"
+            >
+              <mkb-icon [name]="expanded() === i ? 'down' : 'expand'" />
+              <span class="mkbd-item-title">{{ label(item) }}</span>
+              <span class="mkbd-item-where">{{ position(item) }}</span>
+            </button>
+            <button class="mkbd-icon-btn" type="button" (click)="duplicateItem(i)" aria-label="Duplicar item">
+              <mkb-icon name="add" />
+            </button>
+            <button
+              class="mkbd-icon-btn mkbd-icon-btn-danger"
+              type="button"
+              (click)="removeItem(i)"
+              aria-label="Remover item"
+            >
+              <mkb-icon name="close" />
+            </button>
           </div>
 
-          <h4 class="mkbd-h4">Campos</h4>
-          @for (key of freeFields(item); track key) {
-            <div class="mkbd-row">
-              <mat-form-field appearance="outline" class="mkbd-slim">
-                <mat-label>Campo</mat-label>
-                <input matInput [ngModel]="key" (change)="renameField(i, key, $event)" />
-              </mat-form-field>
-              <mat-form-field appearance="outline" class="mkbd-grow">
-                <mat-label>Valor</mat-label>
-                <input matInput [ngModel]="display(item, key)" (ngModelChange)="setItemProp(i, key, coerceValue($event))" />
-              </mat-form-field>
-              <button matIconButton type="button" (click)="removeField(i, key)" aria-label="Remover campo">✕</button>
+          @if (expanded() === i) {
+            <div class="mkbd-item-body">
+              <div class="mkbd-stack">
+                <label class="mkbd-field mkbd-field-mono">
+                  <span class="mkbd-label">Id</span>
+                  <input [ngModel]="item.id" (ngModelChange)="setItemProp(i, 'id', $event)" />
+                </label>
+
+                <label class="mkbd-field" [class.mkbd-field-select]="columnIds().length">
+                  <span class="mkbd-label">Coluna ({{ columnField() }})</span>
+                  @if (columnIds().length) {
+                    <select
+                      [ngModel]="str(item, columnField())"
+                      (ngModelChange)="setItemProp(i, columnField(), $event)"
+                    >
+                      @for (id of columnIds(); track id) {
+                        <option [value]="id">{{ id }}</option>
+                      }
+                    </select>
+                  } @else {
+                    <input
+                      [ngModel]="str(item, columnField())"
+                      (ngModelChange)="setItemProp(i, columnField(), $event)"
+                    />
+                  }
+                </label>
+
+                @if (hasLanes()) {
+                  <label class="mkbd-field" [class.mkbd-field-select]="laneIds().length">
+                    <span class="mkbd-label">Lane ({{ laneField() }})</span>
+                    @if (laneIds().length) {
+                      <select
+                        [ngModel]="str(item, laneField())"
+                        (ngModelChange)="setItemProp(i, laneField(), $event)"
+                      >
+                        @for (id of laneIds(); track id) {
+                          <option [value]="id">{{ id }}</option>
+                        }
+                      </select>
+                    } @else {
+                      <input
+                        [ngModel]="str(item, laneField())"
+                        (ngModelChange)="setItemProp(i, laneField(), $event)"
+                      />
+                    }
+                  </label>
+                }
+              </div>
+
+              <div class="mkbd-subsection">
+                <span class="mkbd-overline">Campos</span>
+              </div>
+              @for (key of freeFields(item); track key) {
+                <div class="mkbd-stack mkbd-field-row">
+                  <label class="mkbd-field mkbd-field-mono mkbd-field-sm">
+                    <span class="mkbd-label">Campo</span>
+                    <input [ngModel]="key" (change)="renameField(i, key, $event)" />
+                  </label>
+                  <label class="mkbd-field mkbd-field-grow">
+                    <span class="mkbd-label">Valor</span>
+                    <input
+                      [ngModel]="display(item, key)"
+                      (ngModelChange)="setItemProp(i, key, coerceValue($event))"
+                    />
+                  </label>
+                  <button
+                    class="mkbd-icon-btn mkbd-icon-btn-danger"
+                    type="button"
+                    (click)="removeField(i, key)"
+                    aria-label="Remover campo"
+                  >
+                    <mkb-icon name="close" />
+                  </button>
+                </div>
+              }
+              <button class="mkbd-add mkbd-add-sm" type="button" (click)="addField(i)">
+                <mkb-icon name="add" />
+                Campo
+              </button>
+
+              @for (def of entryDefs(); track def.field) {
+                <div class="mkbd-subsection">
+                  <span class="mkbd-overline">Itens internos · {{ def.field }}</span>
+                </div>
+                @for (entry of entriesOf(item, def.field); track $index; let ei = $index) {
+                  <div class="mkbd-stack mkbd-field-row">
+                    @if (def.checkField; as checkField) {
+                      <label class="mkbd-check">
+                        <input
+                          type="checkbox"
+                          [ngModel]="entry[checkField] === true"
+                          (ngModelChange)="setEntryProp(i, def.field, ei, checkField, $event)"
+                        />
+                        Feito
+                      </label>
+                    }
+                    <label class="mkbd-field mkbd-field-grow">
+                      <span class="mkbd-label">{{ def.labelField }}</span>
+                      <input
+                        [ngModel]="str(entry, def.labelField)"
+                        (ngModelChange)="setEntryProp(i, def.field, ei, def.labelField, $event)"
+                      />
+                    </label>
+                    <button
+                      class="mkbd-icon-btn mkbd-icon-btn-danger"
+                      type="button"
+                      (click)="removeEntry(i, def.field, ei)"
+                      aria-label="Remover item interno"
+                    >
+                      <mkb-icon name="close" />
+                    </button>
+                  </div>
+                }
+                <button class="mkbd-add mkbd-add-sm" type="button" (click)="addEntry(i, def)">
+                  <mkb-icon name="add" />
+                  Item interno
+                </button>
+              }
             </div>
           }
-          <button matButton type="button" (click)="addField(i)">+ Campo</button>
-
-          @for (def of entryDefs(); track def.field) {
-            <h4 class="mkbd-h4">Itens internos — {{ def.field }}</h4>
-            @for (entry of entriesOf(item, def.field); track entry.id; let ei = $index) {
-              <div class="mkbd-row">
-                @if (def.checkField; as checkField) {
-                  <mat-checkbox
-                    [ngModel]="entry[checkField] === true"
-                    (ngModelChange)="setEntryProp(i, def.field, ei, checkField, $event)"
-                    aria-label="Concluído"
-                  />
-                }
-                <mat-form-field appearance="outline" class="mkbd-grow">
-                  <mat-label>{{ def.labelField }}</mat-label>
-                  <input
-                    matInput
-                    [ngModel]="str(entry, def.labelField)"
-                    (ngModelChange)="setEntryProp(i, def.field, ei, def.labelField, $event)"
-                  />
-                </mat-form-field>
-                <button matIconButton type="button" (click)="removeEntry(i, def.field, ei)" aria-label="Remover item interno">✕</button>
-              </div>
-            }
-            <button matButton type="button" (click)="addEntry(i, def)">+ Item interno</button>
-          }
-
-          <div class="mkbd-row mkbd-mt">
-            <button matButton type="button" (click)="duplicateItem(i)">Duplicar</button>
-            <button matButton type="button" (click)="removeItem(i)">Remover item</button>
-          </div>
-        </mat-expansion-panel>
+        </div>
       }
-    </mat-accordion>
-    <button matButton class="mkbd-mt" type="button" (click)="addItem()">+ Adicionar item</button>
+    </div>
 
-    <h3 class="mkbd-h">Filtros iniciais (JSON)</h3>
+    <button class="mkbd-add" type="button" (click)="addItem()">
+      <mkb-icon name="add" />
+      Adicionar item
+    </button>
+
+    <div class="mkbd-section">
+      <span class="mkbd-overline">Filtros iniciais</span>
+    </div>
     <p class="mkbd-hint">Array de KanbanFilter aplicado na criação do board; vazio remove.</p>
-    <mat-form-field appearance="outline" class="mkbd-full">
-      <mat-label>filters</mat-label>
-      <textarea matInput rows="4" [value]="filtersJson()" (change)="setFilters($event)"></textarea>
-      @if (filtersError(); as err) {
-        <mat-hint class="mkbd-error">{{ err }}</mat-hint>
-      }
-    </mat-form-field>
+    <label class="mkbd-field mkbd-field-area mkbd-field-full">
+      <span class="mkbd-label">filters (JSON)</span>
+      <textarea rows="4" [value]="filtersJson()" (change)="setFilters($event)"></textarea>
+    </label>
+    @if (filtersError(); as err) {
+      <p class="mkbd-error-text">{{ err }}</p>
+    }
   `,
   styles: `
     :host { display: block; }
-    .mkbd-h { margin: 18px 0 8px; font-size: 13px; font-weight: 600; }
-    .mkbd-h:first-child { margin-top: 0; }
-    .mkbd-h4 { margin: 12px 0 6px; font-size: 12px; font-weight: 600; color: var(--mkb-muted, #6f6a7c); }
-    .mkbd-hint { margin: 0 0 8px; font-size: 11.5px; color: var(--mkb-muted, #6f6a7c); }
-    .mkbd-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 2px; }
-    .mkbd-mt { margin-top: 10px; }
-    .mkbd-slim { width: 180px; }
-    .mkbd-grow { flex: 1; min-width: 180px; }
-    .mkbd-full { width: 100%; }
-    .mkbd-panel { border: 1px solid var(--mkb-border, #e3e0ea); border-radius: 8px !important; margin-bottom: 6px; }
-    .mkbd-error { color: var(--mkb-danger, #b3261e); }
+    .mkbd-item {
+      display: block;
+      padding: 0;
+      border-left-color: var(--mkbd-border-strong);
+    }
+    .mkbd-item-head { display: flex; align-items: center; gap: 4px; padding: 6px 8px 6px 4px; }
+    .mkbd-item-toggle {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      padding: 6px 8px;
+      border: none;
+      border-radius: var(--mkbd-radius-sm);
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .mkbd-item-toggle:hover { background: var(--mkbd-panel-3); }
+    .mkbd-item-toggle:focus-visible { outline: none; box-shadow: var(--mkbd-focus-ring); }
+    .mkbd-item-toggle > mkb-icon { font-size: 18px; color: var(--mkbd-muted); }
+    .mkbd-item-title {
+      font-weight: 500;
+      font-size: 12.5px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .mkbd-item-where {
+      margin-left: auto;
+      font: 500 10px var(--mkbd-font-mono);
+      color: var(--mkbd-muted);
+      background: var(--mkbd-panel-3);
+      padding: 2px 8px;
+      border-radius: var(--mkbd-radius-pill);
+      white-space: nowrap;
+    }
+    .mkbd-item-body { padding: 4px 12px 14px; border-top: 1px solid var(--mkbd-border-soft); }
+    .mkbd-item-body .mkbd-field > .mkbd-label { background: var(--mkbd-panel); }
+    .mkbd-subsection { margin: 16px 0 10px; }
+    .mkbd-field-row { margin-bottom: 10px; flex-wrap: nowrap; }
+    .mkbd-add-sm { height: 34px; margin-top: 0; font-size: 12px; }
+    .mkbd-error-text { margin: 6px 0 0; font-size: 11.5px; color: var(--mkbd-error); }
+    .mkbd-field-full { width: 100%; }
   `,
 })
 export class MkbDataEditor {
   protected readonly store = inject(DesignerStore);
   protected readonly config = this.store.config;
   protected readonly filtersError = signal<string | null>(null);
+  /** Índice do item aberto (acordeão de um por vez). */
+  protected readonly expanded = signal<number | null>(null);
+
+  protected toggle(index: number): void {
+    this.expanded.update((current) => (current === index ? null : index));
+  }
 
   protected items(): KanbanItem[] {
     return this.config().items ?? [];
@@ -276,6 +368,7 @@ export class MkbDataEditor {
       if (lane) item[this.laneField()] = lane;
       d.items.push(item as KanbanItem);
     });
+    this.expanded.set(this.items().length - 1);
   }
 
   protected duplicateItem(index: number): void {
@@ -290,6 +383,7 @@ export class MkbDataEditor {
 
   protected removeItem(index: number): void {
     this.store.update((d) => d.items?.splice(index, 1));
+    this.expanded.set(null);
   }
 
   protected setItemProp(index: number, key: string, value: unknown): void {

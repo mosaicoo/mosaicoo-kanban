@@ -1,9 +1,15 @@
-import { expect, test } from '@playwright/test';
+import { expect, Page, test } from '@playwright/test';
 
 /**
  * Designer do Board (entry point opt-in @mosaicoo/kanban/designer):
  * edição → preview ao vivo, validação que rejeita sem derrubar, tema por token.
  */
+
+/** Abre o menu Exportar e devolve o item "Exportar CSS". */
+async function openExportMenu(page: Page) {
+  await page.getByRole('button', { name: 'Exportar', exact: true }).click();
+  return page.getByRole('menuitem', { name: /Exportar CSS/ });
+}
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -38,7 +44,8 @@ test('design file sem theme zera os tokens; config pura preserva', async ({ page
   const json = page.locator('.mkbd-json');
 
   await page.getByRole('tab', { name: 'Tema' }).click();
-  await page.getByLabel('Entre cartões').fill('24px');
+  // exato: o botão de restaurar do token também contém esse texto no aria-label
+  await page.getByLabel('Entre cartões', { exact: true }).fill('24px');
   await expect(preview).toHaveAttribute('style', /--mkb-card-gap: 24px/);
 
   // config PURA: só estrutura, mantém o tema em edição
@@ -51,21 +58,23 @@ test('design file sem theme zera os tokens; config pura preserva', async ({ page
   await json.fill(JSON.stringify({ version: 1, config: JSON.parse(config) }));
   await page.getByRole('button', { name: 'Aplicar JSON' }).click();
   await expect(preview).toHaveAttribute('style', '');
-  await expect(page.getByRole('button', { name: 'Exportar CSS' })).toBeDisabled();
   // e o textarea passa a mostrar a config canônica, não o wrapper aplicado
   await expect(json).not.toHaveValue(/"version"/);
+
+  await expect(await openExportMenu(page)).toBeDisabled();
 });
 
 test('token de tema alterado aplica no preview e habilita Exportar CSS', async ({ page }) => {
-  const exportCss = page.getByRole('button', { name: 'Exportar CSS' });
-  await expect(exportCss).toBeDisabled();
+  await expect(await openExportMenu(page)).toBeDisabled();
+  await page.keyboard.press('Escape');
 
   await page.getByRole('tab', { name: 'Tema' }).click();
-  await page.getByLabel('Entre cartões').fill('24px');
+  // exato: o botão de restaurar do token também contém esse texto no aria-label
+  await page.getByLabel('Entre cartões', { exact: true }).fill('24px');
 
   await expect(page.locator('.mkbd-preview-board')).toHaveAttribute(
     'style',
     /--mkb-card-gap: 24px/,
   );
-  await expect(exportCss).toBeEnabled();
+  await expect(await openExportMenu(page)).toBeEnabled();
 });

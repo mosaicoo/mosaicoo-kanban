@@ -1,246 +1,321 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatExpansionModule } from '@angular/material/expansion';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 
-import {
-  BoardConfig,
-  KanbanGroupDef,
-  KanbanTransition,
-} from '@mosaicoo/kanban/core';
+import { BoardConfig, KanbanGroupDef, KanbanTransition } from '@mosaicoo/kanban/core';
 
 import { DesignerStore, DraftAxis } from './designer-store';
+import { MkbIcon } from './icon';
 
 type AxisKey = 'columns' | 'lanes';
 
 /**
  * Editor do PIPELINE: eixos (colunas/lanes — estáticos ou derivados),
- * regras de transição/nomeadas e ordenação. Todos os recursos flexíveis
- * do BoardConfig fora do cartão.
+ * regras de transição/nomeadas e ordenação.
+ *
+ * Visual: "linha de lista editável" do DS (§16 dos Componentes) — cada grupo
+ * é um card em grid com acento de cor, alça, campos outline e controles de
+ * ordem, como na tela 13a.
  */
 @Component({
   selector: 'mkb-pipeline-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    NgTemplateOutlet,
-    FormsModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatSlideToggleModule,
-    MatCheckboxModule,
-    MatButtonModule,
-    MatExpansionModule,
-  ],
+  imports: [NgTemplateOutlet, FormsModule, MkbIcon],
+  styleUrl: './designer.css',
   template: `
     <!-- ======================= COLUNAS ======================= -->
-    <h3 class="mkbd-h">Colunas</h3>
     <ng-container
       *ngTemplateOutlet="axisEditor; context: { axis: store.columnsAxis(), key: 'columns' }"
     />
 
-    <!-- ======================= LANES ========================= -->
-    <h3 class="mkbd-h">
-      Lanes (swimlanes)
-      <mat-slide-toggle
-        [ngModel]="!!store.lanesAxis()"
-        (ngModelChange)="toggleLanes($event)"
-        aria-label="Usar lanes"
-      />
-    </h3>
+    <!-- ======================== LANES ======================== -->
+    <div class="mkbd-feature">
+      <mkb-icon name="rows" />
+      <div>
+        <div class="mkbd-feature-title">Lanes (swimlanes)</div>
+        <div class="mkbd-feature-desc">Agrupa cartões em faixas horizontais por um eixo</div>
+      </div>
+      <label class="mkbd-switch">
+        <input
+          type="checkbox"
+          [ngModel]="!!store.lanesAxis()"
+          (ngModelChange)="toggleLanes($event)"
+          aria-label="Usar lanes"
+        />
+      </label>
+    </div>
     @if (store.lanesAxis(); as lanes) {
       <ng-container *ngTemplateOutlet="axisEditor; context: { axis: lanes, key: 'lanes' }" />
     }
 
     <!-- ================= EDITOR DE EIXO (template) ============ -->
     <ng-template #axisEditor let-axis="axis" let-key="key">
-      <div class="mkbd-row">
-        <mat-form-field appearance="outline" class="mkbd-slim">
-          <mat-label>Modo</mat-label>
-          <mat-select
+      <div class="mkbd-options">
+        <label class="mkbd-field mkbd-field-select">
+          <span class="mkbd-label">Modo</span>
+          <select
             [ngModel]="axis.groups ? 'static' : 'derived'"
             (ngModelChange)="setAxisMode(key, $event)"
           >
-            <mat-option value="static">Estático (grupos declarados)</mat-option>
-            <mat-option value="derived">Derivado (agrupamento dinâmico)</mat-option>
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field appearance="outline" class="mkbd-slim">
-          <mat-label>Campo do item</mat-label>
+            <option value="static">Estático (grupos)</option>
+            <option value="derived">Derivado (dinâmico)</option>
+          </select>
+        </label>
+        <label class="mkbd-field">
+          <span class="mkbd-label">Campo do item</span>
           <input
-            matInput
             [ngModel]="axis.field ?? ''"
             (ngModelChange)="setAxisProp(key, 'field', $event || undefined)"
             [placeholder]="key === 'columns' ? 'column' : 'lane'"
           />
-        </mat-form-field>
-        <mat-form-field appearance="outline" class="mkbd-slim">
-          <mat-label>Ordenar grupos</mat-label>
-          <mat-select
+        </label>
+        <label class="mkbd-field mkbd-field-select">
+          <span class="mkbd-label">Ordenar grupos</span>
+          <select
             [ngModel]="axis.sortGroups ?? ''"
             (ngModelChange)="setAxisProp(key, 'sortGroups', $event || undefined)"
           >
-            <mat-option value="">Ordem declarada / de aparição</mat-option>
-            <mat-option value="asc">Crescente</mat-option>
-            <mat-option value="desc">Decrescente</mat-option>
-          </mat-select>
-        </mat-form-field>
+            <option value="">Ordem declarada</option>
+            <option value="asc">Crescente</option>
+            <option value="desc">Decrescente</option>
+          </select>
+        </label>
         @if (axis.groups) {
-          <mat-slide-toggle
-            [ngModel]="axis.reorderable ?? false"
-            (ngModelChange)="setAxisProp(key, 'reorderable', $event || undefined)"
-          >
-            Reordenável (arrastar)
-          </mat-slide-toggle>
+          <label class="mkbd-switch mkbd-switch-boxed">
+            <input
+              type="checkbox"
+              [ngModel]="axis.reorderable ?? false"
+              (ngModelChange)="setAxisProp(key, 'reorderable', $event || undefined)"
+            />
+            Reordenável
+          </label>
         }
       </div>
 
       @if (axis.groups; as groups) {
-        <div class="mkbd-groups">
+        <div class="mkbd-section">
+          <span class="mkbd-overline">{{ key === 'columns' ? 'Colunas' : 'Lanes' }}</span>
+          <span class="mkbd-count">{{ groups.length }}</span>
+        </div>
+
+        <div class="mkbd-rows">
           @for (group of groups; track $index; let i = $index) {
-            <div class="mkbd-group">
-              <mat-form-field appearance="outline" class="mkbd-slim">
-                <mat-label>Id</mat-label>
-                <input matInput [ngModel]="group.id" (ngModelChange)="setGroup(key, i, 'id', $event)" />
-              </mat-form-field>
-              <mat-form-field appearance="outline" class="mkbd-slim">
-                <mat-label>Título</mat-label>
-                <input matInput [ngModel]="group.title ?? ''" (ngModelChange)="setGroup(key, i, 'title', $event || undefined)" />
-              </mat-form-field>
-              <label class="mkbd-color">
-                Cor
+            <div class="mkbd-row mkbd-row-group" [style.--mkbd-accent]="groupColor(group, i)">
+              <span class="mkbd-handle" aria-hidden="true"><mkb-icon name="drag" /></span>
+
+              <label class="mkbd-field mkbd-field-mono">
+                <span class="mkbd-label">Id</span>
+                <input [ngModel]="group.id" (ngModelChange)="setGroup(key, i, 'id', $event)" />
+              </label>
+
+              <label class="mkbd-field">
+                <span class="mkbd-label">Título</span>
                 <input
-                  type="color"
-                  [ngModel]="groupColor(group)"
-                  (ngModelChange)="setGroupColor(key, i, $event)"
+                  [ngModel]="group.title ?? ''"
+                  (ngModelChange)="setGroup(key, i, 'title', $event || undefined)"
                 />
               </label>
-              <mat-form-field appearance="outline" class="mkbd-tiny">
-                <mat-label>WIP</mat-label>
+
+              <label class="mkbd-swatch" [title]="'Cor de ' + (group.title ?? group.id)">
                 <input
-                  matInput
+                  type="color"
+                  [ngModel]="groupColor(group, i)"
+                  (ngModelChange)="setGroupColor(key, i, $event)"
+                  [attr.aria-label]="'Cor de ' + (group.title ?? group.id)"
+                />
+                <span [style.background]="groupColor(group, i)"></span>
+              </label>
+
+              <label class="mkbd-field mkbd-field-optional">
+                <span class="mkbd-label">WIP</span>
+                <input
                   type="number"
                   min="0"
+                  placeholder="∞"
                   [ngModel]="group.limit ?? null"
                   (ngModelChange)="setGroup(key, i, 'limit', $event === null || $event === '' ? undefined : +$event)"
                 />
-              </mat-form-field>
-              <mat-checkbox
-                [ngModel]="group.locked ?? false"
-                (ngModelChange)="setGroup(key, i, 'locked', $event || undefined)"
-              >
-                Travado
-              </mat-checkbox>
-              <span class="mkbd-spacer"></span>
-              <button matIconButton type="button" (click)="moveGroup(key, i, -1)" [disabled]="i === 0" aria-label="Subir">↑</button>
-              <button matIconButton type="button" (click)="moveGroup(key, i, 1)" [disabled]="i === groups.length - 1" aria-label="Descer">↓</button>
-              <button matIconButton type="button" (click)="removeGroup(key, i)" aria-label="Remover grupo">✕</button>
+              </label>
+
+              <div class="mkbd-row-ctrls">
+                <label class="mkbd-check">
+                  <input
+                    type="checkbox"
+                    [ngModel]="group.locked ?? false"
+                    (ngModelChange)="setGroup(key, i, 'locked', $event || undefined)"
+                  />
+                  Travado
+                </label>
+                <button
+                  class="mkbd-icon-btn"
+                  type="button"
+                  (click)="moveGroup(key, i, -1)"
+                  [disabled]="i === 0"
+                  aria-label="Mover para cima"
+                >
+                  <mkb-icon name="up" />
+                </button>
+                <button
+                  class="mkbd-icon-btn"
+                  type="button"
+                  (click)="moveGroup(key, i, 1)"
+                  [disabled]="i === groups.length - 1"
+                  aria-label="Mover para baixo"
+                >
+                  <mkb-icon name="down" />
+                </button>
+                <button
+                  class="mkbd-icon-btn mkbd-icon-btn-danger"
+                  type="button"
+                  (click)="removeGroup(key, i)"
+                  aria-label="Remover grupo"
+                >
+                  <mkb-icon name="close" />
+                </button>
+              </div>
             </div>
           }
-          <button matButton type="button" (click)="addGroup(key)">+ Adicionar {{ key === 'columns' ? 'coluna' : 'lane' }}</button>
         </div>
+
+        <button class="mkbd-add" type="button" (click)="addGroup(key)">
+          <mkb-icon name="add" />
+          Adicionar {{ key === 'columns' ? 'coluna' : 'lane' }}
+        </button>
       }
     </ng-template>
 
     <!-- ======================= REGRAS ========================= -->
-    <h3 class="mkbd-h">Regras de transição (colunas)</h3>
+    <div class="mkbd-section">
+      <span class="mkbd-overline">Regras de transição</span>
+      @if (transitions().length) {
+        <span class="mkbd-count">{{ transitions().length }}</span>
+      }
+    </div>
     <p class="mkbd-hint">
-      Sem linhas = qualquer transição é permitida. Com linhas, SÓ as listadas passam.
+      Sem regras = qualquer transição é permitida. Com regras, só as listadas passam.
     </p>
-    @for (t of transitions(); track $index; let i = $index) {
-      <div class="mkbd-row">
-        <mat-form-field appearance="outline" class="mkbd-slim">
-          <mat-label>De</mat-label>
-          <mat-select [ngModel]="fromOf(t)" (ngModelChange)="setTransition(i, 'from', $event)">
-            <mat-option value="*">Qualquer</mat-option>
-            @for (id of columnIds(); track id) {
-              <mat-option [value]="id">{{ id }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field appearance="outline" class="mkbd-grow">
-          <mat-label>Para</mat-label>
-          <mat-select multiple [ngModel]="toOf(t)" (ngModelChange)="setTransition(i, 'to', $event)">
-            @for (id of columnIds(); track id) {
-              <mat-option [value]="id">{{ id }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <button matIconButton type="button" (click)="removeTransition(i)" aria-label="Remover transição">✕</button>
+
+    @if (transitions().length) {
+      <div class="mkbd-rows">
+        @for (t of transitions(); track $index; let i = $index) {
+          <div class="mkbd-row mkbd-row-rule">
+            <label class="mkbd-field mkbd-field-select">
+              <span class="mkbd-label">De</span>
+              <select [ngModel]="fromOf(t)" (ngModelChange)="setTransition(i, 'from', $event)">
+                <option value="*">Qualquer</option>
+                @for (id of columnIds(); track id) {
+                  <option [value]="id">{{ id }}</option>
+                }
+              </select>
+            </label>
+            <label class="mkbd-field mkbd-field-select">
+              <span class="mkbd-label">Para</span>
+              <select multiple [ngModel]="toOf(t)" (ngModelChange)="setTransition(i, 'to', $event)">
+                @for (id of columnIds(); track id) {
+                  <option [value]="id">{{ id }}</option>
+                }
+              </select>
+            </label>
+            <button
+              class="mkbd-icon-btn mkbd-icon-btn-danger"
+              type="button"
+              (click)="removeTransition(i)"
+              aria-label="Remover transição"
+            >
+              <mkb-icon name="close" />
+            </button>
+          </div>
+        }
       </div>
     }
-    <button matButton type="button" (click)="addTransition()">+ Adicionar transição</button>
+    <button class="mkbd-btn mkbd-btn-outline mkbd-btn-block" type="button" (click)="addTransition()">
+      <mkb-icon name="add" />
+      Adicionar transição
+    </button>
 
-    <div class="mkbd-row mkbd-mt">
-      <mat-form-field appearance="outline" class="mkbd-grow">
-        <mat-label>Regras nomeadas de cartão (rule:*)</mat-label>
+    <div class="mkbd-section">
+      <span class="mkbd-overline">Regras nomeadas</span>
+    </div>
+    <p class="mkbd-hint">Os nomes referenciam código registrado pelo host no KanbanRegistry.</p>
+    <div class="mkbd-stack">
+      <label class="mkbd-field mkbd-field-grow">
+        <span class="mkbd-label">Regras de cartão (rule:*)</span>
         <input
-          matInput
           [ngModel]="namesOf('rules')"
           (ngModelChange)="setNames('rules', $event)"
           placeholder="rule:berco-livre, rule:sla"
         />
-      </mat-form-field>
-      <mat-form-field appearance="outline" class="mkbd-grow">
-        <mat-label>Regras nomeadas de itens (entryRules)</mat-label>
-        <input matInput [ngModel]="namesOf('entryRules')" (ngModelChange)="setNames('entryRules', $event)" />
-      </mat-form-field>
+      </label>
+      <label class="mkbd-field mkbd-field-grow">
+        <span class="mkbd-label">Regras de itens (entryRules)</span>
+        <input [ngModel]="namesOf('entryRules')" (ngModelChange)="setNames('entryRules', $event)" />
+      </label>
     </div>
-    <p class="mkbd-hint">Os nomes referenciam código registrado pelo host no KanbanRegistry.</p>
 
     <!-- ================== ORDENAÇÃO / GERAL ==================== -->
-    <h3 class="mkbd-h">Ordenação e geral</h3>
-    <div class="mkbd-row">
-      <mat-slide-toggle [ngModel]="!!config().sort" (ngModelChange)="toggleSort($event)">
+    <div class="mkbd-section">
+      <span class="mkbd-overline">Ordenação e geral</span>
+    </div>
+    <div class="mkbd-stack">
+      <label class="mkbd-switch mkbd-switch-boxed">
+        <input type="checkbox" [ngModel]="!!config().sort" (ngModelChange)="toggleSort($event)" />
         Ordenar itens por campo
-      </mat-slide-toggle>
+      </label>
       @if (config().sort; as sort) {
-        <mat-form-field appearance="outline" class="mkbd-slim">
-          <mat-label>Campo</mat-label>
-          <input matInput [ngModel]="sort.field" (ngModelChange)="setSort('field', $event)" />
-        </mat-form-field>
-        <mat-form-field appearance="outline" class="mkbd-slim">
-          <mat-label>Direção</mat-label>
-          <mat-select [ngModel]="sort.direction ?? 'asc'" (ngModelChange)="setSort('direction', $event)">
-            <mat-option value="asc">Crescente</mat-option>
-            <mat-option value="desc">Decrescente</mat-option>
-          </mat-select>
-        </mat-form-field>
+        <label class="mkbd-field">
+          <span class="mkbd-label">Campo</span>
+          <input [ngModel]="sort.field" (ngModelChange)="setSort('field', $event)" />
+        </label>
+        <label class="mkbd-field mkbd-field-select">
+          <span class="mkbd-label">Direção</span>
+          <select [ngModel]="sort.direction ?? 'asc'" (ngModelChange)="setSort('direction', $event)">
+            <option value="asc">Crescente</option>
+            <option value="desc">Decrescente</option>
+          </select>
+        </label>
       }
-      <mat-slide-toggle
-        [ngModel]="config().readOnly ?? false"
-        (ngModelChange)="setReadOnly($event)"
-      >
+      <label class="mkbd-switch mkbd-switch-boxed">
+        <input
+          type="checkbox"
+          [ngModel]="config().readOnly ?? false"
+          (ngModelChange)="setReadOnly($event)"
+        />
         Somente leitura
-      </mat-slide-toggle>
+      </label>
     </div>
   `,
   styles: `
     :host { display: block; }
-    .mkbd-h { margin: 18px 0 8px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 12px; }
-    .mkbd-h:first-child { margin-top: 0; }
-    .mkbd-hint { margin: 0 0 8px; font-size: 11.5px; color: var(--mkb-muted, #6f6a7c); }
-    .mkbd-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    .mkbd-mt { margin-top: 10px; }
-    .mkbd-groups { display: flex; flex-direction: column; gap: 4px; }
-    .mkbd-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 4px 8px; border: 1px dashed var(--mkb-border, #e3e0ea); border-radius: 8px; }
-    .mkbd-slim { width: 170px; }
-    .mkbd-tiny { width: 90px; }
-    .mkbd-grow { flex: 1; min-width: 200px; }
-    .mkbd-spacer { flex: 1; }
-    .mkbd-color { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--mkb-muted, #6f6a7c); }
-    .mkbd-color input { width: 34px; height: 28px; border: none; background: none; padding: 0; cursor: pointer; }
+    /* grade da linha: alça · id · título · cor · WIP · controles (§16) */
+    .mkbd-row-group {
+      grid-template-columns: 22px minmax(0, 1.1fr) minmax(0, 1.3fr) 42px 76px auto;
+    }
+    .mkbd-row-rule {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto;
+      border-left-color: var(--mkbd-border-strong);
+    }
+    .mkbd-row-rule select[multiple] {
+      height: 100%;
+      padding: 4px 0;
+      font-size: 12px;
+    }
+    .mkbd-btn-block { margin-top: 4px; }
+
+    /* Abaixo de md a linha vira card empilhado (nota de responsividade §16). */
+    @media (max-width: 720px) {
+      .mkbd-row-group {
+        grid-template-columns: 22px minmax(0, 1fr) 42px 76px;
+      }
+      .mkbd-row-group .mkbd-row-ctrls { grid-column: 1 / -1; justify-content: flex-end; }
+    }
   `,
 })
 export class MkbPipelineEditor {
   protected readonly store = inject(DesignerStore);
   protected readonly config = this.store.config;
+
+  /** Cor default por posição — a paleta de dados do DS (--viz-*). */
+  private static readonly PALETTE = ['#6f6a7c', '#2264c4', '#9a6b00', '#2e7d32', '#c62828', '#00897b'];
 
   protected columnIds(): string[] {
     return (this.store.columnsAxis().groups ?? []).map((g) => g.id);
@@ -288,9 +363,13 @@ export class MkbPipelineEditor {
     });
   }
 
-  protected groupColor(group: KanbanGroupDef): string {
-    const c = group.meta?.['color'];
-    return typeof c === 'string' ? c : '#efedf3';
+  /** Cor do grupo: `meta.color` do host ou a cor default da POSIÇÃO na lista
+   * (só exibição — nada é gravado na config até o usuário escolher uma cor). */
+  protected groupColor(group: KanbanGroupDef, index = 0): string {
+    const color = group.meta?.['color'];
+    if (typeof color === 'string') return color;
+    const palette = MkbPipelineEditor.PALETTE;
+    return palette[index % palette.length]!;
   }
 
   protected setGroupColor(key: AxisKey, index: number, color: string): void {
@@ -304,7 +383,7 @@ export class MkbPipelineEditor {
   protected addGroup(key: AxisKey): void {
     this.store.update((d) => {
       const groups = this.draftAxis(d, key).groups;
-      groups?.push({ id: `grupo-${(groups.length + 1)}` });
+      groups?.push({ id: `grupo-${groups.length + 1}` });
     });
   }
 

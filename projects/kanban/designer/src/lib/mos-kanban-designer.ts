@@ -9,7 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatTabsModule } from '@angular/material/tabs';
 
 import { BoardConfig, KanbanRegistry, ValidationIssue } from '@mosaicoo/kanban/core';
@@ -18,6 +18,7 @@ import { MosKanbanBoard } from '@mosaicoo/kanban/ui';
 import { MkbCardEditor } from './card-editor';
 import { MkbDataEditor } from './data-editor';
 import { DesignerStore, KanbanDesignTheme } from './designer-store';
+import { MkbIcon } from './icon';
 import { MkbPipelineEditor } from './pipeline-editor';
 import { MkbThemeEditor } from './theme-editor';
 
@@ -25,8 +26,10 @@ import { MkbThemeEditor } from './theme-editor';
  * Designer do Board — tela OPT-IN (entry point isolado
  * `@mosaicoo/kanban/designer`): edita visualmente o BoardConfig (pipeline,
  * cartão, dados, tema) com preview ao vivo e importa/exporta no formato que
- * o kanban consome em runtime. Exige @angular/material + @angular/forms
- * (peers opcionais do pacote — quem não usa o designer não paga por eles).
+ * o kanban consome em runtime.
+ *
+ * Visual: linguagem do Mosaicoo Design System (tela 13a dos Layouts). Os
+ * tokens caem no DS do host quando embarcado — ver designer.css.
  */
 @Component({
   selector: 'mos-kanban-designer',
@@ -34,78 +37,131 @@ import { MkbThemeEditor } from './theme-editor';
   providers: [DesignerStore],
   imports: [
     MatTabsModule,
-    MatButtonModule,
+    MatMenuModule,
+    MkbIcon,
     MosKanbanBoard,
     MkbPipelineEditor,
     MkbCardEditor,
     MkbDataEditor,
     MkbThemeEditor,
   ],
+  styleUrl: './designer.css',
   template: `
     <div class="mkbd-toolbar">
-      <span class="mkbd-title">Designer do Board</span>
+      <h2 class="mkbd-title">Designer do Board</h2>
       @if (store.errors().length; as count) {
-        <span class="mkbd-chip mkbd-chip-error" role="status">{{ count }} erro(s)</span>
+        <span class="mkbd-chip mkbd-chip-error" role="status">
+          <mkb-icon name="alert-circle" />
+          {{ count }} erro(s)
+        </span>
       } @else {
-        <span class="mkbd-chip mkbd-chip-ok" role="status">Config válida</span>
+        <span class="mkbd-chip mkbd-chip-ok" role="status">
+          <mkb-icon name="check-circle" />
+          Config válida
+        </span>
       }
-      <span class="mkbd-spacer"></span>
-      <button matButton type="button" (click)="fileInput.click()">Importar</button>
-      <input
-        #fileInput
-        type="file"
-        accept=".json,application/json"
-        hidden
-        (change)="onImportFile($event)"
-      />
-      <button matButton type="button" (click)="exportConfig()">Exportar config</button>
-      <button matButton type="button" (click)="exportDesign()">Exportar design</button>
-      <button matButton type="button" (click)="exportCss()" [disabled]="!hasTheme()">Exportar CSS</button>
-      @if (storageKey()) {
-        <button matButton type="button" (click)="clearDraft()">Limpar rascunho</button>
-      }
+
+      <div class="mkbd-toolbar-actions">
+        <button class="mkbd-btn mkbd-btn-outline" type="button" (click)="fileInput.click()">
+          <mkb-icon name="upload" />
+          Importar
+        </button>
+        <input
+          #fileInput
+          type="file"
+          accept=".json,application/json"
+          hidden
+          (change)="onImportFile($event)"
+        />
+
+        <button class="mkbd-btn mkbd-btn-tonal" type="button" [matMenuTriggerFor]="exportMenu">
+          <mkb-icon name="download" />
+          Exportar
+          <mkb-icon name="expand" />
+        </button>
+        <mat-menu #exportMenu="matMenu">
+          <button mat-menu-item type="button" (click)="exportConfig()">
+            <span class="mkbd-menu-item">
+              <strong>Exportar config</strong>
+              <small>BoardConfig — o que o runtime consome</small>
+            </span>
+          </button>
+          <button mat-menu-item type="button" (click)="exportDesign()">
+            <span class="mkbd-menu-item">
+              <strong>Exportar design</strong>
+              <small>Config + tema, para reabrir aqui</small>
+            </span>
+          </button>
+          <button mat-menu-item type="button" [disabled]="!hasTheme()" (click)="exportCss()">
+            <span class="mkbd-menu-item">
+              <strong>Exportar CSS</strong>
+              <small>Só os tokens alterados</small>
+            </span>
+          </button>
+        </mat-menu>
+
+        @if (storageKey()) {
+          <span class="mkbd-toolbar-sep"></span>
+          <button class="mkbd-btn mkbd-btn-danger" type="button" (click)="clearDraft()">
+            <mkb-icon name="trash" />
+            Limpar rascunho
+          </button>
+        }
+      </div>
     </div>
 
     @if (importErrors().length) {
-      <div class="mkbd-import-errors" role="alert">
-        <strong>Importação rejeitada:</strong>
-        <ul>
-          @for (issue of importErrors(); track $index) {
-            <li><code>{{ issue.path }}</code> {{ issue.message }}</li>
-          }
-        </ul>
-        <button matButton type="button" (click)="importErrors.set([])">Fechar</button>
+      <div class="mkbd-banner" role="alert">
+        <mkb-icon name="alert-circle" />
+        <div>
+          <strong>Importação rejeitada</strong>
+          <ul>
+            @for (issue of importErrors(); track $index) {
+              <li><code>{{ issue.path }}</code> {{ issue.message }}</li>
+            }
+          </ul>
+        </div>
+        <button class="mkbd-icon-btn" type="button" (click)="importErrors.set([])" aria-label="Fechar aviso">
+          <mkb-icon name="close" />
+        </button>
       </div>
     }
 
     <div class="mkbd-body">
       <div class="mkbd-editors">
-        <mat-tab-group stretchTabs="false" animationDuration="0ms">
-          <mat-tab label="Pipeline"><mkb-pipeline-editor /></mat-tab>
-          <mat-tab label="Cartão"><mkb-card-editor /></mat-tab>
-          <mat-tab label="Dados"><mkb-data-editor /></mat-tab>
-          <mat-tab label="Tema"><mkb-theme-editor /></mat-tab>
+        <mat-tab-group class="mkbd-tabs" stretchTabs="false" animationDuration="0ms">
+          <mat-tab label="Pipeline">
+            <div class="mkbd-pane"><mkb-pipeline-editor /></div>
+          </mat-tab>
+          <mat-tab label="Cartão">
+            <div class="mkbd-pane"><mkb-card-editor /></div>
+          </mat-tab>
+          <mat-tab label="Dados">
+            <div class="mkbd-pane"><mkb-data-editor /></div>
+          </mat-tab>
+          <mat-tab label="Tema">
+            <div class="mkbd-pane"><mkb-theme-editor /></div>
+          </mat-tab>
           <mat-tab label="JSON">
-            <p class="mkbd-hint">
-              BoardConfig ao vivo. Edite e aplique — inválido não substitui o design atual.
-            </p>
-            <textarea
-              class="mkbd-json"
-              rows="24"
-              spellcheck="false"
-              [value]="store.exportConfigJson()"
-              #jsonArea
-            ></textarea>
-            <button matButton type="button" (click)="applyJson(jsonArea)">Aplicar JSON</button>
+            <div class="mkbd-pane">
+              <p class="mkbd-hint">
+                BoardConfig ao vivo. Edite e aplique — inválido não substitui o design atual.
+              </p>
+              <textarea class="mkbd-json" rows="22" spellcheck="false" [value]="store.exportConfigJson()" #jsonArea></textarea>
+              <button class="mkbd-btn mkbd-btn-outline" type="button" (click)="applyJson(jsonArea)">
+                Aplicar JSON
+              </button>
+            </div>
           </mat-tab>
         </mat-tab-group>
       </div>
 
       <div class="mkbd-preview">
         <div class="mkbd-preview-head">
-          <span>Preview ao vivo</span>
+          <mkb-icon name="eye" class="mkbd-preview-eye" />
+          <span class="mkbd-overline">Preview ao vivo</span>
           @if (store.errors().length) {
-            <span class="mkbd-hint">mostrando a última config válida</span>
+            <span class="mkbd-hint mkbd-preview-note">mostrando a última config válida</span>
           }
         </div>
         @if (store.errors().length) {
@@ -122,24 +178,160 @@ import { MkbThemeEditor } from './theme-editor';
     </div>
   `,
   styles: `
-    :host { display: flex; flex-direction: column; height: 100%; min-height: 0; font-family: var(--mkb-font, inherit); }
-    .mkbd-toolbar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--mkb-border, #e3e0ea); flex-wrap: wrap; }
-    .mkbd-title { font-size: 14px; font-weight: 600; }
-    .mkbd-chip { font-size: 11px; padding: 2px 10px; border-radius: 999px; }
-    .mkbd-chip-ok { background: color-mix(in srgb, var(--mkb-success, #1b6e3c) 12%, transparent); color: var(--mkb-success, #1b6e3c); }
-    .mkbd-chip-error { background: color-mix(in srgb, var(--mkb-danger, #b3261e) 12%, transparent); color: var(--mkb-danger, #b3261e); }
-    .mkbd-spacer { flex: 1; }
-    .mkbd-import-errors { margin: 8px 12px; padding: 8px 12px; border: 1px solid var(--mkb-danger, #b3261e); border-radius: 8px; font-size: 12px; }
-    .mkbd-import-errors ul { margin: 4px 0; padding-left: 18px; }
+    :host {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+      background: var(--mkbd-surface);
+    }
+
+    /* ---- sub-header ---- */
+    .mkbd-toolbar {
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 14px 20px 12px;
+      background: var(--mkbd-panel);
+      border-bottom: 1px solid var(--mkbd-border-soft);
+    }
+    .mkbd-title {
+      margin: 0;
+      font: 500 17px var(--mkbd-font);
+      letter-spacing: -0.2px;
+    }
+    .mkbd-toolbar-actions {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .mkbd-toolbar-sep {
+      width: 1px;
+      height: 26px;
+      background: var(--mkbd-border);
+    }
+    .mkbd-menu-item {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.35;
+    }
+    .mkbd-menu-item strong { font: 500 13px var(--mkbd-font); }
+    .mkbd-menu-item small { font-size: 11px; color: var(--mkbd-muted); }
+
+    /* ---- banner de erro de importação ---- */
+    .mkbd-banner {
+      flex: none;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 12px 20px 0;
+      padding: 12px 14px;
+      border: 1px solid var(--mkbd-error);
+      border-radius: var(--mkbd-radius-lg);
+      background: var(--mkbd-error-container);
+      color: var(--mkbd-error);
+      font-size: 12px;
+    }
+    .mkbd-banner > mkb-icon { font-size: 20px; margin-top: 1px; }
+    .mkbd-banner ul { margin: 4px 0 0; padding-left: 18px; }
+    .mkbd-banner strong { font: 500 13px var(--mkbd-font); }
+    .mkbd-banner > .mkbd-icon-btn { margin-left: auto; color: inherit; }
+
+    /* ---- corpo ---- */
     .mkbd-body { display: flex; flex: 1; min-height: 0; }
-    .mkbd-editors { flex: 1 1 46%; min-width: 340px; overflow: auto; padding: 8px 12px 24px; border-right: 1px solid var(--mkb-border, #e3e0ea); }
-    .mkbd-preview { flex: 1 1 54%; min-width: 0; display: flex; flex-direction: column; }
-    .mkbd-preview-head { display: flex; align-items: baseline; gap: 10px; padding: 8px 12px 4px; font-size: 12px; font-weight: 600; }
-    .mkbd-preview-board { flex: 1; min-height: 0; overflow: auto; }
-    .mkbd-issues { margin: 0 12px 6px; padding: 6px 12px 6px 26px; font-size: 12px; color: var(--mkb-danger, #b3261e); border: 1px dashed var(--mkb-danger, #b3261e); border-radius: 8px; }
-    .mkbd-hint { font-size: 11.5px; color: var(--mkb-muted, #6f6a7c); }
-    .mkbd-json { width: 100%; font-family: ui-monospace, monospace; font-size: 12px; border: 1px solid var(--mkb-border, #e3e0ea); border-radius: 8px; padding: 8px; box-sizing: border-box; }
-    @media (max-width: 900px) { .mkbd-body { flex-direction: column; } .mkbd-editors { border-right: none; border-bottom: 1px solid var(--mkb-border, #e3e0ea); } }
+    .mkbd-editors {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: var(--mkbd-canvas);
+      border-right: 1px solid var(--mkbd-border);
+    }
+    .mkbd-pane { padding: 18px 20px 28px; }
+
+    /* ---- tabs no padrão M3 do DS ---- */
+    /* O tema M3 do host define a paleta do Material; aqui as tabs são
+     * alinhadas ao DS por SELETOR (os tokens --mat-tab-* variam por versão,
+     * o nome de classe MDC é o contrato estável). */
+    .mkbd-tabs { flex: 1; min-height: 0; }
+    .mkbd-tabs ::ng-deep .mat-mdc-tab-header {
+      background: var(--mkbd-panel);
+      padding: 0 12px;
+      flex: none;
+      border-bottom: 1px solid var(--mkbd-border-soft);
+    }
+    .mkbd-tabs ::ng-deep .mat-mdc-tab { min-width: 0; padding: 0 14px; }
+    .mkbd-tabs ::ng-deep .mdc-tab__text-label {
+      font: 500 13.5px var(--mkbd-font);
+      letter-spacing: 0;
+      color: var(--mkbd-muted);
+      transition: color var(--mkbd-dur) var(--mkbd-ease);
+    }
+    .mkbd-tabs ::ng-deep .mdc-tab--active .mdc-tab__text-label { color: var(--mkbd-primary); }
+    .mkbd-tabs ::ng-deep .mdc-tab-indicator__content--underline {
+      border-top-width: 3px;
+      border-radius: 3px 3px 0 0;
+      border-color: var(--mkbd-primary);
+    }
+    .mkbd-tabs ::ng-deep .mat-mdc-tab-body-wrapper { flex: 1; min-height: 0; }
+    .mkbd-tabs ::ng-deep .mat-mdc-tab-body-content { overflow: auto; }
+
+    /* ---- preview ---- */
+    .mkbd-preview {
+      flex: none;
+      width: clamp(360px, 42%, 560px);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: var(--mkbd-surface);
+    }
+    .mkbd-preview-head {
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 18px 10px;
+    }
+    .mkbd-preview-eye { font-size: 16px; color: var(--mkbd-success); }
+    .mkbd-preview-note { margin: 0; text-transform: none; }
+    .mkbd-preview-board { flex: 1; min-height: 0; overflow: auto; padding: 0 18px 16px; }
+    /* o board se dimensiona pelo conteúdo; no preview ele ocupa o painel */
+    .mkbd-preview-board > mos-kanban-board { display: block; height: 100%; }
+    .mkbd-issues {
+      margin: 0 18px 8px;
+      padding: 8px 12px 8px 26px;
+      font-size: 11.5px;
+      color: var(--mkbd-error);
+      background: var(--mkbd-error-container);
+      border-radius: var(--mkbd-radius-md);
+    }
+    .mkbd-issues code, .mkbd-banner code { font-family: var(--mkbd-font-mono); }
+
+    /* ---- aba JSON ---- */
+    .mkbd-json {
+      display: block;
+      width: 100%;
+      margin-bottom: 12px;
+      padding: 12px;
+      border: 1px solid var(--mkbd-border-strong);
+      border-radius: var(--mkbd-radius-md);
+      background: var(--mkbd-panel);
+      color: var(--mkbd-fg);
+      font: 400 12px/1.5 var(--mkbd-font-mono);
+      box-sizing: border-box;
+      resize: vertical;
+    }
+    .mkbd-json:focus-visible { outline: none; border-color: var(--mkbd-primary); box-shadow: var(--mkbd-focus-ring); }
+
+    @media (max-width: 900px) {
+      .mkbd-body { flex-direction: column; }
+      .mkbd-editors { border-right: none; border-bottom: 1px solid var(--mkbd-border); }
+      .mkbd-preview { width: auto; flex: 1; }
+    }
   `,
 })
 export class MosKanbanDesigner implements OnDestroy {

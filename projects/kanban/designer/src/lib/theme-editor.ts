@@ -1,11 +1,9 @@
 import { FormsModule } from '@angular/forms';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 
 import { TOKEN_GROUPS, TokenDef } from './design-meta';
 import { DesignerStore } from './designer-store';
+import { MkbIcon } from './icon';
 
 /**
  * Editor de TEMA: personaliza os tokens --mkb-* (espaçamento, cores, forma).
@@ -15,69 +13,106 @@ import { DesignerStore } from './designer-store';
 @Component({
   selector: 'mkb-theme-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, MatFormFieldModule, MatInputModule, MatButtonModule],
+  imports: [FormsModule, MkbIcon],
+  styleUrl: './designer.css',
   template: `
     <p class="mkbd-hint">
       Só o que você ALTERAR entra na exportação; o resto herda o default do
       pacote e os tokens do Design System do host.
     </p>
+
     @for (group of groups; track group.label) {
-      <h3 class="mkbd-h">{{ group.label }}</h3>
-      <div class="mkbd-grid">
+      <div class="mkbd-section">
+        <span class="mkbd-overline">{{ group.label }}</span>
+        @if (changedIn(group.label); as n) {
+          <span class="mkbd-count">{{ n }}</span>
+        }
+      </div>
+
+      <div class="mkbd-tokens">
         @for (def of group.tokens; track def.token) {
           <div class="mkbd-token" [class.mkbd-token-changed]="isChanged(def)">
             @if (def.kind === 'color') {
-              <label class="mkbd-color">
+              <label class="mkbd-swatch">
                 <input
                   type="color"
                   [ngModel]="valueOf(def)"
                   (ngModelChange)="store.setToken(def.token, $event)"
                   [attr.aria-label]="def.label"
                 />
-                <span>
-                  <strong>{{ def.label }}</strong>
-                  <code>{{ def.token }}</code>
-                </span>
+                <span [style.background]="valueOf(def)"></span>
               </label>
+              <span class="mkbd-token-text">
+                <span class="mkbd-token-label">{{ def.label }}</span>
+                <code>{{ def.token }}</code>
+              </span>
             } @else {
-              <mat-form-field appearance="outline" class="mkbd-field">
-                <mat-label>{{ def.label }}</mat-label>
+              <label class="mkbd-field mkbd-field-grow">
+                <span class="mkbd-label">{{ def.label }}</span>
                 <input
-                  matInput
                   [ngModel]="valueOf(def)"
                   (ngModelChange)="store.setToken(def.token, $event)"
                   [placeholder]="def.default"
                 />
-                <mat-hint><code>{{ def.token }}</code></mat-hint>
-              </mat-form-field>
+              </label>
+              <code class="mkbd-token-code">{{ def.token }}</code>
             }
-            @if (isChanged(def)) {
-              <button matIconButton type="button" (click)="store.setToken(def.token, '')" [attr.aria-label]="'Restaurar ' + def.label">↺</button>
-            }
+
+            <button
+              class="mkbd-icon-btn"
+              type="button"
+              (click)="store.setToken(def.token, '')"
+              [disabled]="!isChanged(def)"
+              [attr.aria-label]="'Restaurar ' + def.label"
+            >
+              <mkb-icon name="reset" />
+            </button>
           </div>
         }
       </div>
     }
-    <div class="mkbd-actions">
-      <button matButton type="button" (click)="store.resetTheme()" [disabled]="!changedCount()">
+
+    <div class="mkbd-theme-actions">
+      <button class="mkbd-btn mkbd-btn-outline" type="button" (click)="store.resetTheme()" [disabled]="!changedCount()">
+        <mkb-icon name="reset" />
         Restaurar todos os defaults
       </button>
-      <span class="mkbd-hint">{{ changedCount() }} token(s) alterado(s)</span>
+      <span class="mkbd-hint mkbd-theme-count">{{ changedCount() }} token(s) alterado(s)</span>
     </div>
   `,
   styles: `
     :host { display: block; }
-    .mkbd-h { margin: 18px 0 8px; font-size: 13px; font-weight: 600; }
-    .mkbd-hint { font-size: 11.5px; color: var(--mkb-muted, #6f6a7c); margin: 0; }
-    .mkbd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px 14px; }
-    .mkbd-token { display: flex; align-items: center; gap: 6px; border-radius: 8px; padding: 2px 6px; }
-    .mkbd-token-changed { background: color-mix(in srgb, var(--mkb-accent, #5e35b1) 8%, transparent); }
-    .mkbd-field { width: 100%; }
-    .mkbd-color { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 4px 0; }
-    .mkbd-color input { width: 34px; height: 28px; border: none; background: none; padding: 0; cursor: pointer; }
-    .mkbd-color span { display: flex; flex-direction: column; font-size: 12px; }
-    .mkbd-color code, .mkbd-field code { font-size: 10.5px; color: var(--mkb-muted, #6f6a7c); }
-    .mkbd-actions { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+    .mkbd-tokens {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px 16px;
+    }
+    .mkbd-token {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 8px;
+      border: 1px solid transparent;
+      border-radius: var(--mkbd-radius-md);
+      min-width: 0;
+    }
+    .mkbd-token-changed {
+      border-color: var(--mkbd-primary-outline);
+      background: var(--mkbd-primary-soft);
+    }
+    .mkbd-token-text { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+    .mkbd-token-label { font-size: 12.5px; }
+    .mkbd-token code, .mkbd-token-code {
+      font: 500 10px var(--mkbd-font-mono);
+      color: var(--mkbd-muted-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mkbd-token-code { width: 92px; flex: none; }
+    .mkbd-token > .mkbd-icon-btn { margin-left: auto; }
+    .mkbd-theme-actions { display: flex; align-items: center; gap: 12px; margin-top: 20px; }
+    .mkbd-theme-count { margin: 0; }
   `,
 })
 export class MkbThemeEditor {
@@ -90,6 +125,12 @@ export class MkbThemeEditor {
 
   protected isChanged(def: TokenDef): boolean {
     return def.token in this.store.theme();
+  }
+
+  /** Quantos tokens do grupo estão alterados (0 = não mostra contador). */
+  protected changedIn(label: string): number {
+    const group = this.groups.find((g) => g.label === label);
+    return group?.tokens.filter((t) => this.isChanged(t)).length ?? 0;
   }
 
   protected changedCount(): number {
