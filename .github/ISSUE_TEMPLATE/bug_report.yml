@@ -1,0 +1,60 @@
+name: Relatar bug
+description: Algo não funciona como esperado no board ou no designer.
+labels: ['bug', 'triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por relatar. **Não** use este formulário para vulnerabilidades
+        de segurança — siga o [SECURITY.md](../blob/main/SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: Versão do @mosaicoo/kanban
+      placeholder: ex. 0.3.0
+    validations:
+      required: true
+  - type: dropdown
+    id: entrypoint
+    attributes:
+      label: Entry point afetado
+      options:
+        - core (headless)
+        - ui (board)
+        - adapters
+        - designer
+        - não sei
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: O que aconteceu
+      description: Comportamento observado e o que você esperava.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Passos para reproduzir
+      description: Se possível, uma BoardConfig mínima que reproduz o problema.
+      placeholder: |
+        1. Monto o board com esta config…
+        2. Arrasto…
+        3. Erro…
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Ambiente
+      placeholder: Angular 21.x, navegador, SO…
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Confirmações
+      options:
+        - label: Procurei nas issues existentes e este bug ainda não foi relatado.
+          required: true
+        - label: Este relato não contém segredos nem dados reais de clientes.
+          required: true

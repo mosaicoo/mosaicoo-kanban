@@ -29,6 +29,16 @@ yarn-error.log
 !.vscode/mcp.json
 .history/*
 
+# Segredos e ambiente local (defesa contra commit acidental de credenciais)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.json
+
 # Miscellaneous
 /.angular/cache
 .sass-cache/

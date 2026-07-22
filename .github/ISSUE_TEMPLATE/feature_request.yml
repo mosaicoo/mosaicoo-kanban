@@ -1,0 +1,30 @@
+name: Sugerir funcionalidade
+description: Propor uma melhoria ou novo recurso.
+labels: ['enhancement', 'triage']
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problema ou necessidade
+      description: Que dor esta proposta resolve? Descreva o cenário, não a solução.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposta
+      description: Como você imagina a solução? Se envolve API pública, esboce a assinatura.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativas consideradas
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Alinhamento com a arquitetura
+      description: Ver docs/01-arquitetura.md.
+      options:
+        - label: A proposta respeita o núcleo headless com zero dependências (regra de negócio não entra no core).
+        - label: Domínio é configuração (JSON serializável), não código no produto.

@@ -1,0 +1,36 @@
+# CODEOWNERS — revisão obrigatória por área (integrar com branch protection:
+# "Require review from Code Owners"). Cada PR que toca um caminho abaixo exige
+# aprovação do owner correspondente.
+#
+# PENDÊNCIA DE CONFIGURAÇÃO NO GITHUB: os handles/equipes abaixo precisam
+# EXISTIR na org `mosaicoo` e ter acesso ao repositório, senão o GitHub ignora
+# a regra silenciosamente. Criar a equipe `@mosaicoo/kanban-maintainers`
+# (Settings → Teams) e conferir o handle do mantenedor principal ANTES de
+# ativar a exigência de CODEOWNERS. Enquanto a equipe não existir, deixar o
+# mantenedor individual como fallback.
+
+# Padrão: tudo é da equipe de manutenção do produto.
+*                               @mosaicoo/kanban-maintainers
+
+# --- Áreas críticas: exigem revisão específica -----------------------------
+
+# Núcleo headless e contrato público (semver depende disto).
+/projects/kanban/core/          @mosaicoo/kanban-maintainers
+/projects/kanban/src/api-surface.spec.ts  @mosaicoo/kanban-maintainers
+
+# Automação: mudança aqui roda com o token do CI/publish.
+/.github/workflows/             @mosaicoo/kanban-maintainers
+/.github/CODEOWNERS             @mosaicoo/kanban-maintainers
+
+# Publicação, versionamento e gate de saúde do pacote.
+/scripts/                       @mosaicoo/kanban-maintainers
+/.versionrc.js                  @mosaicoo/kanban-maintainers
+/projects/kanban/package.json   @mosaicoo/kanban-maintainers
+/projects/kanban/ng-package.json  @mosaicoo/kanban-maintainers
+
+# Licença e propriedade intelectual.
+/LICENSE                        @mosaicoo/kanban-maintainers
+/projects/kanban/LICENSE        @mosaicoo/kanban-maintainers
+
+# Política de segurança e governança.
+/SECURITY.md                    @mosaicoo/kanban-maintainers

@@ -72,13 +72,27 @@ consumes. It is an isolated entry point: only consumers importing it need
 Try it in the playground via the “🎨 Designer” toolbar button. Details:
 [docs/04-designer.md](docs/04-designer.md).
 
+## Contributing & community
+
+Contributions follow a fork → PR → review flow. Read
+[CONTRIBUTING.md](CONTRIBUTING.md) first (architecture rules, DCO sign-off,
+conventional commits). Be kind — see the [Code of Conduct](CODE_OF_CONDUCT.md).
+Security issues go through the private channel in [SECURITY.md](SECURITY.md),
+**never** a public issue.
+
 ## Releasing
 
 ```bash
-npm run release:dry                    # preview bump + changelog
-npm run release -- --release-as 0.1.0  # first suggested release (pre-1.0)
-git push --follow-tags origin main     # tag triggers npm publish (OIDC)
+npm run release:dry                     # preview bump + changelog
+npx standard-version --release-as 0.3.0 # bump, changelog, tag (see docs/03)
+git push origin main                    # push the release commit
+git push origin v0.3.0                  # push the tag NOMINALLY → triggers publish
 ```
+
+> Push the release tag by name, **not** `git push --follow-tags`: an older
+> annotated tag (`v0.1.0`) is an ancestor of `main` and would be dragged along,
+> firing a Release for an already-published version. Full flow and pitfalls:
+> [docs/03-publicacao.md](docs/03-publicacao.md).
 
 The release CI runs build → tests → e2e → **package health gate** before
 publishing via npm Trusted Publishing (no token in the repo). See

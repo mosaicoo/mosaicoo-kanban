@@ -1,0 +1,10 @@
+# Desliga issues em branco: força a escolha de um formulário (ou a trilha de
+# segurança). Mantém a triagem previsível.
+blank_issues_enabled: false
+contact_links:
+  - name: Relatar vulnerabilidade de segurança
+    url: https://github.com/mosaicoo/mosaicoo-kanban/security/advisories/new
+    about: NÃO abra issue pública para falhas de segurança. Use o canal privado (ver SECURITY.md).
+  - name: Dúvidas e discussões
+    url: https://github.com/mosaicoo/mosaicoo-kanban/discussions
+    about: Perguntas de uso, ideias e suporte da comunidade.

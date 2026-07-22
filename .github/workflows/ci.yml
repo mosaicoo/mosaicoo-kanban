@@ -10,6 +10,12 @@ on:
     branches: [main]
   pull_request:
 
+# Menor privilégio: o CI só LÊ o repositório. Sem este bloco o GITHUB_TOKEN
+# herda o default da org (que pode ser read/write). PRs de fork não recebem
+# secrets — o gatilho é `pull_request`, não `pull_request_target`.
+permissions:
+  contents: read
+
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
