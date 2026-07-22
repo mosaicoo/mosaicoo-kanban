@@ -1,6 +1,8 @@
+import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { MatMenuModule } from '@angular/material/menu';
 
 import { BoardConfig, KanbanGroupDef, KanbanTransition } from '@mosaicoo/kanban/core';
 
@@ -20,7 +22,15 @@ type AxisKey = 'columns' | 'lanes';
 @Component({
   selector: 'mkb-pipeline-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, FormsModule, MkbIcon],
+  imports: [
+    NgTemplateOutlet,
+    FormsModule,
+    MatMenuModule,
+    CdkDropList,
+    CdkDrag,
+    CdkDragHandle,
+    MkbIcon,
+  ],
   styleUrl: './designer.css',
   template: `
     <!-- ======================= COLUNAS ======================= -->
@@ -98,10 +108,22 @@ type AxisKey = 'columns' | 'lanes';
           <span class="mkbd-count">{{ groups.length }}</span>
         </div>
 
-        <div class="mkbd-rows">
+        <div class="mkbd-rows" cdkDropList (cdkDropListDropped)="dropGroup(key, $event)">
           @for (group of groups; track $index; let i = $index) {
-            <div class="mkbd-row mkbd-row-group" [style.--mkbd-accent]="groupColor(group, i)">
-              <span class="mkbd-handle" aria-hidden="true"><mkb-icon name="drag" /></span>
+            <div
+              class="mkbd-row mkbd-row-group"
+              cdkDrag
+              cdkDragLockAxis="y"
+              [cdkDragPreviewClass]="'mkbd-drag-preview'"
+              [style.--mkbd-accent]="groupColor(group, i)"
+            >
+              <span
+                class="mkbd-handle"
+                cdkDragHandle
+                [attr.aria-label]="'Arrastar ' + (group.title ?? group.id)"
+              >
+                <mkb-icon name="drag" />
+              </span>
 
               <label class="mkbd-field mkbd-field-mono">
                 <span class="mkbd-label">Id</span>
@@ -208,14 +230,35 @@ type AxisKey = 'columns' | 'lanes';
                 }
               </select>
             </label>
-            <label class="mkbd-field mkbd-field-select">
+            <!-- Multi-seleção como COMBOBOX: um <select multiple> além de
+                 destoar do DS, receberia um array novo a cada ciclo em
+                 [ngModel] e realimentava a detecção de mudanças (a tela
+                 travava ao criar a regra). Aqui o estado são booleanos. -->
+            <div class="mkbd-field mkbd-field-select mkbd-field-combo">
               <span class="mkbd-label">Para</span>
-              <select multiple [ngModel]="toOf(t)" (ngModelChange)="setTransition(i, 'to', $event)">
-                @for (id of columnIds(); track id) {
-                  <option [value]="id">{{ id }}</option>
-                }
-              </select>
-            </label>
+              <button
+                type="button"
+                class="mkbd-combo-btn"
+                [matMenuTriggerFor]="toMenu"
+                [class.mkbd-combo-empty]="!toOf(t).length"
+              >
+                {{ toSummary(t) }}
+              </button>
+            </div>
+            <mat-menu #toMenu="matMenu">
+              @for (id of columnIds(); track id) {
+                <button
+                  mat-menu-item
+                  type="button"
+                  role="menuitemcheckbox"
+                  [attr.aria-checked]="isTo(t, id)"
+                  (click)="toggleTo(i, id); $event.stopPropagation()"
+                >
+                  <span class="mkbd-menu-check" [class.mkbd-menu-check-on]="isTo(t, id)" aria-hidden="true"></span>
+                  {{ id }}
+                </button>
+              }
+            </mat-menu>
             <button
               class="mkbd-icon-btn mkbd-icon-btn-danger"
               type="button"
@@ -294,12 +337,41 @@ type AxisKey = 'columns' | 'lanes';
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto;
       border-left-color: var(--mkbd-border-strong);
     }
-    .mkbd-row-rule select[multiple] {
-      height: 100%;
-      padding: 4px 0;
-      font-size: 12px;
-    }
     .mkbd-btn-block { margin-top: 4px; }
+
+    /* gatilho do combobox: mesma caixa dos campos, conteúdo alinhado */
+    .mkbd-combo-btn {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      padding: 0 16px 0 0;
+      border: none;
+      background: transparent;
+      color: inherit;
+      font: 400 12.5px var(--mkbd-font);
+      text-align: left;
+      cursor: pointer;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .mkbd-combo-btn:focus-visible { outline: none; }
+    .mkbd-field-combo:has(.mkbd-combo-btn:focus-visible) {
+      border-color: var(--mkbd-primary);
+      box-shadow: var(--mkbd-focus-ring);
+    }
+    .mkbd-combo-empty { color: var(--mkbd-muted); }
+
+    /* arraste da linha (CDK): a alça pega, a linha inteira acompanha */
+    .mkbd-handle[cdkDragHandle] { cursor: grab; touch-action: none; }
+    .mkbd-row.cdk-drag-preview {
+      box-shadow: var(--elevation-3, 0 8px 30px rgba(20, 22, 30, 0.14));
+      opacity: 0.96;
+    }
+    .mkbd-row.cdk-drag-placeholder { opacity: 0.35; }
+    .mkbd-rows.cdk-drop-list-dragging .mkbd-row:not(.cdk-drag-placeholder) {
+      transition: transform var(--mkbd-dur) var(--mkbd-ease);
+    }
 
     /* Abaixo de md a linha vira card empilhado (nota de responsividade §16). */
     @media (max-width: 720px) {
@@ -391,6 +463,13 @@ export class MkbPipelineEditor {
     this.store.update((d) => this.draftAxis(d, key).groups?.splice(index, 1));
   }
 
+  /** Arraste (CDK) — mesma reordenação das setas ↑↓, por posição absoluta. */
+  protected dropGroup(key: AxisKey, event: CdkDragDrop<unknown>): void {
+    const { previousIndex, currentIndex } = event;
+    if (previousIndex === currentIndex) return;
+    this.moveGroup(key, previousIndex, currentIndex - previousIndex);
+  }
+
   protected moveGroup(key: AxisKey, index: number, delta: number): void {
     this.store.update((d) => {
       const groups = this.draftAxis(d, key).groups;
@@ -424,6 +503,25 @@ export class MkbPipelineEditor {
 
   protected toOf(t: KanbanTransition): string[] {
     return typeof t.to === 'string' ? [t.to] : (t.to ?? []);
+  }
+
+  /** Resumo do combobox de destinos ("to" ausente = qualquer coluna). */
+  protected toSummary(t: KanbanTransition): string {
+    const list = this.toOf(t);
+    if (!list.length) return 'Qualquer';
+    if (list.length <= 2) return list.join(', ');
+    return `${list.length} colunas`;
+  }
+
+  protected isTo(t: KanbanTransition, id: string): boolean {
+    return this.toOf(t).includes(id);
+  }
+
+  /** Alterna um destino da transição (estado booleano, sem array em ngModel). */
+  protected toggleTo(index: number, id: string): void {
+    const current = this.toOf(this.transitions()[index] ?? {});
+    const next = current.includes(id) ? current.filter((x) => x !== id) : [...current, id];
+    this.setTransition(index, 'to', next);
   }
 
   protected addTransition(): void {

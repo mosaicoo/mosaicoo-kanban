@@ -67,6 +67,44 @@
   color: var(--mkbd-fg);
 }
 
+/*
+ * TEMA ESCURO — o DS troca o tema por UM seletor raiz (`[data-theme]` no
+ * <html>). Embarcado, os `--color-*` do host já respondem sozinhos; este
+ * bloco cobre o uso STANDALONE, repetindo os valores da Fundação (dark).
+ */
+:host-context([data-theme='dark']) {
+  --mkbd-primary: var(--color-primary, #b39ddb);
+  --mkbd-on-primary: var(--color-on-primary, #2a1258);
+  --mkbd-primary-container: var(--color-primary-container, #4b3b80);
+  --mkbd-primary-outline: color-mix(in srgb, var(--mkbd-primary) 40%, transparent);
+
+  --mkbd-surface: var(--color-surface, #0e1116);
+  --mkbd-panel: var(--color-panel, #14171d);
+  --mkbd-panel-2: var(--color-panel-2, #1b1f27);
+  --mkbd-panel-3: var(--color-panel-3, #222732);
+  --mkbd-canvas: color-mix(in srgb, var(--mkbd-panel) 60%, var(--mkbd-surface));
+
+  --mkbd-border: var(--color-border, #262b34);
+  --mkbd-border-soft: var(--color-border-soft, #1e232b);
+  --mkbd-border-strong: var(--color-border-strong, #3a4048);
+
+  --mkbd-fg: var(--color-foreground, #e6e9ef);
+  --mkbd-secondary: var(--color-secondary, #c2c7d0);
+  --mkbd-muted: var(--color-muted, #9aa3b2);
+  --mkbd-muted-2: var(--color-muted-2, #7c8494);
+  --mkbd-disabled: var(--color-disabled-fg, #59606c);
+
+  --mkbd-success: var(--color-success, #81c784);
+  --mkbd-success-container: var(--color-success-container, #1e3a24);
+  --mkbd-error: var(--color-error-text, #ef9a9a);
+  --mkbd-error-container: var(--color-error-container, #3a1e1e);
+  --mkbd-warning-text: var(--color-warning-text, #ffb74d);
+  --mkbd-warning-container: var(--color-warning-container, #3a2c10);
+
+  --mkbd-elevation-1: var(--elevation-1, 0 1px 3px rgba(0, 0, 0, 0.4));
+  --mkbd-focus-ring: var(--focus-ring, 0 0 0 3px rgba(179, 157, 219, 0.55));
+}
+
 /* ============================ tipografia ============================ */
 
 /* Overline monoespaçado — cabeçalho de seção do DS. */
@@ -598,4 +636,32 @@
 .mkbd-stack .mkbd-field-full {
   flex: 1 0 100%;
   width: auto;
+}
+
+/* ===================== item de menu com marcação ==================== */
+
+/* Indicador de seleção dos itens de combobox múltiplo (menu do Material). */
+.mkbd-menu-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-right: 10px;
+  border: 1.5px solid var(--mkbd-border-strong);
+  border-radius: 4px;
+  flex: none;
+}
+.mkbd-menu-check-on {
+  background: var(--mkbd-primary);
+  border-color: var(--mkbd-primary);
+}
+.mkbd-menu-check-on::after {
+  content: '';
+  width: 4px;
+  height: 8px;
+  margin-top: -2px;
+  border: solid var(--mkbd-on-primary);
+  border-width: 0 1.8px 1.8px 0;
+  transform: rotate(45deg);
 }

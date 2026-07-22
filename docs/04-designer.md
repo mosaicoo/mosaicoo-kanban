@@ -140,9 +140,34 @@ contador), linha de lista editável e card de recurso.
 - **Exportar virou menu único** agrupando config/design/CSS, como na 13a.
 - Roxo **só em ação e seleção** — a regra de cor da tela 13a.
 
-Dark mode: quando embarcado, os `--color-*` do host já trazem o tema escuro;
-standalone a tela é clara, porque o board do preview (`--mkb-*`) ainda não tem
-tema escuro. Alinhar os dois é trabalho futuro.
+**Tema escuro.** O DS troca o tema por **um seletor raiz único**
+(`[data-theme="dark"]` no `<html>`). Embarcado, os `--color-*` do host já
+respondem sozinhos; para o uso standalone, `designer.css` tem um bloco
+`:host-context([data-theme='dark'])` repetindo os valores da Fundação (dark).
+
+O preview **não** força dark: ele mostra o board com os `--mkb-*` **do host**,
+então diz a verdade sobre o resultado final. Quem tematiza o board é o host —
+o playground demonstra isso mapeando `--color-*` e `--mkb-*` em
+`[data-theme='dark']` (`projects/playground/src/styles.scss`).
+
+## 8. Arraste, combobox e a armadilha do CDK
+
+- **Reordenar por arraste** (CDK) nas colunas/lanes e nos blocos do cartão,
+  além das setas ↑↓. Listas **autônomas**, sem `cdkDropListGroup` — conectar
+  ancestral com descendente foi o que quebrou o DnD do board no spike D0.
+- **ARMADILHA:** as queries e a injeção do CDK seguem a posição de
+  **declaração**, não a do DOM. Uma linha renderizada por
+  `*ngTemplateOutlet` declarado fora do `cdkDropList` **não é registrada**
+  pela lista (o arraste simplesmente não faz nada). Por isso `cdkDrag` e a
+  alça ficam no mesmo template do `cdkDropList`; só o *corpo* da linha
+  continua fatorado em `ng-template`.
+- **Multi-seleção é combobox**, não `<select multiple>`. Além de destoar do
+  DS, o `<select multiple>` recebia em `[ngModel]` um **array novo a cada
+  ciclo** (`to ?? []`), realimentando a detecção de mudanças até **travar a
+  tela** ao criar uma regra de transição. O estado agora são booleanos por
+  item (`menuitemcheckbox`). Regra geral: **nunca ligar `[ngModel]` a uma
+  expressão que aloca objeto/array** — todos os demais bindings da tela
+  devolvem primitivos.
 
 ## 8. Testes
 

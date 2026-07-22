@@ -20,6 +20,53 @@ html {
   ));
 }
 
+/* TEMA ESCURO — o playground aqui faz o papel do HOST, como manda o DS do
+ * Mosaicoo: um seletor raiz único (`[data-theme]` no <html>). Ele fornece
+ * (a) os tokens --color-* do DS, que o Designer consome, e (b) os --mkb-* do
+ * board. A lib NÃO força dark no preview: o preview mostra o board com os
+ * tokens do host, então ele diz a verdade sobre o resultado final. */
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* tokens do DS (Fundação — bloco [data-theme="dark"]) */
+  --color-primary: #b39ddb;
+  --color-on-primary: #2a1258;
+  --color-primary-container: #4b3b80;
+  --color-surface: #0e1116;
+  --color-panel: #14171d;
+  --color-panel-2: #1b1f27;
+  --color-panel-3: #222732;
+  --color-border: #262b34;
+  --color-border-soft: #1e232b;
+  --color-border-strong: #3a4048;
+  --color-foreground: #e6e9ef;
+  --color-secondary: #c2c7d0;
+  --color-muted: #9aa3b2;
+  --color-muted-2: #7c8494;
+  --color-disabled-fg: #59606c;
+  --color-success: #81c784;
+  --color-success-container: #1e3a24;
+  --color-error-text: #ef9a9a;
+  --color-error-container: #3a1e1e;
+  --color-warning-text: #ffb74d;
+  --color-warning-container: #3a2c10;
+
+  /* tokens do BOARD (o host mapeia o produto no seu tema) */
+  --mkb-surface: #0e1116;
+  --mkb-column-bg: #1b1f27;
+  --mkb-card-bg: #14171d;
+  --mkb-border: #262b34;
+  --mkb-border-strong: #3a4048;
+  --mkb-foreground: #e6e9ef;
+  --mkb-muted: #9aa3b2;
+  --mkb-accent: #b39ddb;
+  --mkb-accent-contrast: #2a1258;
+  --mkb-danger: #ef5350;
+  --mkb-warning: #ffb74d;
+  --mkb-success: #81c784;
+  --mkb-info: #64b5f6;
+}
+
 * {
   box-sizing: border-box;
 }

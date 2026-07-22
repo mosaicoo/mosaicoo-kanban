@@ -18,6 +18,78 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByText('Config válida')).toBeVisible();
 });
 
+/** Ids das linhas de coluna, na ordem em que aparecem no editor. */
+const rowIds = (page: Page) =>
+  page
+    .locator('.mkbd-row-group .mkbd-field-mono input')
+    .evaluateAll((els) => els.map((el) => (el as HTMLInputElement).value));
+
+test('arrastar a alça reordena a coluna (mesma ordem das setas)', async ({ page }) => {
+  expect(await rowIds(page)).toEqual(['backlog', 'todo', 'doing', 'done', 'archived']);
+
+  const handle = page.locator('.mkbd-row-group').first().locator('.mkbd-handle');
+  const target = page.locator('.mkbd-row-group').nth(2);
+  const from = await handle.boundingBox();
+  const to = await target.boundingBox();
+  if (!from || !to) throw new Error('alça ou linha alvo sem bounding box');
+
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  // passa do threshold e desce até a 3ª linha; pausa antes do up para o
+  // sort do CDK assentar (mesma armadilha dos E2E do board)
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2 + 14, { steps: 4 });
+  await page.mouse.move(from.x + from.width / 2, to.y + to.height / 2, { steps: 16 });
+  await page.waitForTimeout(200);
+  await page.mouse.up();
+  await page.waitForTimeout(320);
+
+  expect(await rowIds(page)).toEqual(['todo', 'doing', 'backlog', 'done', 'archived']);
+  // e o preview acompanha a nova ordem
+  await expect(page.locator('[data-column-header]').first()).toContainText('A Fazer');
+});
+
+test('arrastar reordena os blocos do cartão', async ({ page }) => {
+  await page.getByRole('tab', { name: 'Cartão' }).click();
+  const tipos = () =>
+    page.locator('.mkbd-block .mkbd-block-type').evaluateAll((els) => els.map((e) => e.textContent!.trim()));
+
+  expect((await tipos())[0]).toBe('Texto');
+
+  const handle = page.locator('.mkbd-block').first().locator('.mkbd-handle');
+  const target = page.locator('.mkbd-block').nth(1);
+  const from = await handle.boundingBox();
+  const to = await target.boundingBox();
+  if (!from || !to) throw new Error('alça ou bloco alvo sem bounding box');
+
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2 + 14, { steps: 4 });
+  await page.mouse.move(from.x + from.width / 2, to.y + to.height / 2 + 6, { steps: 16 });
+  await page.waitForTimeout(200);
+  await page.mouse.up();
+  await page.waitForTimeout(320);
+
+  // o bloco de texto desceu uma posição
+  expect((await tipos())[1]).toBe('Texto');
+});
+
+test('criar regra de transição não trava a tela e o destino é combobox', async ({ page }) => {
+  await page.getByRole('button', { name: 'Adicionar transição' }).click();
+
+  // a tela continua respondendo (o <select multiple> antigo realimentava a
+  // detecção de mudanças com um array novo a cada ciclo e travava aqui)
+  const combo = page.locator('.mkbd-combo-btn');
+  await expect(combo).toHaveText('Qualquer');
+  expect(await page.locator('select[multiple]').count()).toBe(0);
+
+  await combo.click();
+  await page.getByRole('menuitemcheckbox', { name: 'todo' }).click();
+  await page.getByRole('menuitemcheckbox', { name: 'doing' }).click();
+  await page.keyboard.press('Escape');
+
+  await expect(combo).toHaveText('todo, doing');
+});
+
 test('editar o título de uma coluna reflete no preview ao vivo', async ({ page }) => {
   const titulo = page.getByLabel('Título').first();
   await expect(titulo).toHaveValue('Backlog');

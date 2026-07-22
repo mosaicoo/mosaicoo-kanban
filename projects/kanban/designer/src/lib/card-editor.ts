@@ -1,3 +1,4 @@
+import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
@@ -45,7 +46,7 @@ function blankBlock(type: KanbanBlockType): KanbanBlock {
 @Component({
   selector: 'mkb-card-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, FormsModule, MkbIcon],
+  imports: [NgTemplateOutlet, FormsModule, CdkDropList, CdkDrag, CdkDragHandle, MkbIcon],
   styleUrl: './designer.css',
   template: `
     <div class="mkbd-options">
@@ -64,68 +65,107 @@ function blankBlock(type: KanbanBlockType): KanbanBlock {
       <span class="mkbd-count">{{ blocks().length }}</span>
     </div>
 
-    <div class="mkbd-rows" role="tree" aria-label="Blocos do cartão">
+    <!-- Listas AUTÔNOMAS (sem cdkDropListGroup): a raiz e os filhos de cada
+         linha reordenam dentro de si. Conectar ancestral com descendente foi
+         o que quebrou o DnD do board no spike D0. -->
+    <div
+      class="mkbd-rows"
+      role="tree"
+      aria-label="Blocos do cartão"
+      cdkDropList
+      (cdkDropListDropped)="dropBlock([], $event)"
+    >
       @for (block of blocks(); track $index; let i = $index) {
-        <ng-container
-          *ngTemplateOutlet="blockRow; context: { block, path: [i], siblings: blocks().length }"
-        />
+        <!-- cdkDrag e a alça ficam AQUI, no mesmo template do cdkDropList:
+             as queries do CDK seguem a posição de DECLARAÇÃO, então um
+             ng-template com outlet não é registrado pela lista. Só o CORPO
+             da linha continua fatorado no template. -->
+        <div
+          class="mkbd-row mkbd-block"
+          role="treeitem"
+          tabindex="0"
+          cdkDrag
+          cdkDragLockAxis="y"
+          [class.mkbd-row-selected]="isSelected([i])"
+          [attr.aria-selected]="isSelected([i])"
+          (click)="select([i])"
+          (keydown.enter)="select([i])"
+        >
+          <span class="mkbd-handle" cdkDragHandle [attr.aria-label]="'Arrastar bloco ' + typeLabel(block.type)">
+            <mkb-icon name="drag" />
+          </span>
+          <ng-container
+            *ngTemplateOutlet="blockBody; context: { block, path: [i], siblings: blocks().length }"
+          />
+        </div>
+
         @if (block.type === 'row') {
-          @for (child of rowChildren(block); track $index; let j = $index) {
-            <ng-container
-              *ngTemplateOutlet="
-                blockRow;
-                context: { block: child, path: [i, j], siblings: rowChildren(block).length }
-              "
-            />
-          }
+          <div
+            class="mkbd-rows mkbd-nested"
+            cdkDropList
+            (cdkDropListDropped)="dropBlock([i], $event)"
+          >
+            @for (child of rowChildren(block); track $index; let j = $index) {
+              <div
+                class="mkbd-row mkbd-block mkbd-block-child"
+                role="treeitem"
+                tabindex="0"
+                cdkDrag
+                cdkDragLockAxis="y"
+                [class.mkbd-row-selected]="isSelected([i, j])"
+                [attr.aria-selected]="isSelected([i, j])"
+                (click)="select([i, j])"
+                (keydown.enter)="select([i, j])"
+              >
+                <span class="mkbd-handle" cdkDragHandle [attr.aria-label]="'Arrastar bloco ' + typeLabel(child.type)">
+                  <mkb-icon name="drag" />
+                </span>
+                <ng-container
+                  *ngTemplateOutlet="
+                    blockBody;
+                    context: { block: child, path: [i, j], siblings: rowChildren(block).length }
+                  "
+                />
+              </div>
+            }
+          </div>
         }
       } @empty {
         <p class="mkbd-hint">Nenhum bloco — o cartão renderiza vazio. Adicione abaixo.</p>
       }
     </div>
 
-    <ng-template #blockRow let-block="block" let-path="path" let-siblings="siblings">
-      <div
-        class="mkbd-row mkbd-block"
-        role="treeitem"
-        tabindex="0"
-        [class.mkbd-block-child]="path.length > 1"
-        [class.mkbd-row-selected]="isSelected(path)"
-        [attr.aria-selected]="isSelected(path)"
-        (click)="select(path)"
-        (keydown.enter)="select(path)"
-      >
-        <span class="mkbd-handle" aria-hidden="true"><mkb-icon name="drag" /></span>
-        <span class="mkbd-block-type">{{ typeLabel(block.type) }}</span>
-        <span class="mkbd-block-summary">{{ summary(block) }}</span>
-        <div class="mkbd-row-ctrls">
-          <button
-            class="mkbd-icon-btn"
-            type="button"
-            (click)="move(path, -1); $event.stopPropagation()"
-            [disabled]="path[path.length - 1] === 0"
-            aria-label="Mover para cima"
-          >
-            <mkb-icon name="up" />
-          </button>
-          <button
-            class="mkbd-icon-btn"
-            type="button"
-            (click)="move(path, 1); $event.stopPropagation()"
-            [disabled]="path[path.length - 1] === siblings - 1"
-            aria-label="Mover para baixo"
-          >
-            <mkb-icon name="down" />
-          </button>
-          <button
-            class="mkbd-icon-btn mkbd-icon-btn-danger"
-            type="button"
-            (click)="remove(path); $event.stopPropagation()"
-            aria-label="Remover bloco"
-          >
-            <mkb-icon name="close" />
-          </button>
-        </div>
+    <!-- Corpo da linha (sem a alça): compartilhado pela raiz e pelos filhos. -->
+    <ng-template #blockBody let-block="block" let-path="path" let-siblings="siblings">
+      <span class="mkbd-block-type">{{ typeLabel(block.type) }}</span>
+      <span class="mkbd-block-summary">{{ summary(block) }}</span>
+      <div class="mkbd-row-ctrls">
+        <button
+          class="mkbd-icon-btn"
+          type="button"
+          (click)="move(path, -1); $event.stopPropagation()"
+          [disabled]="path[path.length - 1] === 0"
+          aria-label="Mover para cima"
+        >
+          <mkb-icon name="up" />
+        </button>
+        <button
+          class="mkbd-icon-btn"
+          type="button"
+          (click)="move(path, 1); $event.stopPropagation()"
+          [disabled]="path[path.length - 1] === siblings - 1"
+          aria-label="Mover para baixo"
+        >
+          <mkb-icon name="down" />
+        </button>
+        <button
+          class="mkbd-icon-btn mkbd-icon-btn-danger"
+          type="button"
+          (click)="remove(path); $event.stopPropagation()"
+          aria-label="Remover bloco"
+        >
+          <mkb-icon name="close" />
+        </button>
       </div>
     </ng-template>
 
@@ -338,7 +378,18 @@ function blankBlock(type: KanbanBlockType): KanbanBlock {
       border-left-color: var(--mkbd-border-strong);
     }
     .mkbd-block:focus-visible { outline: none; box-shadow: var(--mkbd-focus-ring); }
-    .mkbd-block-child { margin-left: 26px; border-left-color: var(--mkbd-primary-outline); }
+    .mkbd-block-child { border-left-color: var(--mkbd-primary-outline); }
+    /* filhos de uma linha (bloco row) ficam recuados como lista própria */
+    .mkbd-nested { margin-left: 26px; margin-top: 3px; gap: 3px; }
+    .mkbd-handle[cdkDragHandle] { cursor: grab; touch-action: none; }
+    .mkbd-block.cdk-drag-preview {
+      box-shadow: var(--elevation-3, 0 8px 30px rgba(20, 22, 30, 0.14));
+      opacity: 0.96;
+    }
+    .mkbd-block.cdk-drag-placeholder { opacity: 0.35; }
+    .cdk-drop-list-dragging .mkbd-block:not(.cdk-drag-placeholder) {
+      transition: transform var(--mkbd-dur) var(--mkbd-ease);
+    }
     .mkbd-block-type { font-size: 12.5px; font-weight: 500; }
     .mkbd-block-summary {
       font: 500 11.5px var(--mkbd-font-mono);
@@ -455,6 +506,13 @@ export class MkbCardEditor {
       this.siblingsAt(d as never, path)?.splice(path[path.length - 1], 1);
     });
     this.selectedPath.set(null);
+  }
+
+  /** Arraste (CDK): `parentPath` vazio = lista raiz; [i] = filhos da row i. */
+  protected dropBlock(parentPath: number[], event: CdkDragDrop<unknown>): void {
+    const { previousIndex, currentIndex } = event;
+    if (previousIndex === currentIndex) return;
+    this.move([...parentPath, previousIndex], currentIndex - previousIndex);
   }
 
   protected move(path: number[], delta: number): void {

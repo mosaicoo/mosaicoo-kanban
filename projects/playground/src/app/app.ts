@@ -105,6 +105,13 @@ export class App {
 
   /** Modo Designer (entry point opt-in @mosaicoo/kanban/designer). */
   protected readonly designerMode = signal(false);
+
+  /** Tema do HOST: um seletor raiz único no <html>, como manda o DS. */
+  protected readonly dark = signal(false);
+  protected toggleTheme(): void {
+    this.dark.update((d) => !d);
+    document.documentElement.dataset['theme'] = this.dark() ? 'dark' : 'light';
+  }
   /** Semente do designer: a config do template selecionado. */
   protected designerSeed(): BoardConfig {
     return TEMPLATES[this.templateKey()]!.config;

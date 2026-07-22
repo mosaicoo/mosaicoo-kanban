@@ -39,6 +39,9 @@
       />
       Somente leitura
     </label>
+    <button type="button" data-testid="toggle-theme" (click)="toggleTheme()">
+      {{ dark() ? '☀️ Claro' : '🌙 Escuro' }}
+    </button>
     <button
       type="button"
       data-testid="toggle-designer"
