@@ -53,7 +53,9 @@ Alternativas comparadas:
 │                           board, colunas, swimlanes, cartões, drag-and-drop,
 │                           indicadores, estados visuais, a11y, responsividade
 @mosaicoo/kanban/adapters   INTEGRAÇÕES — contratos de persistência/tempo real
-                            + adapters de referência (memory, localStorage, REST)
+│                           + adapters de referência (memory, localStorage, REST)
+@mosaicoo/kanban/designer   DESIGNER OPT-IN — tela visual de edição do BoardConfig
+                            (Angular Material); peers material/forms só aqui (doc 04)
 projects/playground         APP DEMO — exemplos básicos→avançados, um caso por
                             domínio, documentação interativa (modelo playground
                             do SVGEngine, embedável via ?embed=1)
@@ -131,12 +133,14 @@ tipo repete quantas vezes quiser, em qualquer posição (três `date` apontando
 campos diferentes, dois `text`, etc.). Nenhum campo do item é especial — até o
 título é um bloco `text` sobre o campo que o host escolher.
 
-Tipos de bloco (vocabulário fixo da lib; o USO é livre): `text` (variantes
-title/subtitle/body/caption/highlight + `format` do registry), `number`
-(decimal/currency/percent via Intl), `date`/`time`/`datetime` (com `relative`),
-`image`, `tag`, `badge` (com `map` valor→estilo), `icon`, `avatar`, `facts`,
-`alert`, `progress`, `divider`, `actions` (dispara o mesmo `(itemAction)`),
-`row` (compõe na horizontal, recursivo) e `custom` (renderer do registry).
+Tipos de bloco (vocabulário fixo da lib — **18**, em `KANBAN_BLOCK_TYPES`; o
+USO é livre): `text` (variantes title/subtitle/body/caption/highlight +
+`format` do registry), `number` (decimal/currency/percent via Intl),
+`date`/`time`/`datetime` (com `relative`), `image`, `tag`, `badge` (com `map`
+valor→estilo), `icon`, `avatar`, `facts`, `items` (itens internos do cartão —
+checklist/ações configuráveis; ver docs/02 §7), `alert`, `progress`,
+`divider`, `actions` (dispara o mesmo `(itemAction)`), `row` (compõe na
+horizontal, recursivo) e `custom` (renderer do registry).
 
 **Estilo é CSS externo, não config** (decisão registrada nesta fase): cada
 bloco carrega só o atributo `class` (string ou lista, combinável) e recebe
@@ -171,14 +175,16 @@ Só eixo estático, opt-in por `reorderable: true` (default **false**), sem
 Eixo derivado segue os dados. `applyRemote`/adapters propagam a nova ordem
 (`KanbanChange` ganhou `move-group`; o LocalStorage grava a ordem na config).
 
-Na UI, o reorder é por **arraste nativo HTML5** nos cabeçalhos + **teclado**
+Na UI, o reorder é por **arraste (CDK)** nos cabeçalhos + **teclado**
 (Ctrl+←/→ colunas, Ctrl+↑/↓ lanes, com foco preservado e anúncio no aria-live).
-Decisão de arquitetura: o reorder NÃO usa `@angular/cdk/drag-drop` — a lista de
-reorder é ancestral das células de cartão no DOM, e pô-las no mesmo mecanismo
-CDK confunde a detecção de alvo (cartões param de arrastar). HTML5 nativo isola
-o reorder do CDK (que segue exclusivo dos cartões). A grade de swimlanes foi
-reestruturada de CSS grid para flex (cabeçalho + linhas de lane) para viabilizar
-o arraste da lane inteira.
+⚠️ **Correção de arquitetura (spike D0 — docs/02 §14):** a versão inicial da
+F5.5 usava arraste nativo HTML5 aqui para "isolar" o reorder do CDK; o spike
+provou que a causa real da quebra era o `cdkDropListGroup` global conectando a
+lista de reorder (ancestral) ao grafo dos cartões. A solução certa é **CDK com
+listas isoladas** (conexões explícitas via `cdkDropListConnectedTo`), sem
+`cdkDropListGroup` — colunas, lanes, cartões e entries têm contextos de arraste
+independentes. O HTML5 nativo foi **removido**. A grade de swimlanes é flex
+(cabeçalho + linhas de lane) para viabilizar o arraste da lane inteira.
 
 ## 5. API pública inicial (esboço)
 
@@ -295,7 +301,7 @@ nunca consome a `template`.
 | dependency | `tslib` | padrão de lib Angular |
 | peer (ui) | `@angular/core`, `@angular/common` `>=21 <23` | range aberto, como o svg-engine |
 | peer (ui) | `@angular/cdk` `>=21 <23` | DragDrop, Overlay (menus), A11y |
-| peer opcional | — | nada por ora; `@mosaicoo/material` só quando publicável |
+| peer **opcional** | `@angular/forms`, `@angular/material` `>=21 <23` | só o entry point `designer` os usa (`peerDependenciesMeta.optional`); quem consome só board/core/adapters não paga por eles |
 | core | **zero dependências** | nem rxjs, nem Angular |
 
 Sem Bootstrap, sem GrapesJS, sem echarts. RxJS deliberadamente fora do core
@@ -322,7 +328,9 @@ mosaicoo-kanban/
 │   │   ├── core/     (entry point secundário, TS puro)
 │   │   ├── ui/       (entry point secundário, Angular)
 │   │   ├── adapters/ (entry point secundário)
-│   │   └── src/      (entry primário: re-exports)
+│   │   ├── designer/ (entry point secundário opt-in — Angular Material)
+│   │   ├── styles/   (kanban-tokens.css — tema default, export ./styles/*.css)
+│   │   └── src/      (entry primário: re-exports core + ui)
 │   └── playground/                 # app demo/vitrine (deploy GitHub Pages)
 │       └── …/templates/            # templates JSON de domínio (sementes)
 ├── e2e/                            # Playwright (modelo do SVGEngine)
@@ -363,6 +371,13 @@ Replicar o pipeline do `@mosaicoo/svg-engine`, que já paga as armadilhas:
 
 ## 16. Roadmap faseado
 
+> **Estado (0.3.0):** F0–F6 **concluídas** e publicadas no npm. Depois delas
+> entraram, fora do plano original: a **revisão estrutural de DnD** (D1–D5,
+> docs/02 §14 — 4 níveis sobre CDK com listas isoladas, incluindo o bloco
+> `items`/entries) e o **Board Designer** (entry point `designer`, docs/04 —
+> tela visual opt-in de edição do `BoardConfig`). O quadro abaixo é o plano
+> como foi traçado; ver docs/02 e docs/04 para o que veio além dele.
+
 | Fase | Entrega | Critério de pronto |
 |---|---|---|
 | **F0** | Scaffold do workspace, entry points, CI (build+test), guard-rail de API, tokens `--mkb-*`, README com identidade | `npm run build && npm test` verdes; pacote empacota |
@@ -382,7 +397,7 @@ seguinte — mesmo ritmo D-xxx do SVGEngine.
 
 1. **Produto independente** em repo próprio, núcleo **headless TS puro**,
    UI Angular por cima, tudo num pacote `@mosaicoo/kanban` com entry points
-   (`core`, `ui`, `adapters`).
+   (`core`, `ui`, `adapters` e, opt-in, `designer`).
 2. **Nenhuma dependência** de `@mosaicoo/material`/`@mosaicoo/template` (não
    publicáveis hoje); identidade Mosaicoo preservada **via design tokens** com
    fallback.

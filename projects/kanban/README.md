@@ -21,6 +21,11 @@ any business rule living in its core**.
   swimlanes, cards, drag and drop, accessibility.
 - **`@mosaicoo/kanban/adapters`** — persistence/real-time contracts. The
   library never persists anything on its own; the host provides the adapter.
+- **`@mosaicoo/kanban/designer`** — opt-in visual designer for the board
+  config (`<mos-kanban-designer>`): pipeline, declarative card blocks, sample
+  data and theme tokens, with live preview and import/export. Isolated entry
+  point — only this one needs `@angular/material` + `@angular/forms` (optional
+  peers), so board-only consumers don't pay for them.
 
 ## Design principles
 

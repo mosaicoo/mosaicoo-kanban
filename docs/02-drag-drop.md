@@ -9,18 +9,24 @@
 
 ---
 
-## 1. Como os níveis de arraste estão implementados HOJE
+## 1. Ponto de partida da revisão (estado em 2026-07-20, PRÉ-spike)
 
-| Nível | Mecanismo | Ativação | Preview | Placeholder | Touch | Auto-scroll | Esc |
+> ⚠️ Esta tabela é o **diagnóstico inicial** que motivou a revisão — não o
+> estado atual. O §14 (spike D0) e o fecho descrevem o resultado final
+> (D1–D5): tudo sobre **CDK com listas isoladas**, placeholder fiel, entries
+> como entidades de 1ª classe. As seções §2–§4 analisam os problemas DESTE
+> ponto de partida; leia-as como histórico da decisão.
+
+| Nível | Mecanismo (no início) | Ativação | Preview | Placeholder | Touch | Auto-scroll | Esc |
 |---|---|---|---|---|---|---|---|
 | **Cards** | `@angular/cdk/drag-drop` (`cdkDrag` + `cdkDropList` por célula, `cdkDropListGroup` global) | Cartão INTEIRO (qualquer mousedown) | ✅ clone completo do cartão | ⚠️ caixa tracejada FIXA (`min-height: 38px`) — não fiel | ✅ (delay 250ms) | ✅ (CDK) | ✅ (CDK) |
 | **Colunas** | HTML5 nativo (`draggable` no `<header>`) | Header inteiro | ❌ ghost do navegador = SÓ o header | ⚠️ só barra indicadora `mkb-drop-before` (original não é marcada) | ❌ HTML5 DnD não existe em touch | ❌ | ⚠️ só porque o navegador cancela |
 | **Lanes** | HTML5 nativo (`draggable` no rótulo) | Rótulo inteiro | ❌ ghost = só o rótulo | idem colunas | ❌ | ❌ | idem |
 | **Itens internos** | **NÃO EXISTEM como entidades** — blocos do cartão são visuais (`facts`, `actions` com `stopPropagation` pontual) | — | — | — | — | — | — |
 
-Teclado: cards (Ctrl+setas), colunas (Ctrl+←/→) e lanes (Ctrl+↑/↓) já passam
+Teclado: cards (Ctrl+setas), colunas (Ctrl+←/→) e lanes (Ctrl+↑/↓) já passavam
 pelos mesmos comandos do core (preview == commit) com anúncio em aria-live —
-este caminho está correto e é PRESERVADO.
+este caminho estava correto e foi PRESERVADO.
 
 ## 2. Conflitos, propagação indevida e acoplamento (diagnóstico honesto)
 
@@ -213,7 +219,9 @@ snapshot `items` já cobre adapters de snapshot (localStorage) sem mudança.
   `(dragCanceled)` com `{ kind, id, from, to? }`; `(entryToggle)`,
   `(entryAction)`, `(entryMove)`; atributo de opt-out `data-mkb-no-drag`.
 - **adapters**: novos tipos de change (§7).
-- **REMOVIDO**: peerDependency `@angular/cdk` (breaking pré-1.0, changelog).
+- ~~**REMOVIDO**: peerDependency `@angular/cdk`~~ — este item era do plano do
+  motor próprio; o spike D0 (§14) manteve o CDK, então **`@angular/cdk`
+  continua peer obrigatório** (`package.json`). Não houve remoção.
 
 ## 9. Eventos e callbacks (mapa do ciclo completo)
 

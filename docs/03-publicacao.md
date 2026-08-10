@@ -1,4 +1,4 @@
-# mosaicoo-kanban — Publicação (F6)
+# mosaicoo-kanban — Publicação
 
 Pipeline de release de `@mosaicoo/kanban`, GitHub Pages do playground e o
 plugin de Module Federation. Herdado do `@mosaicoo/svg-engine`, com as lições
@@ -17,17 +17,40 @@ commits e **propaga para a constante `MKB_VERSION`** (`core/.../version.ts`) —
 essa igualdade).
 
 ```bash
-npm run release:dry                    # pré-visualiza bump + CHANGELOG
-npm run release -- --release-as 0.1.0  # 1ª publicação sugerida (pré-1.0)
-git push --follow-tags origin main     # dispara o Release (tag vX.Y.Z)
+npm run release:dry                     # pré-visualiza bump + CHANGELOG
+npx standard-version --release-as 0.3.0 # bump + CHANGELOG + commit + tag vX.Y.Z
+git push origin main                    # empurra o commit de release
+git push origin v0.3.0                  # empurra a TAG (dispara o Release)
 ```
+
+> ⚠️ **Duas armadilhas provadas em release** (não são estilo, quebram de fato):
+> - Use `npx standard-version --release-as X.Y.Z`, **não** `npm run release --
+>   --release-as X.Y.Z`: o npm engole a flag e o standard-version cai no bump
+>   automático (gerou 0.0.2 e 0.1.1 errados). 
+> - Empurre a tag **nominalmente**, **nunca** `git push --follow-tags`: a
+>   `v0.1.0` é anotada e ancestral da `main`, então seria arrastada junto e
+>   dispararia um Release de versão já publicada (o publish falha).
+> - Se o próprio `release.yml` precisar de correção, **mova a tag** para o
+>   commit do fix (o Actions roda a árvore da TAG, não da `main`).
+> - Não cite cores hex com `#` na mensagem de commit: o conventional-changelog
+>   as lê como referência de issue e polui o CHANGELOG com links inexistentes.
 
 ## 2. Publicação no npm (Trusted Publishing / OIDC)
 
-`.github/workflows/release.yml` dispara na tag `v*.*.*` e faz:
-build:release → test → e2e → **gate de saúde** → `npm publish dist/kanban`.
+`.github/workflows/release.yml` dispara na tag `v*.*.*` (Node 22) e faz:
+**atualizar npm → `npm ci` → build:release → test → e2e → gate de saúde →
+`npm publish dist/kanban`**.
 
 - **Sem `NPM_TOKEN` no repo**: usa OIDC (`id-token: write`) + provenance.
+- **npm ≥ 11.5.1 fixado (`npm install -g npm@11`)**: o Node 22 traz o npm 10,
+  que **não** troca o token OIDC do GitHub por credencial do registro — o
+  publish sai sem autenticação e o registro responde **E404** ("not in this
+  registry"), não 401 (a assinatura de provenance ainda acontece, o que
+  disfarça a causa). Fixamos o **major** (não `npm@latest`): cada release
+  rodaria no npm da semana, e foi assim que a mudança de formato do
+  `npm pack --json` (array no npm 10 → objeto `{"<pacote>": {…}}` no 11+)
+  derrubou o gate no meio de uma publicação. O `health-gate.mjs` aceita os
+  dois envelopes.
 - **Pré-requisito (uma vez)**: no npm, configurar `@mosaicoo/kanban` como
   *Trusted Publisher* apontando para `mosaicoo/mosaicoo-kanban` +
   `.github/workflows/release.yml`. O escopo `@mosaicoo` precisa existir e o
@@ -48,8 +71,8 @@ build:release → test → e2e → **gate de saúde** → `npm publish dist/kanb
 `npm run health-gate` (`scripts/health-gate.mjs`) valida o **pacote real**,
 não só o build — roda no CI (a cada push) e no `release.yml` antes do publish:
 
-1. `exports` map resolve os 4 entry points (`.`/`core`/`ui`/`adapters`) +
-   `./styles/*.css`;
+1. `exports` map resolve os 5 entry points (`.`/`core`/`ui`/`adapters`/
+   `designer`) + `./styles/*.css`;
 2. tarball **sem `.map`**, com FESM (`.mjs`) e typings (`.d.ts`);
 3. **runtime**: importa o FESM do `core` e roda `createBoard` + `moveItem` +
    `validateConfig`; confere `MKB_VERSION == package.version`;
@@ -72,7 +95,17 @@ GitHub Actions* nas Settings do repo.
 
 O `plugin-kanban-v21` vive no repo **separado** `mosaicoo-plugins` (não neste),
 consumindo `@mosaicoo/kanban` **do npm** — portanto só depois da 1ª publicação.
-Receituário: copiar o `plugin-business-v21` (Angular 21 AOT; `webpack.config.js`
-com `scriptType` clássico + `shared` singleton de `@angular/*`+`@angular/cdk`
-+rxjs; `deploy-to-host.js`). O plugin liga adapter (API Mosaicoo), contexto de
+Já existe e está atualizado para a **0.3.0**. Feito no modelo do
+`plugin-business-v21` (Angular 21 AOT; `webpack.config.js` com `scriptType`
+clássico; `deploy-to-host.js`), expõe **dois** módulos federados:
+
+- `./PluginKanbanModule` — o board em runtime;
+- `./PluginKanbanDesignerModule` — a tela de design (chunk e Material só descem
+  para quem monta esta tela).
+
+`shared` singleton cobre `@angular/core|common|forms|platform-browser` + `rxjs`.
+⚠️ `@angular/cdk` e `@angular/material` **não** entram no share scope: a chave
+sem barra final só casa com o import exato do pacote, e o Angular importa
+subcaminhos (`@angular/cdk/drag-drop`, `@angular/material/menu`) — eles vão
+**bundlados** no remote. O plugin liga adapter (API Mosaicoo), contexto de
 tenant e tokens de tema; o produto continua sem conhecer o host.

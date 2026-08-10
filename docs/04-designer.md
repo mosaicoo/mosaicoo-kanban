@@ -191,18 +191,20 @@ o playground demonstra isso mapeando `--color-*` e `--mkb-*` em
 ## 8. Testes
 
 - `designer-store.spec.ts` — estado puro: imutabilidade, last-good, canônica,
-  import/export/tema/rascunho (10 testes).
+  import/export/tema/rascunho (11 testes).
 - `mos-kanban-designer.spec.ts` — smoke TestBed: render + input→preview +
-  `configChange` (2 testes; total da lib: 159).
-- `e2e/designer.spec.ts` — Playwright: edição→preview ao vivo, JSON inválido
-  rejeitado sem derrubar, token de tema aplicado + Exportar CSS (3 testes).
+  `configChange` (2 testes; total da lib: 160 unitários).
+- `e2e/designer.spec.ts` — Playwright (8 testes): arraste de coluna e de bloco,
+  criar regra sem travar + combobox, lista longa rola + busca, edição→preview
+  ao vivo, JSON inválido rejeitado sem derrubar, design file sem tema zera os
+  tokens, token de tema aplicado + Exportar CSS.
 - Guard-rails atualizados: `api-surface.spec.ts` (5 exports runtime) e
   `health-gate.mjs` (exige o export `./designer` no pacote).
 
+Suíte completa hoje: **160 unitários + 29 E2E**.
+
 ## 9. Pendências conhecidas
 
-- Reordenação de blocos do cartão é por botões ↑/↓ (sem drag na árvore) —
-  suficiente; drag na árvore é polimento futuro.
 - `map` (tag/badge) e `filters` editam como JSON bruto com validação de parse —
   um editor estruturado é evolução, não requisito.
 - Download de arquivo usa anchor + Blob; em ambientes sem DOM de download
