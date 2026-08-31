@@ -34,6 +34,19 @@ import { BoardStore, freezeItem } from '../state/store';
 import { entriesOf, findEntry, insertEntry } from './entries';
 import { evaluateMove, MOVE_REASONS } from './rules';
 
+/**
+ * Normaliza texto para BUSCA: sem caixa e SEM ACENTO. Em pt-BR quem procura
+ * não digita diacrítico ("vinicius" tem de achar "Vinícius"), então os DOIS
+ * lados da comparação passam por aqui. `String.prototype.normalize` é ES6
+ * nativo — o core segue com ZERO dependências.
+ */
+function normalizeSearch(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
 export interface CreateBoardOptions {
   /** Registro de código nomeado (regras, predicados de filtro). Sem ele, o
    * board cria um registro próprio vazio. */
@@ -302,13 +315,9 @@ export class KanbanBoard {
       if ('equals' in filter) return item[filter.field] === filter.equals;
       if ('oneOf' in filter) return filter.oneOf.includes(item[filter.field]);
       if ('text' in filter) {
-        const needle = filter.text.toLowerCase();
+        const needle = normalizeSearch(filter.text);
         const fields = filter.fields ?? Object.keys(item);
-        return fields.some((f) =>
-          String(item[f] ?? '')
-            .toLowerCase()
-            .includes(needle),
-        );
+        return fields.some((f) => normalizeSearch(String(item[f] ?? '')).includes(needle));
       }
       // filtro por predicado nomeado; nome não registrado NÃO filtra
       const predicate = this.registry.get<KanbanItemPredicate>(filter.rule);

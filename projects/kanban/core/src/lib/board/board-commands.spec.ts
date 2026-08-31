@@ -182,6 +182,43 @@ describe('comandos de visão', () => {
     expect(board.visibleItemsIn('todo')).toHaveLength(2); // regra ausente não filtra
   });
 
+  it('filtro de texto ignora caixa E acento (busca em pt-BR)', () => {
+    const board = createBoard({
+      columns: ['todo'],
+      items: [
+        { id: '1', column: 'todo', responsavel: 'Marcos Vinícius Tavares' },
+        { id: '2', column: 'todo', cidade: 'São Gonçalo' },
+      ],
+    });
+    const ids = (text: string) => {
+      board.execute({ type: 'setFilters', filters: [{ text }] });
+      return board.visibleItemsIn('todo').map((i) => i.id);
+    };
+
+    // quem procura não digita acento — é o caso que motivou a correção
+    expect(ids('vinicius')).toEqual(['1']);
+    // e quem digita continua achando (não trocamos um problema por outro)
+    expect(ids('Vinícius')).toEqual(['1']);
+    expect(ids('VINICIUS')).toEqual(['1']);
+    expect(ids('sao goncalo')).toEqual(['2']);
+    expect(ids('São Gonçalo')).toEqual(['2']);
+    // normalizar não pode virar "casa com tudo"
+    expect(ids('xyz')).toEqual([]);
+  });
+
+  it('filtro de texto respeita `fields` explícito', () => {
+    const board = createBoard({
+      columns: ['todo'],
+      items: [
+        { id: '1', column: 'todo', title: 'Ana', responsavel: 'Vinícius' },
+        { id: '2', column: 'todo', title: 'Vinicius', responsavel: 'Ana' },
+      ],
+    });
+    board.execute({ type: 'setFilters', filters: [{ text: 'vinicius', fields: ['title'] }] });
+    // só o campo indicado é varrido — o item 1 casa apenas em `responsavel`
+    expect(board.visibleItemsIn('todo').map((i) => i.id)).toEqual(['2']);
+  });
+
   it('filtro por predicado nomeado no registry', () => {
     const board = board3();
     board.registry.register('filter:soA', (item: { id: string }) => item.id === 'a');
