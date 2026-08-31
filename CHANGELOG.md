@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.3.1](https://github.com/mosaicoo/mosaicoo-kanban/compare/v0.3.0...v0.3.1) (2026-08-31)
+
+
+### Bug Fixes
+
+* **core:** filtro de texto ignora acento, não só caixa ([ce13ab8](https://github.com/mosaicoo/mosaicoo-kanban/commit/ce13ab8e5e3b5ac41b0ec105d1fd28d35a492279))
+
 ## [0.3.0](https://github.com/mosaicoo/mosaicoo-kanban/compare/v0.2.0...v0.3.0) (2026-07-22)
 
 
