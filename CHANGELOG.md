@@ -12,8 +12,6 @@ forms e material) passam de >=21 <23 para >=22 <23. Consumidores em Angular
 21 devem permanecer na 0.3.x. Hosts que embarcam o plugin via Native
 Federation precisam estar na mesma linha 22 (resolucao por versao exata).
 
-Co-Authored-By: Marcelo Cavalcanti <marcelo.cavalcanti@mosaicoo.tech>
-
 ### Features
 
 * **deps:** migra para Angular 22, Material/CDK 22 e TypeScript 6 ([badbc8d](https://github.com/mosaicoo/mosaicoo-kanban/commit/badbc8dafcad96f6caa13e0eaba3157f160b9a1c))
