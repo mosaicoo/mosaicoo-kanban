@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -13,6 +13,7 @@ import {
 
 @Component({
   imports: [MosKanbanCardBlocks],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <mos-kanban-card-blocks
       [blocks]="blocks()"
@@ -103,7 +104,11 @@ describe('MosKanbanCardBlocks', () => {
     host.registry.register('icon:check', '✓');
     host.item.set({ id: '1', status: 'ok' });
     host.blocks.set([
-      { type: 'tag', field: 'status', map: { ok: { label: 'Fechado', tone: 'success', icon: 'check' } } },
+      {
+        type: 'tag',
+        field: 'status',
+        map: { ok: { label: 'Fechado', tone: 'success', icon: 'check' } },
+      },
     ]);
     await fixture.whenStable();
     const tag = el.querySelector('.mkb-block-tag')!;
@@ -124,10 +129,14 @@ describe('MosKanbanCardBlocks', () => {
     const fixture = await render();
     host.item.set({ id: '1', a: 'A', b: 'B' });
     host.blocks.set([
-      { type: 'row', align: 'between', blocks: [
-        { type: 'text', field: 'a' },
-        { type: 'text', field: 'b' },
-      ] },
+      {
+        type: 'row',
+        align: 'between',
+        blocks: [
+          { type: 'text', field: 'a' },
+          { type: 'text', field: 'b' },
+        ],
+      },
     ]);
     await fixture.whenStable();
     expect(el.querySelector('.mkb-block-row.mkb-row-between')).toBeTruthy();
@@ -139,10 +148,13 @@ describe('MosKanbanCardBlocks', () => {
     host.item.set({ id: '1' });
     host.column.set('qualificado');
     host.blocks.set([
-      { type: 'actions', items: [
-        { id: 'agendar', label: 'Agendar', when: { column: 'qualificado' } },
-        { id: 'faturar', label: 'Faturar', when: { column: 'contrato' } },
-      ] },
+      {
+        type: 'actions',
+        items: [
+          { id: 'agendar', label: 'Agendar', when: { column: 'qualificado' } },
+          { id: 'faturar', label: 'Faturar', when: { column: 'contrato' } },
+        ],
+      },
     ]);
     await fixture.whenStable();
     const buttons = el.querySelectorAll('.mkb-action');
@@ -175,18 +187,14 @@ describe('MosKanbanCardBlocks', () => {
     expect(el.querySelectorAll('[data-entry]')).toHaveLength(2); // maxVisible
     expect(el.querySelector('.mkb-entries-more')?.textContent).toContain('+1');
     expect(el.querySelector('.mkb-entries-count')?.textContent).toContain('1/3');
-    expect(
-      el.querySelector('[data-entry="t1"] .mkb-entry-label')?.classList,
-    ).toContain('is-done');
+    expect(el.querySelector('[data-entry="t1"] .mkb-entry-label')?.classList).toContain('is-done');
     expect(el.querySelector('.mkb-entry-grip')).toBeNull(); // sem 'reorder'
   });
 
   it('bloco items: check emite entryCheck com o valor alternado', async () => {
     const fixture = await render();
     host.item.set({ id: 'c9', lista: [{ id: 'x', label: 'X', ok: false }] });
-    host.blocks.set([
-      { type: 'items', field: 'lista', checkField: 'ok', capabilities: ['check'] },
-    ]);
+    host.blocks.set([{ type: 'items', field: 'lista', checkField: 'ok', capabilities: ['check'] }]);
     await fixture.whenStable();
     (el.querySelector('.mkb-entry-check') as HTMLInputElement).click();
     expect(host.lastCheck).toEqual({
@@ -222,11 +230,12 @@ describe('MosKanbanCardBlocks', () => {
     const fixture = await render();
     host.item.set({
       id: 'c1',
-      lista: [{ id: 'x', label: 'X' }, { id: 'y', label: 'Y' }],
+      lista: [
+        { id: 'x', label: 'X' },
+        { id: 'y', label: 'Y' },
+      ],
     });
-    host.blocks.set([
-      { type: 'items', field: 'lista', capabilities: ['reorder'] },
-    ]);
+    host.blocks.set([{ type: 'items', field: 'lista', capabilities: ['reorder'] }]);
     await fixture.whenStable();
     const row = el.querySelector('[data-entry="x"]') as HTMLElement;
     expect(row.getAttribute('tabindex')).toBe('0');
@@ -248,9 +257,7 @@ describe('MosKanbanCardBlocks', () => {
   it("bloco items: 'move-across' implica reorder (grip presente)", async () => {
     const fixture = await render();
     host.item.set({ id: 'c1', lista: [{ id: 'x', label: 'X' }] });
-    host.blocks.set([
-      { type: 'items', field: 'lista', capabilities: ['move-across'] },
-    ]);
+    host.blocks.set([{ type: 'items', field: 'lista', capabilities: ['move-across'] }]);
     await fixture.whenStable();
     expect(el.querySelector('.mkb-entry-grip')).toBeTruthy();
   });

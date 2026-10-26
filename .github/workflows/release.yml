@@ -26,13 +26,14 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
           registry-url: https://registry.npmjs.org
 
-      # Trusted Publishing (OIDC) exige npm >= 11.5.1 e o Node 22 traz o npm 10:
-      # sem isto o publish sai SEM autenticação e o registro responde E404
-      # ("not in this registry"), não 401. Mesma linha do @mosaicoo/svg-engine.
+      # Trusted Publishing (OIDC) exige npm >= 11.5.1. O Node 24 já traz npm 11;
+      # o passo fica como GUARDA: um runner com npm 10 publicaria SEM autenticação
+      # e o registro responderia E404 ("not in this registry"), não 401.
+      # Mesma linha do @mosaicoo/svg-engine.
       #
       # MAJOR FIXADO de propósito: com `npm@latest` cada release roda no npm
       # da semana, e uma mudança de formato do `npm pack --json` (array no 10,

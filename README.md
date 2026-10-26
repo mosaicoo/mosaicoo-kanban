@@ -22,6 +22,8 @@ drag-and-drop design in [docs/02-drag-drop.md](docs/02-drag-drop.md).
 
 ## Development
 
+Requires **Node.js 24** (Angular 22 needs `^22.22.3 || ^24.15.0`; CI runs 24).
+
 ```bash
 npm ci
 npm run build              # builds the library (dist/kanban)

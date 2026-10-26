@@ -4,7 +4,7 @@
 > configurable columns, swimlanes and dynamic grouping, powered by a headless,
 > zero-dependency core.
 
-**Status: pre-release (0.x).** The API is under active construction; see the
+**Status: pre-release (0.x).** Requires **Angular 22+** (`core`/`common`/`cdk` as peers; `forms` and `material` only for the `designer` entry point). The API is under active construction; see the
 [roadmap](https://github.com/mosaicoo/mosaicoo-kanban/blob/main/docs/01-arquitetura.md).
 
 ## What it is

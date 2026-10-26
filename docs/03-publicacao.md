@@ -37,12 +37,12 @@ git push origin v0.3.0                  # empurra a TAG (dispara o Release)
 
 ## 2. Publicação no npm (Trusted Publishing / OIDC)
 
-`.github/workflows/release.yml` dispara na tag `v*.*.*` (Node 22) e faz:
+`.github/workflows/release.yml` dispara na tag `v*.*.*` (Node 24) e faz:
 **atualizar npm → `npm ci` → build:release → test → e2e → gate de saúde →
 `npm publish dist/kanban`**.
 
 - **Sem `NPM_TOKEN` no repo**: usa OIDC (`id-token: write`) + provenance.
-- **npm ≥ 11.5.1 fixado (`npm install -g npm@11`)**: o Node 22 traz o npm 10,
+- **npm ≥ 11.5.1 fixado (`npm install -g npm@11`)**: o Node 24 já traz npm 11, mas o passo fica como guarda — um runner com npm 10,
   que **não** troca o token OIDC do GitHub por credencial do registro — o
   publish sai sem autenticação e o registro responde **E404** ("not in this
   registry"), não 401 (a assinatura de provenance ainda acontece, o que

@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -9,6 +9,7 @@ import { MosKanbanBoard } from './mos-kanban-board';
 
 @Component({
   imports: [MosKanbanBoard, MosKanbanCardDef],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <mos-kanban-board
       [board]="board()"
@@ -36,7 +37,10 @@ class Host {
 
 const demoBoard = () =>
   createBoard({
-    columns: [{ id: 'todo', title: 'A Fazer' }, { id: 'done', limit: 2 }],
+    columns: [
+      { id: 'todo', title: 'A Fazer' },
+      { id: 'done', limit: 2 },
+    ],
     items: [
       { id: '1', column: 'todo', title: 'Primeira' },
       { id: '2', column: 'todo', title: 'Segunda' },
@@ -92,9 +96,7 @@ describe('MosKanbanBoard', () => {
     await fixture.whenStable();
     board.execute({ type: 'moveItem', itemId: '1', to: { column: 'done' } });
     await fixture.whenStable();
-    expect(
-      el.querySelector('[data-column="done"] [data-item="1"]'),
-    ).toBeTruthy();
+    expect(el.querySelector('[data-column="done"] [data-item="1"]')).toBeTruthy();
   });
 
   it('usa o template custom de cartão quando projetado', async () => {
@@ -128,12 +130,8 @@ describe('MosKanbanBoard', () => {
     host.board.set(board);
     await fixture.whenStable();
     expect(el.querySelectorAll('mos-kanban-cell')).toHaveLength(4);
-    expect(el.querySelector('[data-lane-header="T1"]')?.textContent).toContain(
-      'Terminal 1',
-    );
-    expect(
-      el.querySelector('[data-column="fila"][data-lane="T1"] [data-item="n1"]'),
-    ).toBeTruthy();
+    expect(el.querySelector('[data-lane-header="T1"]')?.textContent).toContain('Terminal 1');
+    expect(el.querySelector('[data-column="fila"][data-lane="T1"] [data-item="n1"]')).toBeTruthy();
     expect(
       el.querySelector('[data-column="operando"][data-lane="T2"] [data-item="n2"]'),
     ).toBeTruthy();
@@ -177,9 +175,7 @@ describe('MosKanbanBoard', () => {
     host.board.set(demoBoard());
     await fixture.whenStable();
     const card = el.querySelector('[data-item="1"]') as HTMLElement;
-    card.dispatchEvent(
-      new MouseEvent('contextmenu', { bubbles: true, clientX: 50, clientY: 60 }),
-    );
+    card.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 50, clientY: 60 }));
     await fixture.whenStable();
     const menuButton = el.querySelector('.mkb-menu button') as HTMLButtonElement;
     expect(menuButton?.textContent).toContain('Abrir');
@@ -245,9 +241,7 @@ describe('MosKanbanBoard', () => {
     await fixture.whenStable();
     const card1 = el.querySelector('[data-item="1"]') as HTMLElement;
     card1.focus();
-    card1.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
-    );
+    card1.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     expect((document.activeElement as HTMLElement)?.dataset['item']).toBe('2');
   });
 
@@ -266,8 +260,7 @@ describe('MosKanbanBoard', () => {
     host.board.set(board);
     await fixture.whenStable();
     const moves: string[] = [];
-    const boardCmp = fixture.debugElement.children[0]!
-      .componentInstance as MosKanbanBoard;
+    const boardCmp = fixture.debugElement.children[0]!.componentInstance as MosKanbanBoard;
     boardCmp.itemMove.subscribe((ev) => moves.push(ev.item.id));
     board.execute({ type: 'moveItem', itemId: '2', to: { column: 'done' } });
     expect(moves).toEqual(['2']);

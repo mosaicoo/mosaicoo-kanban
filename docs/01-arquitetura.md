@@ -28,7 +28,7 @@ imobiliário), **sem regras desses negócios no núcleo**.
 
 ## 1. Arquitetura recomendada
 
-**Workspace Angular 21 com uma library publicável (`@mosaicoo/kanban`) de
+**Workspace Angular 22 com uma library publicável (`@mosaicoo/kanban`) de
 núcleo headless em TypeScript puro + camada visual Angular, organizada em
 secondary entry points, mais um app playground.** O remote de Module
 Federation **não** mora neste repo (ver §8).
@@ -299,9 +299,9 @@ nunca consome a `template`.
 | Tipo | Pacote | Notas |
 |---|---|---|
 | dependency | `tslib` | padrão de lib Angular |
-| peer (ui) | `@angular/core`, `@angular/common` `>=21 <23` | range aberto, como o svg-engine |
-| peer (ui) | `@angular/cdk` `>=21 <23` | DragDrop, Overlay (menus), A11y |
-| peer **opcional** | `@angular/forms`, `@angular/material` `>=21 <23` | só o entry point `designer` os usa (`peerDependenciesMeta.optional`); quem consome só board/core/adapters não paga por eles |
+| peer (ui) | `@angular/core`, `@angular/common` `>=22 <23` | range aberto, como o svg-engine |
+| peer (ui) | `@angular/cdk` `>=22 <23` | DragDrop, Overlay (menus), A11y |
+| peer **opcional** | `@angular/forms`, `@angular/material` `>=22 <23` | só o entry point `designer` os usa (`peerDependenciesMeta.optional`); quem consome só board/core/adapters não paga por eles |
 | core | **zero dependências** | nem rxjs, nem Angular |
 
 Sem Bootstrap, sem GrapesJS, sem echarts. RxJS deliberadamente fora do core

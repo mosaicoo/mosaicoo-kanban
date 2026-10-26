@@ -13,5 +13,13 @@
     "ui/src/**/*.spec.ts",
     "adapters/src/**/*.spec.ts",
     "designer/src/**/*.spec.ts"
-  ]
+  ],
+  "angularCompilerOptions": {
+    "extendedDiagnostics": {
+      "checks": {
+        "nullishCoalescingNotNullable": "suppress",
+        "optionalChainNotNullable": "suppress"
+      }
+    }
+  }
 }

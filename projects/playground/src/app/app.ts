@@ -1,15 +1,7 @@
-import { Component, computed, effect, signal } from '@angular/core';
+import { Component, computed, effect, signal, ChangeDetectionStrategy } from '@angular/core';
 
-import {
-  LocalStorageKanbanAdapter,
-  loadBoard,
-} from '@mosaicoo/kanban/adapters';
-import {
-  BoardConfig,
-  KanbanBoard,
-  KanbanRegistry,
-  MKB_VERSION,
-} from '@mosaicoo/kanban/core';
+import { LocalStorageKanbanAdapter, loadBoard } from '@mosaicoo/kanban/adapters';
+import { BoardConfig, KanbanBoard, KanbanRegistry, MKB_VERSION } from '@mosaicoo/kanban/core';
 import {
   KanbanDropRejection,
   KanbanEntryActionEvent,
@@ -98,6 +90,7 @@ const TEMPLATES: Record<string, { label: string; config: BoardConfig }> = {
   selector: 'app-root',
   imports: [MosKanbanBoard, MosKanbanDesigner],
   templateUrl: './app.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './app.scss',
 })
 export class App {
@@ -140,12 +133,8 @@ export class App {
 
   /** Ponte de reatividade do playground (a lib tem a sua própria). */
   private readonly revision = signal(0);
-  protected readonly canUndo = computed(
-    () => (this.revision(), this.board()?.canUndo ?? false),
-  );
-  protected readonly canRedo = computed(
-    () => (this.revision(), this.board()?.canRedo ?? false),
-  );
+  protected readonly canUndo = computed(() => (this.revision(), this.board()?.canUndo ?? false));
+  protected readonly canRedo = computed(() => (this.revision(), this.board()?.canRedo ?? false));
   protected readonly readOnly = computed(
     () => (this.revision(), this.board()?.state.readOnly ?? false),
   );
@@ -180,10 +169,7 @@ export class App {
   private async loadTemplate(key: string): Promise<void> {
     this.loading.set(true);
     this.board.set(null);
-    const adapter = new LocalStorageKanbanAdapter(
-      `mkb-playground:${key}`,
-      TEMPLATES[key]!.config,
-    );
+    const adapter = new LocalStorageKanbanAdapter(`mkb-playground:${key}`, TEMPLATES[key]!.config);
     const board = await loadBoard(adapter, {
       registry: this.registry,
       host: { locale: 'pt-BR' },

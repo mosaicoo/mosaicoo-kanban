@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -8,12 +8,9 @@ import { MosKanbanDesigner } from './mos-kanban-designer';
 
 @Component({
   imports: [MosKanbanDesigner],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <mos-kanban-designer
-      [config]="config()"
-      storageKey=""
-      (configChange)="emitted = $event"
-    />
+    <mos-kanban-designer [config]="config()" storageKey="" (configChange)="emitted = $event" />
   `,
 })
 class Host {
