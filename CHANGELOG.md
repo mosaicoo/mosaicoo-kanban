@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.4.0](https://github.com/mosaicoo/mosaicoo-kanban/compare/v0.3.1...v0.4.0) (2026-10-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* **deps:** os peers de @angular/core, common, cdk (e os opcionais
+forms e material) passam de >=21 <23 para >=22 <23. Consumidores em Angular
+21 devem permanecer na 0.3.x. Hosts que embarcam o plugin via Native
+Federation precisam estar na mesma linha 22 (resolucao por versao exata).
+
+Co-Authored-By: Marcelo Cavalcanti <marcelo.cavalcanti@mosaicoo.tech>
+
+### Features
+
+* **deps:** migra para Angular 22, Material/CDK 22 e TypeScript 6 ([badbc8d](https://github.com/mosaicoo/mosaicoo-kanban/commit/badbc8dafcad96f6caa13e0eaba3157f160b9a1c))
+
 ### [0.3.1](https://github.com/mosaicoo/mosaicoo-kanban/compare/v0.3.0...v0.3.1) (2026-08-31)
 
 
