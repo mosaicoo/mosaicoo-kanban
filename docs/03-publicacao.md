@@ -35,6 +35,23 @@ git push origin v0.3.0                  # empurra a TAG (dispara o Release)
 > - Não cite cores hex com `#` na mensagem de commit: o conventional-changelog
 >   as lê como referência de issue e polui o CHANGELOG com links inexistentes.
 
+### 1.1 Linhas de manutenção (`release/<major>.<minor>.x`)
+
+A `main` acompanha o Angular mais novo. Quando a `main` troca de linha Angular
+(21 → 22 na 0.4.0), a linha anterior ganha uma **branch de manutenção** cortada
+da última tag dela — `release/0.3.x` nasceu da `v0.3.1`. Nessa branch,
+`projects/kanban/package.json` tem `publishConfig.tag = "angular-21"`: todo
+`0.3.N` publicado dali sai sob a dist-tag **`angular-21`** e **não** toma a
+`latest`, que pertence à linha da `main`. Semver 0.x já protege o consumidor
+(`^0.3.0` é `<0.4.0`); a dist-tag protege quem instala sem versão.
+
+O `release.yml` da própria branch publica normalmente: cortar `v0.3.N` nela e
+empurrar a tag nominalmente. É o caminho de correções para hosts ainda no
+Angular 21 — inclusive o `plugin-kanban-v21`, enquanto o `mosaicoo-front-end`
+não migrar (o Native Federation exige a mesma versão exata do Angular).
+Instalação explícita da linha: `npm i @mosaicoo/kanban@angular-21`.
+Mesmo receituário da `release/0.2.x` do `@mosaicoo/svg-engine`.
+
 ## 2. Publicação no npm (Trusted Publishing / OIDC)
 
 `.github/workflows/release.yml` dispara na tag `v*.*.*` (Node 24) e faz:
