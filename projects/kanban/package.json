@@ -21,7 +21,8 @@
     "mosaicoo"
   ],
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "tag": "angular-21"
   },
   "exports": {
     "./styles/*.css": "./styles/*.css"
