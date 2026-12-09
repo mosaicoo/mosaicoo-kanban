@@ -4,9 +4,9 @@ Pipeline de release de `@mosaicoo/kanban`, GitHub Pages do playground e o
 plugin de Module Federation. Herdado do `@mosaicoo/svg-engine`, com as lições
 dele já incorporadas.
 
-> **Licença**: Apache-2.0 (padrão Mosaicoo, mesma do `@mosaicoo/svg-engine`).
+> **Licença**: MIT (padrão dos projetos abertos da Mosaicoo). Versões publicadas até a 0.4.0 e a linha `0.3.x` já publicada permanecem sob Apache-2.0.
 > `LICENSE` na raiz e em `projects/kanban/` (o ng-packagr o inclui no pacote);
-> `"license": "Apache-2.0"` no `package.json`.
+> `"license": "MIT"` no `package.json`.
 
 ## 1. Versionamento
 

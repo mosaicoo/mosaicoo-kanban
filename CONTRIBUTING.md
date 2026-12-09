@@ -1,7 +1,7 @@
 # Contribuindo com o mosaicoo-kanban
 
 Obrigado pelo interesse. Este é um produto da [Mosaicoo](https://github.com/mosaicoo),
-mantido em código aberto sob a licença Apache-2.0. Contribuições são bem-vindas
+mantido em código aberto sob a licença MIT. Contribuições são bem-vindas
 dentro das diretrizes abaixo.
 
 ## Antes de começar
@@ -62,5 +62,5 @@ de vulnerabilidades, impacto no bundle e risco de cadeia de suprimentos. O
 ## Licença da sua contribuição
 
 Ao enviar um PR, você concorda que sua contribuição é licenciada sob a
-**Apache-2.0** do projeto, e confirma (via `Signed-off-by`) que tem o direito
+**MIT** do projeto, e confirma (via `Signed-off-by`) que tem o direito
 de fazê-lo. Ver [LICENSE](LICENSE).

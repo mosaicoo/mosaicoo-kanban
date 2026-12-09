@@ -74,6 +74,10 @@ consumes. It is an isolated entry point: only consumers importing it need
 Try it in the playground via the “🎨 Designer” toolbar button. Details:
 [docs/04-designer.md](docs/04-designer.md).
 
+## License
+
+Released under the [MIT License](LICENSE). Versions published up to 0.4.0 (and the `0.3.x` line already on npm) remain under Apache-2.0.
+
 ## Contributing & community
 
 Contributions follow a fork → PR → review flow. Read
