@@ -1,9 +1,6 @@
 # mosaicoo-kanban — Análise e Arquitetura do Produto
 
-> Documento vivo. Versão inicial: 2026-07-20 (análise pré-implementação).
-> Fonte da verdade consultada: código do `mosaicoo-front-end` (Angular 21.2),
-> `mosaicoo-plugins/plugin-business-v21` (Module Federation AOT) e o modelo de
-> produto do SVGEngine (`@mosaicoo/svg-engine`).
+> Documento vivo. Versão inicial: 2026-07-20.
 
 ## Regra central
 
@@ -14,24 +11,11 @@ imobiliário), **sem regras desses negócios no núcleo**.
 
 ---
 
-## 0. Diagnóstico do ecossistema (fonte da verdade)
-
-| Ativo | Estado verificado | Implicação |
-|---|---|---|
-| `@mosaicoo/material` | v0.0.1, **não publicada no npm**; peerDeps declaram Angular `^17` (workspace real: 21.2); mistura DS `mos-*` (35+ átomos) com editor GrapesJS (17 plugins como peerDeps), timeline e web-custom | Dependência direta é inviável hoje: acoplaria o produto a um pacote não publicado, com metadados desatualizados e bagagem transitiva enorme |
-| `@mosaicoo/template` | v0.0.1, **não publicada**; organismos de aplicação (topbar, sidenav, inspector, Form.io, ECharts) com peers pesados (`echarts`, `ngx-echarts`, `@katoid/angular-grid-layout`) | Mesma conclusão; é camada de composição do app, não fundação de produto |
-| Design tokens do DS | `projects/mosaicoo/material/src/lib/theme/_tokens.scss` — custom properties CSS genéricas (`--brand-*`, `--color-*`, `--type-*`, `--radius-*`, `--dur-*`, `--focus-ring`), temas claro/escuro por `[data-theme]` | **Este é o contrato de integração visual correto**: tokens são CSS puro, não exigem dependência de código |
-| Module Federation | `plugin-business-v21`: remote Angular 21 AOT, webpack config com `scriptType` clássico + `shared` singleton (`@angular/*`, rxjs), deploy para `assets/plugins/` do host | Receituário maduro e replicável para um `plugin-kanban-v21` |
-| npm scope `@mosaicoo` | Só `@mosaicoo/svg-engine` (0.2.0) publicado; pipeline com Trusted Publishing OIDC, standard-version, guard-rail de API, gate de saúde em runtime | O kanban seria o 2º pacote; **reusar o pipeline inteiro e as lições aprendidas** |
-
----
-
 ## 1. Arquitetura recomendada
 
 **Workspace Angular 22 com uma library publicável (`@mosaicoo/kanban`) de
 núcleo headless em TypeScript puro + camada visual Angular, organizada em
-secondary entry points, mais um app playground.** O remote de Module
-Federation **não** mora neste repo (ver §8).
+secondary entry points, mais um app playground.**
 
 Alternativas comparadas:
 
@@ -246,10 +230,10 @@ sobre os mesmos comandos — não depende do CDK.
 - Adapters de referência: `memory` (demos/testes), `localStorage` (playground),
   `rest` (esqueleto documentado). WebSocket fica como exemplo no playground.
 
-## 8. Integração com o SaaS Mosaicoo (multi-tenant é do HOST)
+## 8. Integração com o host (multi-tenant é do host)
 
 - **Multi-tenancy não é conceito do produto** — é responsabilidade do host.
-  A lib não conhece tenant, autenticação nem regra Mosaicoo; nem a palavra
+  A lib não conhece tenant, autenticação nem regra de negócio do host; nem a palavra
   "tenant" aparece na API. O host entrega o adapter já contextualizado
   (URL/chaves do tenant corrente) e, se quiser, um `can(action, item)` para
   permissões e o locale.
@@ -257,42 +241,21 @@ sobre os mesmos comandos — não depende do CDK.
   consumidor, tenant ou não): nenhum estado compartilhado entre instâncias —
   sem singletons, sem stores de módulo, sem chaves fixas de storage — e
   **nenhuma persistência por conta própria** (tudo passa pelo adapter).
-- **Plugin Federation**: um remote fino `plugin-kanban-v21` vive no repo
-  `mosaicoo-plugins` (padrão exato do `plugin-business-v21`: AOT, `scriptType`
-  clássico, `shared` singleton), **consumindo `@mosaicoo/kanban` do npm**. O
-  produto não conhece o host; o plugin é quem liga adapter (API Mosaicoo),
-  contexto de tenant e tokens de tema. Configurável por banco como os demais
-  plugins da plataforma.
-- Dentro do `mosaicoo-front-end`, telas podem consumir o pacote também por
-  import direto (npm), quando não fizer sentido carregar via plugin.
+## 9. Independência do design system do host
 
-## 9. Avaliação de `@mosaicoo/material`
+O produto **não depende de pacotes de UI do host**. A identidade visual vem por
+**design tokens** (§12): o kanban consome custom properties genéricas
+(`--color-*`, `--type-*`, `--radius-*`) com fallbacks próprios. Dentro de um host
+que expõe esses tokens ele herda o tema automaticamente (claro/escuro via
+`[data-theme]` inclusive); fora, funciona com o tema default do produto.
+Átomos de UI do host só entrariam como **peerDependency opcional**, quando
+existirem como pacote publicado e enxuto.
 
-**Não usar como dependência (hoje).** Motivos verificados no código: não
-publicada; peerDeps desatualizados (Angular ^17 vs 21.2 real); acoplamento
-transitivo a GrapesJS (17 plugins em peerDependencies); mistura de
-responsabilidades (DS + editor + timeline); sem processo de release/semver.
-Depender dela quebraria independência, bundle e adoção externa.
+## 10. Composição pelo host
 
-**Como preservar a identidade Mosaicoo**: integração por **design tokens**
-(§12) — o kanban consome as mesmas custom properties (`--color-*`, `--type-*`,
-`--radius-*`) com fallbacks próprios. Dentro da plataforma ele herda o tema
-automaticamente (claro/escuro via `[data-theme]` inclusive); fora, funciona
-com o tema default do produto.
-
-**Caminho futuro**: se/quando o DS `mos-*` for extraído para um pacote
-publicável enxuto (sem GrapesJS), o kanban pode adotar átomos pontuais
-(ex.: `mos-chip`, `mos-menu`) via **peerDependency opcional** — decisão adiada
-de propósito até essa maturidade existir.
-
-## 10. Avaliação de `@mosaicoo/template`
-
-**Não usar.** É camada de composição da aplicação (topbar, sidenav, inspector,
-Form.io, charts) com peers pesados, não publicada. A relação correta é a
-**inversa**: futuramente o `mosaicoo-front-end` pode ganhar um organismo
-`mos-kanban-page` (na `template`) que compõe `@mosaicoo/kanban` com topbar/
-inspector/filtros da plataforma. A `template` consome o produto; o produto
-nunca consome a `template`.
+A relação é **inversa**: o host compõe `@mosaicoo/kanban` com a própria
+topbar, inspector e filtros. O host consome o produto; o produto nunca consome
+camadas de aplicação do host.
 
 ## 11. Dependências
 
@@ -364,10 +327,8 @@ Replicar o pipeline do `@mosaicoo/svg-engine`, que já paga as armadilhas:
 | Flexibilidade inflar a API (a doença dos boards genéricos) | Config progressiva (§4); guard-rail de API; toda feature nova entra como opção com default off |
 | Regras de domínio vazando para o core | Domínios são templates JSON fora do pacote; config referencia código só por registro nomeado; core sem strings de negócio |
 | Tokens do DS mudarem e descolar o visual | Fallbacks em cadeia; teste visual no playground com e sem tokens Mosaicoo |
-| Compat de versões no Federation (Angular do host × do remote) | O remote compartilha `@angular/*` singleton (receituário provado); a lib declara peer range aberto |
 | Vazamento entre instâncias por cache/storage (afetaria cenários multi-tenant do host) | Proibição estrutural de estado global; lib nunca persiste por conta própria (só via adapter do host); teste específico de duas instâncias isoladas |
 | Undo/redo × tempo real (conflito de histórico) | Eventos remotos fora da pilha de undo; undo local re-valida regras antes de aplicar |
-| Ecossistema ainda não publica `@mosaicoo/material` | Não dependemos; integração por tokens (decisão deste doc) |
 
 ## 16. Roadmap faseado
 
@@ -386,7 +347,7 @@ Replicar o pipeline do `@mosaicoo/svg-engine`, que já paga as armadilhas:
 | **F3** | Swimlanes, agrupamento dinâmico (eixos derivados), WIP limits, filtros/pesquisa/seleção/menus contextuais na UI | Templates portuário e imobiliário rodando só com config JSON (zero código novo); `validateConfig` cobrindo o schema |
 | **F4** | Adapters (memory/localStorage/REST), contexto de host (permissões/locale), tempo real via `connect()` | Demo multi-instância sem vazamento; rollback otimista testado |
 | **F5** | Acessibilidade (teclado completo, ARIA, foco), touch, responsividade, polimento visual profissional | Auditoria a11y; DnD por teclado |
-| **F6** | Perf/virtualização quando medido necessário; publicação `0.x` no npm; `plugin-kanban-v21` no mosaicoo-plugins; playground no Pages | Gate de saúde runtime; plugin carregando no host Mosaicoo |
+| **F6** | Perf/virtualização quando medido necessário; publicação `0.x` no npm; playground no Pages | Gate de saúde runtime |
 
 Fases pequenas, cada uma commitada e validada (E2E + playground) antes da
 seguinte — mesmo ritmo D-xxx do SVGEngine.
@@ -398,12 +359,10 @@ seguinte — mesmo ritmo D-xxx do SVGEngine.
 1. **Produto independente** em repo próprio, núcleo **headless TS puro**,
    UI Angular por cima, tudo num pacote `@mosaicoo/kanban` com entry points
    (`core`, `ui`, `adapters` e, opt-in, `designer`).
-2. **Nenhuma dependência** de `@mosaicoo/material`/`@mosaicoo/template` (não
-   publicáveis hoje); identidade Mosaicoo preservada **via design tokens** com
-   fallback.
-3. **Federation como camada externa**: `plugin-kanban-v21` no repo
-   `mosaicoo-plugins`, consumindo o pacote npm — integração controlada sem
-   acoplar o produto à plataforma.
+2. **Nenhuma dependência** de pacotes de UI do host; identidade visual
+   preservada **via design tokens** com fallback.
+3. **Integração com hosts como camada externa**: o host consome o pacote npm
+   e liga adapter, contexto e tokens de tema — o produto não conhece o host.
 4. **Domínios são DADOS**: `BoardConfig` 100% serializável (JSON) + registro
    nomeado para código custom — a tela de configuração do HOST edita nomes,
    ícones, colunas etc. por instância e persiste no banco; templates JSON de

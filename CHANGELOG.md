@@ -11,8 +11,7 @@ All notable changes to this project will be documented in this file. See [standa
 
 * **deps:** os peers de @angular/core, common, cdk (e os opcionais
 forms e material) passam de >=21 <23 para >=22 <23. Consumidores em Angular
-21 devem permanecer na 0.3.x. Hosts que embarcam o plugin via Native
-Federation precisam estar na mesma linha 22 (resolucao por versao exata).
+21 devem permanecer na 0.3.x.
 
 ### Features
 
