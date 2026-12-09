@@ -2,6 +2,8 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+> **Licença.** A partir da 0.3.2 nesta linha de manutenção (Angular 21) — e da versão seguinte à 0.4.0 na linha principal — o projeto é distribuído sob a licença MIT (ver [LICENSE](LICENSE)). As versões já publicadas no npm (0.2.0 a 0.3.1 e 0.4.0) permanecem sob Apache-2.0 e não são alteradas nem republicadas.
+
 ### [0.3.1](https://github.com/mosaicoo/mosaicoo-kanban/compare/v0.3.0...v0.3.1) (2026-08-31)
 
 

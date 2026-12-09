@@ -2,7 +2,7 @@
   "name": "@mosaicoo/kanban",
   "version": "0.3.1",
   "description": "Flexible board engine and Angular UI for Kanban-style visual organization — configurable columns, swimlanes and dynamic grouping, with a headless zero-dependency core.",
-  "license": "Apache-2.0",
+  "license": "MIT",
   "homepage": "https://github.com/mosaicoo/mosaicoo-kanban#readme",
   "bugs": {
     "url": "https://github.com/mosaicoo/mosaicoo-kanban/issues"
