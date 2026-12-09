@@ -101,4 +101,4 @@ git push origin v0.3.0                  # push the tag NOMINALLY → triggers pu
 The release CI runs build → tests → e2e → **package health gate** before
 publishing via npm Trusted Publishing (no token in the repo). See
 [docs/03-publicacao.md](docs/03-publicacao.md) for the one-time Trusted
-Publisher setup and the GitHub Pages / Module Federation plugin steps.
+Publisher setup and the GitHub Pages steps.

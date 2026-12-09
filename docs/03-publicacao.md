@@ -1,8 +1,7 @@
 # mosaicoo-kanban — Publicação
 
-Pipeline de release de `@mosaicoo/kanban`, GitHub Pages do playground e o
-plugin de Module Federation. Herdado do `@mosaicoo/svg-engine`, com as lições
-dele já incorporadas.
+Pipeline de release de `@mosaicoo/kanban` e GitHub Pages do playground.
+Herdado do `@mosaicoo/svg-engine`, com as lições dele já incorporadas.
 
 > **Licença**: MIT (padrão dos projetos abertos da Mosaicoo). Versões já publicadas (0.2.0 a 0.3.1 nesta linha e 0.4.0 na principal) permanecem sob Apache-2.0; a partir da 0.3.2 esta linha também sai em MIT.
 > `LICENSE` na raiz e em `projects/kanban/` (o ng-packagr o inclui no pacote);
@@ -90,22 +89,3 @@ não só o build — roda no CI (a cada push) e no `release.yml` antes do publis
 SPA) e publica via `deploy-pages`. URL:
 `https://mosaicoo.github.io/mosaicoo-kanban/`. Ativar Pages = *source:
 GitHub Actions* nas Settings do repo.
-
-## 5. Plugin de Module Federation (encadeado — pós-publish)
-
-O `plugin-kanban-v21` vive no repo **separado** `mosaicoo-plugins` (não neste),
-consumindo `@mosaicoo/kanban` **do npm** — portanto só depois da 1ª publicação.
-Já existe e está atualizado para a **0.3.0**. Feito no modelo do
-`plugin-business-v21` (Angular 21 AOT; `webpack.config.js` com `scriptType`
-clássico; `deploy-to-host.js`), expõe **dois** módulos federados:
-
-- `./PluginKanbanModule` — o board em runtime;
-- `./PluginKanbanDesignerModule` — a tela de design (chunk e Material só descem
-  para quem monta esta tela).
-
-`shared` singleton cobre `@angular/core|common|forms|platform-browser` + `rxjs`.
-⚠️ `@angular/cdk` e `@angular/material` **não** entram no share scope: a chave
-sem barra final só casa com o import exato do pacote, e o Angular importa
-subcaminhos (`@angular/cdk/drag-drop`, `@angular/material/menu`) — eles vão
-**bundlados** no remote. O plugin liga adapter (API Mosaicoo), contexto de
-tenant e tokens de tema; o produto continua sem conhecer o host.
