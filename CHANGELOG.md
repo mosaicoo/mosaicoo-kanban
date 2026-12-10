@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file. See [standa
 
 > **Licença.** A partir da versão seguinte à 0.4.0 o projeto é distribuído sob a licença MIT (ver [LICENSE](LICENSE)). As versões já publicadas no npm — até a 0.4.0 e a linha `0.3.x` — permanecem sob Apache-2.0 e não são alteradas nem republicadas.
 
+
+### [0.4.1](https://github.com/mosaicoo/mosaicoo-kanban/compare/v0.4.0...v0.4.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **release:** remove a dist-tag angular-21 herdada pela main no merge da release/0.3.x ([58759b2](https://github.com/mosaicoo/mosaicoo-kanban/commit/58759b2493568957fef7d2a7ffb95afe058b2d79)), closes [#1](https://github.com/mosaicoo/mosaicoo-kanban/issues/1)
+
 ## [0.4.0](https://github.com/mosaicoo/mosaicoo-kanban/compare/v0.3.1...v0.4.0) (2026-10-26)
 
 
