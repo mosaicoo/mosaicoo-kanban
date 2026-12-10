@@ -101,9 +101,8 @@ tabelas.
 
 ## 7. Visual — Mosaicoo Design System
 
-A tela segue o **DS do ecossistema** (`mosaicoo-front-end/docs-reviews/design`):
-"A. Fundação" (tokens), "B. Componentes" §16 (linha de lista editável) e a
-tela **13a** dos Layouts, que é a referência viva do Kanban Designer.
+A tela segue o **Mosaicoo Design System**: fundação (tokens), componente de
+linha de lista editável e o layout de referência do Kanban Designer.
 
 **Cadeia de tokens (`designer.css`).** Cada token do designer aponta primeiro
 para o token do DS do host e só cai no literal fora da plataforma:
@@ -113,7 +112,7 @@ para o token do DS do host e só cai no literal fora da plataforma:
 --mkbd-surface: var(--color-surface, #f4f5f7);
 ```
 
-Embarcado no mosaicoo-front-end a tela herda o tema do host sem configuração;
+Embarcada num host que expõe os tokens do DS, a tela herda o tema sem configuração;
 standalone, usa os defaults do próprio DS. É a mesma filosofia dos `--mkb-*`
 do runtime — e os dois não se misturam: **o board do preview continua
 governado pelos `--mkb-*`**, então o runtime não mudou nada.

@@ -60,6 +60,9 @@ const hasTypes = files.some((f) => f.endsWith('.d.ts'));
 if (!hasFesm) fail('FESM (fesm2022/*.mjs) ausente no pacote');
 if (!hasTypes) fail('typings (*.d.ts) ausentes no pacote');
 ok('FESM + typings presentes');
+if (!files.includes('LICENSE')) fail('LICENSE ausente no tarball');
+if (pkg.license !== 'MIT') fail(`license publicado é "${pkg.license}", esperado "MIT"`);
+ok('LICENSE no tarball e license = MIT');
 
 // 3) RUNTIME: importa o FESM do core (zero-dep) e exercita o motor -------------
 const coreFesm = join(DIST, pkg.exports['./core'].default);

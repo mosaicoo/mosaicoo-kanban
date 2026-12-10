@@ -2,6 +2,8 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+> **Licença.** A partir da versão seguinte à 0.4.0 o projeto é distribuído sob a licença MIT (ver [LICENSE](LICENSE)). As versões já publicadas no npm — até a 0.4.0 e a linha `0.3.x` — permanecem sob Apache-2.0 e não são alteradas nem republicadas.
+
 ## [0.4.0](https://github.com/mosaicoo/mosaicoo-kanban/compare/v0.3.1...v0.4.0) (2026-10-26)
 
 
@@ -9,8 +11,7 @@ All notable changes to this project will be documented in this file. See [standa
 
 * **deps:** os peers de @angular/core, common, cdk (e os opcionais
 forms e material) passam de >=21 <23 para >=22 <23. Consumidores em Angular
-21 devem permanecer na 0.3.x. Hosts que embarcam o plugin via Native
-Federation precisam estar na mesma linha 22 (resolucao por versao exata).
+21 devem permanecer na 0.3.x.
 
 ### Features
 

@@ -11,6 +11,10 @@
  * updater").
  */
 module.exports = {
+  // Cabeçalho regenerado a cada release: é o único lugar do CHANGELOG que o
+  // standard-version preserva acima da versão mais nova (texto livre entre o
+  // cabeçalho e o primeiro título de versão é descartado no próximo release).
+  header: "# Changelog\n\nAll notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.\n\n> **Licença.** A partir da versão seguinte à 0.4.0 o projeto é distribuído sob a licença MIT (ver [LICENSE](LICENSE)). As versões já publicadas no npm — até a 0.4.0 e a linha `0.3.x` — permanecem sob Apache-2.0 e não são alteradas nem republicadas.\n\n",
   // fonte da verdade da versão + arquivos que recebem o bump
   packageFiles: [{ filename: 'projects/kanban/package.json', type: 'json' }],
   bumpFiles: [
