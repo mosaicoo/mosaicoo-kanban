@@ -72,6 +72,10 @@ consumes. It is an isolated entry point: only consumers importing it need
 Try it in the playground via the “🎨 Designer” toolbar button. Details:
 [docs/04-designer.md](docs/04-designer.md).
 
+## License
+
+Released under the [MIT License](LICENSE). Versions already published (0.2.0 to 0.3.1 on this line, and 0.4.0 on main) remain under Apache-2.0; from 0.3.2 on, this line ships under MIT.
+
 ## Contributing & community
 
 Contributions follow a fork → PR → review flow. Read
@@ -97,4 +101,4 @@ git push origin v0.3.0                  # push the tag NOMINALLY → triggers pu
 The release CI runs build → tests → e2e → **package health gate** before
 publishing via npm Trusted Publishing (no token in the repo). See
 [docs/03-publicacao.md](docs/03-publicacao.md) for the one-time Trusted
-Publisher setup and the GitHub Pages / Module Federation plugin steps.
+Publisher setup and the GitHub Pages steps.

@@ -45,5 +45,5 @@ any business rule living in its core**.
 
 ## License & repository
 
-Developed by [Mosaicoo](https://github.com/mosaicoo). Source, docs (pt-BR) and
+Released under the [MIT License](LICENSE). Developed by [Mosaicoo](https://github.com/mosaicoo). Source, docs (pt-BR) and
 demos: [mosaicoo/mosaicoo-kanban](https://github.com/mosaicoo/mosaicoo-kanban).
