@@ -18,7 +18,8 @@ propose changes.
 
 1. Fork the repository and create a branch from `main`.
 2. Make your change, following the standards below.
-3. Run the build and the tests locally (see [Development](docs/development.md)).
+3. Run the linter, the build and the tests locally (see
+   [Development](docs/development.md)).
 4. Open a pull request against `main` and fill in the template.
 5. CI runs on the pull request, and a maintainer reviews it before merging.
 
