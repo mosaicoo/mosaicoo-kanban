@@ -1,60 +1,60 @@
-name: Relatar bug
-description: Algo não funciona como esperado no board ou no designer.
+name: Bug report
+description: Something does not work as expected in the board, the core or the designer.
 labels: ['bug', 'triage']
 body:
   - type: markdown
     attributes:
       value: |
-        Obrigado por relatar. **Não** use este formulário para vulnerabilidades
-        de segurança — siga o [SECURITY.md](../blob/main/SECURITY.md).
+        Thanks for reporting. Do **not** use this form for security
+        vulnerabilities: follow [SECURITY.md](https://github.com/mosaicoo/mosaicoo-kanban/blob/main/SECURITY.md).
   - type: input
     id: version
     attributes:
-      label: Versão do @mosaicoo/kanban
-      placeholder: ex. 0.3.0
+      label: '@mosaicoo/kanban version'
+      placeholder: e.g. 0.4.1
     validations:
       required: true
   - type: dropdown
     id: entrypoint
     attributes:
-      label: Entry point afetado
+      label: Affected entry point
       options:
-        - core (headless)
-        - ui (board)
+        - core
+        - ui
         - adapters
         - designer
-        - não sei
+        - not sure
     validations:
       required: true
   - type: textarea
     id: what-happened
     attributes:
-      label: O que aconteceu
-      description: Comportamento observado e o que você esperava.
+      label: What happened
+      description: The observed behavior and the behavior you expected.
     validations:
       required: true
   - type: textarea
     id: repro
     attributes:
-      label: Passos para reproduzir
-      description: Se possível, uma BoardConfig mínima que reproduz o problema.
+      label: Steps to reproduce
+      description: If possible, include a minimal board configuration that reproduces the problem.
       placeholder: |
-        1. Monto o board com esta config…
-        2. Arrasto…
-        3. Erro…
+        1. Create a board with this configuration...
+        2. Drag...
+        3. See the error...
     validations:
       required: true
   - type: textarea
     id: env
     attributes:
-      label: Ambiente
-      placeholder: Angular 21.x, navegador, SO…
+      label: Environment
+      placeholder: Angular version, browser, operating system
   - type: checkboxes
     id: checks
     attributes:
-      label: Confirmações
+      label: Confirmations
       options:
-        - label: Procurei nas issues existentes e este bug ainda não foi relatado.
+        - label: I searched the existing issues and this bug has not been reported.
           required: true
-        - label: Este relato não contém segredos nem dados reais de clientes.
+        - label: This report contains no secrets and no real personal data.
           required: true

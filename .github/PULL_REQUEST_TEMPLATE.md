@@ -1,39 +1,39 @@
-<!-- Preencha o que se aplica ao seu tipo de mudança. Seções irrelevantes
-     podem ser removidas, mas descrição, motivação e testes são esperados. -->
+<!-- Fill in the sections that apply. Description, motivation and testing are
+     expected in every pull request. -->
 
-## O que muda
+## Description
 
-<!-- Descrição clara da alteração. -->
+<!-- What does this pull request change? -->
 
-## Motivação
+## Motivation
 
-<!-- Por que esta mudança é necessária? Qual problema resolve? -->
+<!-- Why is the change needed? Which problem does it solve? -->
 
-Closes #<!-- número da issue, se houver -->
+Closes #<!-- issue number, if any -->
 
-## Tipo
+## Type of change
 
-- [ ] `fix` — correção de bug (sem quebra de API)
-- [ ] `feat` — nova funcionalidade (sem quebra de API)
-- [ ] `feat!` / `fix!` — **breaking change** (descreva o impacto abaixo)
-- [ ] `docs` / `chore` / `refactor` / `test` — sem efeito no runtime publicado
+- [ ] `fix`: bug fix, no API change
+- [ ] `feat`: new feature, no breaking change
+- [ ] `feat!` / `fix!`: breaking change (describe the impact below)
+- [ ] `docs`, `refactor`, `test`, `chore`, `ci`: no change to the published runtime
 
 ## Breaking changes
 
-<!-- Se houver, descreva o que quebra e o caminho de migração. Senão: "Nenhuma". -->
+<!-- What breaks, and how do users migrate? Otherwise write "None". -->
 
-## Evidência de testes
+## Testing
 
-<!-- Como foi verificado? Cole a saída relevante. -->
+<!-- How was the change verified? Paste relevant output. -->
 
-- [ ] `npm test` (unitários + guard-rail de API)
-- [ ] `npm run e2e` (quando a mudança é observável no board/designer)
-- [ ] Verificado no navegador (quando é UI) — descreva ou anexe screenshot
+- [ ] `npm test` (unit tests and public API guard-rail)
+- [ ] `npm run e2e` (when the change is visible in the board or the designer)
+- [ ] Checked in the browser (for UI changes): describe or attach a screenshot
 
 ## Checklist
 
-- [ ] A superfície pública mudou? Então `api-surface.spec.ts` foi atualizado no MESMO PR.
-- [ ] Documentação afetada foi atualizada (`README`, `docs/`).
-- [ ] Commits seguem Conventional Commits (`feat(scope):`, `fix(scope):`, `!` p/ breaking).
-- [ ] Sem segredos, credenciais ou dados reais no diff.
-- [ ] O CHANGELOG é gerado no release (standard-version) — não editar à mão.
+- [ ] If the public API changed, `api-surface.spec.ts` is updated in this pull request.
+- [ ] Affected documentation (`README.md`, `docs/`) is updated.
+- [ ] Commits follow Conventional Commits and are signed off (`git commit -s`).
+- [ ] The diff contains no secrets, credentials or real personal data.
+- [ ] `CHANGELOG.md` is not edited by hand.

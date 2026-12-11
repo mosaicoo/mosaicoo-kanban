@@ -1,36 +1,50 @@
-# CODEOWNERS — revisão obrigatória por área (integrar com branch protection:
-# "Require review from Code Owners"). Cada PR que toca um caminho abaixo exige
-# aprovação do owner correspondente.
+# Code owners for mosaicoo-kanban.
 #
-# PENDÊNCIA DE CONFIGURAÇÃO NO GITHUB: os handles/equipes abaixo precisam
-# EXISTIR na org `mosaicoo` e ter acesso ao repositório, senão o GitHub ignora
-# a regra silenciosamente. Criar a equipe `@mosaicoo/kanban-maintainers`
-# (Settings → Teams) e conferir o handle do mantenedor principal ANTES de
-# ativar a exigência de CODEOWNERS. Enquanto a equipe não existir, deixar o
-# mantenedor individual como fallback.
+# Each line maps a path pattern to the accounts that must review changes to it.
+# The last matching pattern wins, so the specific rules below override the
+# global one.
+#
+# These rules take effect once the branch rules for `main` enable
+# "Require review from Code Owners".
+#
+# There is currently a single maintainer. When the project gains maintainers,
+# create a GitHub team (for example `@mosaicoo/kanban-maintainers`) and replace
+# the individual account below with the team. Do not add accounts or teams
+# before they exist and have write access to the repository.
 
-# Padrão: tudo é da equipe de manutenção do produto.
-*                               @mosaicoo/kanban-maintainers
+# Default owner for everything in the repository.
+*                                           @mrcavalcanti
 
-# --- Áreas críticas: exigem revisão específica -----------------------------
+# --- Critical areas ---------------------------------------------------------
 
-# Núcleo headless e contrato público (semver depende disto).
-/projects/kanban/core/          @mosaicoo/kanban-maintainers
-/projects/kanban/src/api-surface.spec.ts  @mosaicoo/kanban-maintainers
+# Headless core and public API surface.
+/projects/kanban/core/                      @mrcavalcanti
+/projects/kanban/*/src/public-api.ts        @mrcavalcanti
+/projects/kanban/src/                       @mrcavalcanti
 
-# Automação: mudança aqui roda com o token do CI/publish.
-/.github/workflows/             @mosaicoo/kanban-maintainers
-/.github/CODEOWNERS             @mosaicoo/kanban-maintainers
+# Package manifest, packaging, versioning and release tooling.
+/projects/kanban/package.json               @mrcavalcanti
+/projects/kanban/ng-package.json            @mrcavalcanti
+/package.json                               @mrcavalcanti
+/package-lock.json                          @mrcavalcanti
+/.versionrc.js                              @mrcavalcanti
+/scripts/                                   @mrcavalcanti
 
-# Publicação, versionamento e gate de saúde do pacote.
-/scripts/                       @mosaicoo/kanban-maintainers
-/.versionrc.js                  @mosaicoo/kanban-maintainers
-/projects/kanban/package.json   @mosaicoo/kanban-maintainers
-/projects/kanban/ng-package.json  @mosaicoo/kanban-maintainers
+# Build configuration.
+/angular.json                               @mrcavalcanti
+/tsconfig.json                              @mrcavalcanti
+/projects/kanban/tsconfig*.json             @mrcavalcanti
 
-# Licença e propriedade intelectual.
-/LICENSE                        @mosaicoo/kanban-maintainers
-/projects/kanban/LICENSE        @mosaicoo/kanban-maintainers
+# Automation: workflows run with repository tokens and publish to npm.
+/.github/                                   @mrcavalcanti
 
-# Política de segurança e governança.
-/SECURITY.md                    @mosaicoo/kanban-maintainers
+# License, security policy and governance.
+/LICENSE                                    @mrcavalcanti
+/projects/kanban/LICENSE                    @mrcavalcanti
+/SECURITY.md                                @mrcavalcanti
+/CODE_OF_CONDUCT.md                         @mrcavalcanti
+/CONTRIBUTING.md                            @mrcavalcanti
+
+# Documentation.
+/docs/                                      @mrcavalcanti
+/README.md                                  @mrcavalcanti

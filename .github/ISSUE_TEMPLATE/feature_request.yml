@@ -1,30 +1,30 @@
-name: Sugerir funcionalidade
-description: Propor uma melhoria ou novo recurso.
+name: Feature request
+description: Suggest an improvement or a new feature.
 labels: ['enhancement', 'triage']
 body:
   - type: textarea
     id: problem
     attributes:
-      label: Problema ou necessidade
-      description: Que dor esta proposta resolve? Descreva o cenário, não a solução.
+      label: Problem
+      description: Which need does this address? Describe the scenario, not the solution.
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: Proposta
-      description: Como você imagina a solução? Se envolve API pública, esboce a assinatura.
+      label: Proposal
+      description: How do you imagine the solution? If it involves the public API, sketch the signature or the configuration.
     validations:
       required: true
   - type: textarea
     id: alternatives
     attributes:
-      label: Alternativas consideradas
+      label: Alternatives considered
   - type: checkboxes
     id: scope
     attributes:
-      label: Alinhamento com a arquitetura
-      description: Ver docs/01-arquitetura.md.
+      label: Fit with the architecture
+      description: See docs/architecture.md.
       options:
-        - label: A proposta respeita o núcleo headless com zero dependências (regra de negócio não entra no core).
-        - label: Domínio é configuração (JSON serializável), não código no produto.
+        - label: The proposal keeps the core headless and free of dependencies.
+        - label: Domain-specific behavior is expressed as configuration or registered functions, not as library code.
