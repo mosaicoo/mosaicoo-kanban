@@ -3,8 +3,8 @@
  *
  * A versão publicável mora em projects/kanban/package.json (NÃO na raiz, que
  * é `private`). O bump propaga automaticamente para a constante de runtime
- * MKB_VERSION (lição do @mosaicoo/svg-engine: manter a constante em sincronia
- * pelo updater, não à mão) — assim board.MKB_VERSION == versão do pacote.
+ * MKB_VERSION pelo updater, nunca à mão — assim MKB_VERSION == versão do
+ * pacote.
  *
  * O updater da constante é um MÓDULO por caminho (scripts/version-updater.cjs)
  * — updater inline é serializado e perde as funções (aviso "Unable to obtain

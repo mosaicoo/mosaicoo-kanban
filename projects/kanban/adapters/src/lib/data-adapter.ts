@@ -47,7 +47,7 @@ export type KanbanChange = { items: readonly KanbanItem[] } & (
 );
 
 /**
- * Contrato de persistência (docs/01 §7-8). O host entrega o adapter JÁ
+ * Contrato de persistência. O host entrega o adapter JÁ
  * contextualizado (URL/chaves do tenant corrente, quando aplicável) — a lib
  * não conhece tenant nem autenticação e NUNCA persiste por conta própria.
  */

@@ -1,9 +1,9 @@
 import { expect, Page, test } from '@playwright/test';
 
 /**
- * Spike D0 — veredito CDK: com listas ISOLADAS (connectedTo explícito, sem
- * cdkDropListGroup), os 4 níveis convivem? Tudo aqui é dirigido por MOUSE —
- * o que o HTML5 nativo não permitia testar.
+ * Arraste nos 4 níveis (colunas, lanes, cards e entries) com listas ISOLADAS
+ * (connectedTo explícito, sem cdkDropListGroup). Tudo aqui é dirigido por
+ * MOUSE.
  */
 
 const columnOrder = (page: Page) =>
@@ -36,7 +36,7 @@ async function dragByMouse(
   await page.waitForTimeout(320);
 }
 
-test('E1: coluna reordena por MOUSE (handle) e cards seguem intactos', async ({ page }) => {
+test('coluna reordena por MOUSE (handle) e cards seguem intactos', async ({ page }) => {
   await page.goto('/');
   await expect.poll(() => columnOrder(page)).toEqual([
     'backlog', 'todo', 'doing', 'done', 'archived',
@@ -57,7 +57,7 @@ test('E1: coluna reordena por MOUSE (handle) e cards seguem intactos', async ({ 
   await expect(page.locator('[data-column="todo"] [data-item="MKB-1"]')).toBeVisible();
 });
 
-test('E1: arrastar card NÃO move a coluna; arrastar coluna NÃO move cards', async ({ page }) => {
+test('arrastar card NÃO move a coluna; arrastar coluna NÃO move cards', async ({ page }) => {
   await page.goto('/');
   const before = await columnOrder(page);
   // arrasta um card horizontalmente por cima dos headers de outras colunas
@@ -79,7 +79,7 @@ test('E1: arrastar card NÃO move a coluna; arrastar coluna NÃO move cards', as
   await expect(page.locator('[data-column="done"] [data-item="MKB-5"]')).toBeVisible();
 });
 
-test('E2: lane reordena por MOUSE na grade e a linha inteira acompanha', async ({ page }) => {
+test('lane reordena por MOUSE na grade e a linha inteira acompanha', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Template de domínio').selectOption('portuario');
   await expect.poll(() => laneOrder(page)).toEqual([
@@ -106,7 +106,7 @@ test('E2: lane reordena por MOUSE na grade e a linha inteira acompanha', async (
   await expect(cell('fila', 'T1 — Granéis').locator('[data-item="NAV-101"]')).toBeVisible();
 });
 
-test('E3: entry (bloco items declarativo) reordena no card sem movê-lo; check atualiza progresso', async ({ page }) => {
+test('entry (bloco items declarativo) reordena no card sem movê-lo; check atualiza progresso', async ({ page }) => {
   await page.goto('/');
   const entryOrder = () =>
     page
@@ -138,7 +138,7 @@ test('E3: entry (bloco items declarativo) reordena no card sem movê-lo; check a
   await expect(progress).toHaveText('2/3');
 });
 
-test('D4: move-across — entry arrastada para OUTRO card', async ({ page }) => {
+test('move-across — entry arrastada para OUTRO card', async ({ page }) => {
   await page.goto('/');
   const entriesOf = (card: string) =>
     page
@@ -167,7 +167,7 @@ test('D4: move-across — entry arrastada para OUTRO card', async ({ page }) => 
   await expect(page.locator('[data-column="todo"] [data-item="MKB-3"]')).toBeVisible();
 });
 
-test('D4: teclado — Ctrl+↓ move a entry focada dentro do card', async ({ page }) => {
+test('teclado — Ctrl+↓ move a entry focada dentro do card', async ({ page }) => {
   await page.goto('/');
   await page.locator('[data-entry="s1"]').focus();
   await page.keyboard.press('Control+ArrowDown');
@@ -181,7 +181,7 @@ test('D4: teclado — Ctrl+↓ move a entry focada dentro do card', async ({ pag
   await expect(page.locator('[data-entry="s1"]')).toBeFocused(); // foco preservado
 });
 
-test('D4: card.dragHandle — corpo não arrasta, alça arrasta', async ({ page }) => {
+test('card.dragHandle — corpo não arrasta, alça arrasta', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Template de domínio').selectOption('imobiliario');
   await expect(page.locator('[data-item="IMB-01"] .mkb-card-grip')).toBeVisible();
@@ -213,7 +213,7 @@ test('D4: card.dragHandle — corpo não arrasta, alça arrasta', async ({ page 
   ).toBeVisible();
 });
 
-test('E4: guarda — press-and-drag a partir de um BOTÃO não move o card', async ({ page }) => {
+test('guarda — press-and-drag a partir de um BOTÃO não move o card', async ({ page }) => {
   await page.goto('/');
   const button = page.locator('[data-item="MKB-1"] .mkb-action');
   const target = page.locator('[data-column="todo"]');
@@ -233,7 +233,7 @@ test('E4: guarda — press-and-drag a partir de um BOTÃO não move o card', asy
   await expect(page.locator('.pg-toast')).toContainText('abrir');
 });
 
-test('E4: Esc cancela o drag de card em andamento', async ({ page }) => {
+test('Esc cancela o drag de card em andamento', async ({ page }) => {
   await page.goto('/');
   const card = page.locator('[data-item="MKB-1"]');
   const target = page.locator('[data-column="todo"]');

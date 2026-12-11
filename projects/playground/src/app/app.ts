@@ -34,13 +34,13 @@ const ICONS: Record<string, string> = {
 };
 
 /**
- * Demo F4: cada template (config JSON pura, docs/01 §4) vira um board
+ * Cada template (config JSON pura) vira um board
  * carregado por ADAPTER (loadBoard) com persistência em localStorage —
  * recarregue a página e o estado fica; abra em duas abas e o evento
  * 'storage' vira tempo real entre elas. O cast via unknown é do import
  * estático do TS; o gate real é o validateConfig/createBoard (runtime).
  */
-/** Config de STRESS (D5): gerada por código — continua sendo só DADOS.
+/** Config de STRESS: gerada por código — continua sendo só DADOS.
  * ~600 cards distribuídos em 6 colunas para medir perf de arrasto/render. */
 function stressConfig(perColumn = 100): BoardConfig {
   const columns = ['backlog', 'todo', 'doing', 'review', 'done', 'archived'];
@@ -222,7 +222,7 @@ export class App {
     this.toastTimer = setTimeout(() => this.toast.set(null), 3500);
   }
 
-  /** Ações de ENTRY (bloco items declarativo, D3). */
+  /** Ações de ENTRY (bloco items declarativo). */
   protected onEntryAction(event: KanbanEntryActionEvent): void {
     this.showToast(
       `Entry "${event.entry['label'] ?? event.entry.id}" do card ${event.card.id}: ação ${event.actionId}`,

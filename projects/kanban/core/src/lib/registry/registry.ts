@@ -1,10 +1,10 @@
 /**
- * Registro nomeado de código custom (docs/01 §4): a config serializável
- * referencia funções por NOME ('rule:berco-livre', 'filter:atrasados'…) e o
+ * Registro nomeado de código custom: a config serializável
+ * referencia funções por NOME ('rule:owner-required', 'filter:overdue'…) e o
  * host registra as implementações aqui, uma vez.
  *
  * É uma INSTÂNCIA (injetada em createBoard), nunca um singleton de módulo —
- * higiene de instância (docs/01 §8).
+ * higiene de instância.
  */
 export class KanbanRegistry {
   private readonly entries = new Map<string, unknown>();

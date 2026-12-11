@@ -1,12 +1,9 @@
 /*
- * Camada visual do Designer — linguagem do Mosaicoo Design System.
- *
- * Fonte: Mosaicoo Design System — fundação (tokens), componente de linha de
- * lista editável e layout de referência do Kanban Designer.
+ * Camada visual do Designer: tokens --mkbd-* e primitivos de formulário.
  *
  * REGRA DE INTEGRAÇÃO: cada token do designer aponta primeiro para o token do
  * DS do host (--color-*, --space-*, --radius-*, --font-*) e só cai no literal
- * quando roda fora da plataforma. Num host que expõe os tokens do DS, a tela
+ * quando o host não define esses tokens. Num host que expõe os tokens do DS, a tela
  * herda o tema (inclusive claro/escuro) sem configuração.
  *
  * Nada aqui vaza para o board em runtime: o preview continua governado pelos
@@ -69,7 +66,7 @@
 /*
  * TEMA ESCURO — o DS troca o tema por UM seletor raiz (`[data-theme]` no
  * <html>). Embarcado, os `--color-*` do host já respondem sozinhos; este
- * bloco cobre o uso STANDALONE, repetindo os valores da Fundação (dark).
+ * bloco cobre o uso STANDALONE, repetindo os valores escuros dos tokens.
  */
 :host-context([data-theme='dark']) {
   --mkbd-primary: var(--color-primary, #b39ddb);
@@ -501,7 +498,7 @@
   background: var(--mkbd-panel);
 }
 
-/* swatch de cor: quadrado com anel interno (§14 do DS) */
+/* swatch de cor: quadrado com anel interno */
 .mkbd-swatch {
   position: relative;
   display: inline-flex;
@@ -533,7 +530,7 @@
   box-shadow: var(--mkbd-focus-ring);
 }
 
-/* ===================== linha de lista editável (§16) ================ */
+/* ===================== linha de lista editável ===================== */
 
 .mkbd-rows {
   display: flex;

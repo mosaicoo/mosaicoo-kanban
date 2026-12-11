@@ -4,7 +4,7 @@
     <div>
       <h1>mosaicoo-kanban <small>playground</small></h1>
       <p>
-        &#64;mosaicoo/kanban v{{ version }} — F5.5 (cartão declarativo) ·
+        &#64;mosaicoo/kanban v{{ version }} ·
         Setas navegam · Ctrl+setas movem
       </p>
     </div>
@@ -68,8 +68,6 @@
       (itemAction)="onItemAction($event)"
       (entryAction)="onEntryAction($event)"
     />
-    <!-- D3: entries são bloco declarativo `items` na config (JSON) — o spike
-         de template custom foi substituído pelo modelo de 1ª classe. -->
   }
 
   @if (toast(); as message) {

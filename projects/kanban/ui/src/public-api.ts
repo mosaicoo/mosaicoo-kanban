@@ -1,9 +1,9 @@
 /*
  * @mosaicoo/kanban/ui — camada visual Angular.
  *
- * Consome exclusivamente a API pública do core (docs/01-arquitetura.md §2);
+ * Consome exclusivamente a API pública do core (docs/architecture.md);
  * nenhuma regra de negócio ou de domínio vive aqui. Tema por design tokens
- * `--mkb-*` com fallback para os tokens do DS Mosaicoo (§12).
+ * `--mkb-*` com fallback para tokens genéricos do host (docs/theming.md).
  */
 
 export * from './lib/board/mos-kanban-board';

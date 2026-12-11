@@ -51,7 +51,7 @@ export interface CreateBoardOptions {
   /** Registro de código nomeado (regras, predicados de filtro). Sem ele, o
    * board cria um registro próprio vazio. */
   registry?: KanbanRegistry;
-  /** Contexto do host: permissões (can) e locale — docs/01 §8. */
+  /** Contexto do host: permissões (can) e locale. */
   host?: KanbanHostContext;
 }
 
@@ -85,7 +85,7 @@ const str = (v: unknown): string | undefined =>
 
 /**
  * O board headless: estado imutável + comandos + regras + eventos + undo/redo.
- * Instâncias são totalmente isoladas entre si (docs/01 §8) e nada aqui toca
+ * Instâncias são totalmente isoladas entre si e nada aqui toca
  * DOM, Angular ou persistência — a UI e os adapters consomem esta API.
  */
 export class KanbanBoard {
@@ -129,7 +129,7 @@ export class KanbanBoard {
     return this.store.state;
   }
 
-  /** Modelo declarativo do cartão (docs/01 §4); undefined = cartão default. */
+  /** Modelo declarativo do cartão; undefined = cartão default. */
   get cardConfig(): KanbanCardConfig | undefined {
     return this.config.card;
   }
@@ -675,7 +675,7 @@ export class KanbanBoard {
     return ok();
   }
 
-  // ---- Entries (itens internos de card) — docs/02 §7 -------------------------
+  // ---- Entries (itens internos de card) ---------------------------------------
 
   /** Entries de um campo do card ([] quando ausente/malformado). */
   entries(cardId: string, field: string): KanbanEntry[] {

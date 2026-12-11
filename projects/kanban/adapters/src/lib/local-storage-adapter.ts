@@ -26,7 +26,7 @@ interface StoredPayload {
 /**
  * Adapter de localStorage — referência de persistência local (playground,
  * protótipos). A CHAVE vem pronta do host (é ele que contextualiza tenant/
- * usuário, docs/01 §8); a lib não inventa chave nenhuma.
+ * usuário); a lib não inventa chave nenhuma.
  *
  * Tempo real de verdade entre ABAS: o evento nativo 'storage' só dispara nas
  * outras abas — cada gravação local vira push remoto para as demais.

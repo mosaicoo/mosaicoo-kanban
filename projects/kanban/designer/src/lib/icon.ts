@@ -3,9 +3,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 /**
  * Ícones do Designer em SVG INLINE.
  *
- * O DS do Mosaicoo usa Material Symbols Rounded, mas a lib não pode depender
- * de uma fonte carregada pelo host: se ela faltar, a ligadura vira texto cru
- * ("drag_indicator") na tela. Aqui o traço segue a mesma linguagem (grade 24,
+ * A lib não pode depender de uma fonte de ícones (ex.: Material Symbols)
+ * carregada pelo host: se ela faltar, a ligadura vira texto cru
+ * ("drag_indicator") na tela. O traço segue a linguagem do Material Symbols (grade 24,
  * stroke 1.8, pontas arredondadas) sem exigir nada de quem consome.
  *
  * A marcação é ESTÁTICA (@switch, não [innerHTML]): o sanitizador de HTML do

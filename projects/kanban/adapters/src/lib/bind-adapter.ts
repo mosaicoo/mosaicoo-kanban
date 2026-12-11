@@ -15,7 +15,7 @@ export interface BindAdapterOptions {
 }
 
 /**
- * Liga um board a um adapter (docs/01 §7):
+ * Liga um board a um adapter:
  *
  * - FLUXO OTIMISTA: cada after:* vira um KanbanChange e entra numa FILA
  *   sequencial de persist (ordem garantida); rejeição → rollback automático

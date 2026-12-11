@@ -3,7 +3,7 @@
  * real), binder de fluxo otimista e adapters de referência.
  *
  * A lib NUNCA persiste nada por conta própria: todo dado entra e sai pelo
- * adapter que o host fornece, já contextualizado (docs/01-arquitetura.md §7-8).
+ * adapter que o host fornece, já contextualizado (docs/architecture.md).
  */
 
 export * from './lib/data-adapter';

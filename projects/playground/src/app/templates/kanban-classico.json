@@ -32,21 +32,21 @@
     ]
   },
   "items": [
-    { "id": "MKB-1", "column": "backlog", "title": "Swimlanes e agrupamento dinâmico", "badge": "F3", "subtasks": [
+    { "id": "MKB-1", "column": "backlog", "title": "Swimlanes e agrupamento dinâmico", "badge": "UI", "subtasks": [
       { "id": "s1", "label": "Definir eixos derivados", "done": true },
       { "id": "s2", "label": "Grade coluna × lane", "done": false },
       { "id": "s3", "label": "Headers colados no scroll", "done": false }
     ] },
-    { "id": "MKB-2", "column": "backlog", "title": "Filtros e pesquisa na UI", "badge": "F3" },
-    { "id": "MKB-3", "column": "todo", "title": "Adapter REST de referência", "badge": "F4", "subtasks": [
+    { "id": "MKB-2", "column": "backlog", "title": "Filtros e pesquisa na UI", "badge": "UI" },
+    { "id": "MKB-3", "column": "todo", "title": "Adapter REST de referência", "badge": "Adapters", "subtasks": [
       { "id": "s4", "label": "Contrato load/persist", "done": true },
       { "id": "s5", "label": "Headers injetáveis", "done": false }
     ] },
-    { "id": "MKB-4", "column": "todo", "title": "Tempo real via connect()", "badge": "F4" },
-    { "id": "MKB-5", "column": "doing", "title": "Drag and drop com CDK", "badge": "F2" },
-    { "id": "MKB-6", "column": "doing", "title": "Estados vazio/carregando/erro", "badge": "F2" },
-    { "id": "MKB-7", "column": "done", "title": "Core headless (zero deps)", "badge": "F1" },
-    { "id": "MKB-8", "column": "done", "title": "Guard-rail de API pública", "badge": "F0" },
-    { "id": "MKB-9", "column": "archived", "title": "Scaffold do workspace", "badge": "F0" }
+    { "id": "MKB-4", "column": "todo", "title": "Tempo real via connect()", "badge": "Adapters" },
+    { "id": "MKB-5", "column": "doing", "title": "Drag and drop com CDK", "badge": "UI" },
+    { "id": "MKB-6", "column": "doing", "title": "Estados vazio/carregando/erro", "badge": "UI" },
+    { "id": "MKB-7", "column": "done", "title": "Core headless (zero deps)", "badge": "Core" },
+    { "id": "MKB-8", "column": "done", "title": "Guard-rail de API pública", "badge": "Core" },
+    { "id": "MKB-9", "column": "archived", "title": "Scaffold do workspace", "badge": "Build" }
   ]
 }

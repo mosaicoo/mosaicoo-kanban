@@ -67,8 +67,8 @@ function blankBlock(type: KanbanBlockType): KanbanBlock {
     </div>
 
     <!-- Listas AUTÔNOMAS (sem cdkDropListGroup): a raiz e os filhos de cada
-         linha reordenam dentro de si. Conectar ancestral com descendente foi
-         o que quebrou o DnD do board no spike D0. -->
+         linha reordenam dentro de si. Conectar ancestral com descendente
+         corrompe a detecção de alvo do CDK. -->
     <div
       class="mkbd-rows"
       role="tree"

@@ -15,9 +15,9 @@ type AxisKey = 'columns' | 'lanes';
  * Editor do PIPELINE: eixos (colunas/lanes — estáticos ou derivados),
  * regras de transição/nomeadas e ordenação.
  *
- * Visual: "linha de lista editável" do DS (§16 dos Componentes) — cada grupo
+ * Visual: "linha de lista editável" do designer — cada grupo
  * é um card em grid com acento de cor, alça, campos outline e controles de
- * ordem, como na tela 13a.
+ * ordem.
  */
 @Component({
   selector: 'mkb-pipeline-editor',
@@ -289,7 +289,7 @@ type AxisKey = 'columns' | 'lanes';
   `,
   styles: `
     :host { display: block; }
-    /* grade da linha: alça · id · título · cor · WIP · controles (§16) */
+    /* grade da linha: alça · id · título · cor · WIP · controles */
     .mkbd-row-group {
       grid-template-columns: 22px minmax(0, 1.1fr) minmax(0, 1.3fr) 42px 76px auto;
     }

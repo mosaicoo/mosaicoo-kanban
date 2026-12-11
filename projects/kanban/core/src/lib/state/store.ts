@@ -16,7 +16,7 @@ export function freezeItem(item: KanbanItem): KanbanItem {
 
 /**
  * Store imutável POR INSTÂNCIA de board (nada de estado de módulo — higiene
- * de instância, docs/01 §8). Cada mudança produz um snapshot novo e congelado.
+ * de instância). Cada mudança produz um snapshot novo e congelado.
  */
 export class BoardStore {
   private current: BoardState;

@@ -490,7 +490,7 @@ interface MenuState {
       border-radius: var(--mkb-radius, 10px);
       min-height: 84px;
     }
-    /* arraste de grupo via CDK (spike D0): preview completo + placeholder
+    /* arraste de grupo via CDK: preview completo + placeholder
      * fiel (o próprio elemento no fluxo, esmaecido) */
     .cdk-drag-placeholder {
       opacity: 0.35;
@@ -678,7 +678,7 @@ export class MosKanbanBoard {
   /** Ação disparada numa ENTRY (bloco items, capability 'action'). */
   readonly entryAction = output<KanbanEntryActionEvent>();
   /** Ciclo do gesto (qualquer nível): início / fim / cancelado por Esc.
-   * `dragCanceled` é emitido ADICIONALMENTE ao `dragEnded` (docs/02 §9). */
+   * `dragCanceled` é emitido ADICIONALMENTE ao `dragEnded`. */
   readonly dragStarted = output<KanbanDragInfo>();
   readonly dragEnded = output<KanbanDragInfo>();
   readonly dragCanceled = output<KanbanDragInfo>();
@@ -707,7 +707,7 @@ export class MosKanbanBoard {
       });
     });
 
-    // GUARDA DE INTERATIVOS (spike D0/E4): um único listener em CAPTURE na
+    // GUARDA DE INTERATIVOS: um único listener em CAPTURE na
     // raiz do board impede que mousedown/touchstart originados em elementos
     // interativos alcancem qualquer cdkDrag — nenhum arraste (de nível algum)
     // inicia a partir de botão/link/input; o click deles segue normal.
@@ -788,7 +788,7 @@ export class MosKanbanBoard {
     return typeof c === 'string' ? c : null;
   }
 
-  // ---- Reordenação de colunas/lanes (spike D0: CDK com listas ISOLADAS) -----
+  // ---- Reordenação de colunas/lanes (CDK com listas ISOLADAS) ----------------
   // Cada nível tem sua drop list AUTÔNOMA (sem cdkDropListGroup): a lista de
   // colunas e a de lanes não se conectam a nada; as células conectam-se só
   // entre si via cdkDropListConnectedTo explícito. Colisão só entre iguais.

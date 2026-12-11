@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
 /**
- * E2E do playground (modelo do harness do SVGEngine): o webServer sobe o
+ * E2E do playground: o webServer sobe o
  * ng serve e os testes exercitam o DnD REAL (mouse) — o que o unit test
  * não cobre. Viewport largo para as 5 colunas do demo ficarem visíveis.
  */

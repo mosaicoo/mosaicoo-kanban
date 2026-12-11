@@ -1,7 +1,7 @@
 import { KanbanEntry, KanbanItem } from '../model/types';
 
 /**
- * Helpers PUROS de entries (itens internos de card) — docs/02 §7.
+ * Helpers PUROS de entries (itens internos de card).
  * Uma entry vive num array serializável dentro de um campo do card:
  * `card[field]: KanbanEntry[]`. Nada aqui toca estado.
  */

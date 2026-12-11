@@ -28,7 +28,7 @@ function normalize(text: string): string {
 
 /**
  * Combobox do Designer — gatilho no padrão de campo do DS + painel de menu
- * (§11 dos Componentes: superfície card, itens navitem, selecionado em
+ * (superfície card, itens navitem, selecionado em
  * primary-container).
  *
  * Existe porque `<select>` nativo abre uma lista renderizada pelo SISTEMA,
