@@ -1,8 +1,3 @@
-# CI do mosaicoo-kanban — build + testes a cada push/PR.
-#
-# ORDEM IMPORTA (lição do svg-engine, fix c045a6e lá): a lib é BUILDADA antes
-# dos testes. Hoje os specs importam os fontes via paths, mas o dia em que um
-# spec importar o dist (gate de runtime, F6) essa ordem já estará correta.
 name: CI
 
 on:
@@ -10,56 +5,73 @@ on:
     branches: [main]
   pull_request:
 
-# Menor privilégio: o CI só LÊ o repositório. Sem este bloco o GITHUB_TOKEN
-# herda o default da org (que pode ser read/write). PRs de fork não recebem
-# secrets — o gatilho é `pull_request`, não `pull_request_target`.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Least privilege: CI only reads the repository. It never writes to it, never
+# publishes and never uses OIDC; publishing is exclusive to release.yml. The
+# trigger is `pull_request` (not `pull_request_target`), so pull requests from
+# forks run without secrets and with a read-only token.
 permissions:
   contents: read
 
 jobs:
   build-and-test:
+    name: Lint, build and test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v4
+      - name: Setup Node 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
 
-      - name: Instalar dependências
+      - name: Install dependencies
         run: npm ci
 
-      - name: Build de release da library (strip de .map)
+      - name: Audit runtime dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build library (release build, source maps stripped)
         run: npm run build:release
 
-      - name: Testes da library (guard-rail de API incluso)
+      - name: Test library (includes the public API guard-rail)
         run: npm test
 
-      - name: Gate de saúde do pacote (estrutura + runtime)
+      - name: Package health gate
         run: npm run health-gate
 
-      - name: Testes do playground
+      - name: Test playground
         run: npm run test:playground
 
-      - name: Build do playground
+      - name: Build playground
         run: npm run build:playground
 
   e2e:
+    name: End-to-end tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v4
+      - name: Setup Node 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
 
-      - name: Instalar dependências
+      - name: Install dependencies
         run: npm ci
 
-      - name: Instalar Chromium do Playwright
+      - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: E2E de drag and drop (playground)
+      - name: Run end-to-end tests
         run: npm run e2e

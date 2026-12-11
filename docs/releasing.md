@@ -75,16 +75,20 @@ Two details matter here:
 
 ## Publication
 
-Pushing a `v*.*.*` tag starts `.github/workflows/release.yml`, which installs
-the dependencies, builds the library with `build:release`, runs the unit tests,
+Pushing a `v*.*.*` tag starts `.github/workflows/release.yml`. Its publish
+job runs in the `npm-release` environment, which requires a maintainer's
+approval before it starts. After approval, the job installs the dependencies,
+runs the linter, builds the library with `build:release`, runs the unit tests,
 the end-to-end tests and the package health gate, and publishes `dist/kanban`
-to npm.
+to npm. A second job then creates the GitHub release, with the changelog
+section of the version as release notes.
 
 Publishing uses npm Trusted Publishing with GitHub OIDC. The repository holds
 no npm token. On npm, the package `@mosaicoo/kanban` has a trusted publisher
 configured for the repository `mosaicoo/mosaicoo-kanban` and the workflow
 `release.yml`. npm 11.5.1 or later is required for OIDC, so the workflow
-installs npm 11 before publishing.
+installs npm 11 before publishing. npm attaches provenance to packages
+published this way from a public repository.
 
 The published package contains compiled code only: the FESM bundles, the
 typings, the styles, `README.md` and `LICENSE`. Source maps are removed, and

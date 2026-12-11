@@ -1,69 +1,104 @@
-# Release de @mosaicoo/kanban no npm — disparado por tag de versão.
-#
-# Fluxo (herdado do @mosaicoo/svg-engine, com as lições dele):
-#   git tag vX.Y.Z (gerado pelo `npm run release` = standard-version) → push
-#   → este workflow BUILDA (release, com strip de .map, SEM minificar) →
-#   TESTA (unit + e2e) → GATE DE SAÚDE em runtime → publica com OIDC
-#   (Trusted Publishing / provenance, sem NPM_TOKEN no repo).
-#
-# Pré-requisito no npm: o pacote @mosaicoo/kanban configurado como Trusted
-# Publisher apontando para este repo + workflow (Settings do pacote no npm).
 name: Release
+
+# Publishes @mosaicoo/kanban to npm when a version tag (vX.Y.Z) is pushed.
+#
+# Authentication uses npm Trusted Publishing (OIDC): the repository holds no
+# npm token. On npm, the package has a trusted publisher configured for this
+# repository and this workflow file. npm generates provenance automatically
+# for an OIDC publish from a public repository.
+#
+# The publish job runs in the `npm-release` environment. Configure that
+# environment with required reviewers and restrict it to `v*` tags, so that a
+# pushed tag alone publishes nothing until a maintainer approves the run.
 
 on:
   push:
     tags: ['v*.*.*']
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
-  id-token: write # OIDC — Trusted Publishing e provenance
 
 jobs:
   publish:
+    name: Build, verify and publish
     runs-on: ubuntu-latest
+    environment: npm-release
+    permissions:
+      contents: read
+      id-token: write # OIDC token for npm Trusted Publishing
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v4
+      - name: Setup Node 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
           registry-url: https://registry.npmjs.org
 
-      # Trusted Publishing (OIDC) exige npm >= 11.5.1. O Node 24 já traz npm 11;
-      # o passo fica como GUARDA: um runner com npm 10 publicaria SEM autenticação
-      # e o registro responderia E404 ("not in this registry"), não 401.
-      # Mesma linha do @mosaicoo/svg-engine.
-      #
-      # MAJOR FIXADO de propósito: com `npm@latest` cada release roda no npm
-      # da semana, e uma mudança de formato do `npm pack --json` (array no 10,
-      # objeto no 11+) já derrubou o gate no meio de uma publicação.
-      - name: Atualizar npm (suporte a OIDC)
+      # Trusted Publishing requires npm 11.5.1 or later. Without it, the
+      # publish is sent unauthenticated and the registry answers E404. The
+      # major version is pinned so that the release does not depend on
+      # whatever npm version is current that week.
+      - name: Install npm 11
         run: npm install -g npm@11
 
-      - name: Instalar dependências
+      - name: Install dependencies
         run: npm ci
 
-      # BUILD ANTES DE TESTAR (specs de release podem importar o dist).
-      - name: Build de release (strip de .map, sem minificar)
+      - name: Lint
+        run: npm run lint
+
+      - name: Build library (release build, source maps stripped)
         run: npm run build:release
 
-      - name: Testes da library
+      - name: Test library
         run: npm test
 
-      - name: Instalar Chromium do Playwright
+      - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: E2E
+      - name: Run end-to-end tests
         run: npm run e2e
 
-      # Gate de pré-publicação: valida o pacote REAL (estrutura + runtime).
-      - name: Gate de saúde do pacote
+      - name: Package health gate
         run: npm run health-gate
 
-      # Sem NPM_CONFIG_PROVENANCE forçado: provenance exige repositório PÚBLICO
-      # e este é privado. Em publicação OIDC o npm gera provenance sozinho
-      # quando o repo permite — reative o flag quando o repo abrir.
-      - name: Publicar no npm (OIDC / Trusted Publishing)
+      - name: Publish to npm
         run: npm publish
         working-directory: dist/kanban
+
+  github-release:
+    name: Create the GitHub release
+    runs-on: ubuntu-latest
+    needs: publish
+    # The only job that writes to the repository, and only to create the
+    # release entry, after the package is already on npm.
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The release notes are the changelog section of this version. If the
+      # section is missing, GitHub generates the notes instead.
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v ver="$version" '
+            index($0, "[" ver "](") > 0 && /^#/ { inside = 1; next }
+            inside && /^#+ [[]?[0-9]/ { exit }
+            inside { print }
+          ' CHANGELOG.md > release-notes.md
+          if [ -s release-notes.md ]; then
+            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file release-notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes
+          fi

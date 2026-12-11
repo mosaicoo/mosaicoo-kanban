@@ -23,6 +23,7 @@ npm ci
 | `npm run build:release` | Builds the library and removes source maps, as published. |
 | `npm test` | Runs the library unit tests, including the public API guard-rail. |
 | `npm run test:playground` | Runs the playground unit tests. |
+| `npm run lint` | Runs ESLint on the TypeScript sources and Angular templates. |
 | `npm run e2e` | Runs the Playwright end-to-end tests against the playground. |
 | `npm run build:playground` | Builds the playground. |
 | `npm run health-gate` | Verifies the built package. Run `npm run build:release` first. |
@@ -62,5 +63,15 @@ tabs.
 
 ## Code style
 
-Formatting follows `.prettierrc` and `.editorconfig`. Follow the conventions of
-the surrounding code.
+ESLint (`eslint.config.js`) checks the TypeScript sources and the Angular
+templates, including accessibility rules for templates. Formatting follows
+`.prettierrc` and `.editorconfig`. Follow the conventions of the surrounding
+code.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every pull request and on every push to
+`main`. It audits the runtime dependencies, runs the linter, builds the
+library, runs the unit tests and the package health gate, tests and builds the
+playground, and runs the end-to-end tests. Workflows use a read-only token,
+and actions are pinned to commit SHAs.

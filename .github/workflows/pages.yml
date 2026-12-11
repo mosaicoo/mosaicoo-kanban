@@ -1,5 +1,6 @@
-# Publica o PLAYGROUND (vitrine + docs interativa) no GitHub Pages.
-# Servido em https://mosaicoo.github.io/mosaicoo-kanban/ — daí o base-href.
+# Deploys the playground to GitHub Pages at
+# https://mosaicoo.github.io/mosaicoo-kanban/ (hence the base href).
+# Requires GitHub Pages enabled with "GitHub Actions" as the source.
 name: Pages
 
 on:
@@ -9,38 +10,54 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
-# Uma publicação por vez; não cancela a que está no ar.
+# One deployment at a time; a deployment in progress is not canceled.
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
   build:
+    name: Build the playground
+    # GitHub Pages is not available for this repository while it is private.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
-      - name: Build do playground (base-href do Pages)
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the playground for GitHub Pages
         run: npx ng build playground --base-href /mosaicoo-kanban/
-      # SPA no Pages: 404 = index para deep-links não quebrarem.
-      - run: cp dist/playground/browser/index.html dist/playground/browser/404.html
-      - uses: actions/upload-pages-artifact@v3
+
+      # Single-page application: serve index.html for unknown paths.
+      - name: Add the 404 fallback
+        run: cp dist/playground/browser/index.html dist/playground/browser/404.html
+
+      - name: Upload the Pages artifact
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: dist/playground/browser
 
   deploy:
+    name: Deploy to GitHub Pages
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - id: deploy
-        uses: actions/deploy-pages@v4
+      - name: Deploy
+        id: deploy
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
