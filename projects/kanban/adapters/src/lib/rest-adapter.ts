@@ -14,7 +14,7 @@ export interface RestAdapterOptions {
 }
 
 /**
- * Adapter REST de referência — ESQUELETO documentado (docs/01 §7): dois
+ * Adapter REST de referência — ESQUELETO documentado: dois
  * endpoints, payloads JSON diretos. Casos reais tendem a envolver mapeamento
  * de DTOs, autenticação e retry — faça um adapter próprio usando este como
  * molde. Tempo real (connect) fica com o host: WebSocket/SSE são específicos

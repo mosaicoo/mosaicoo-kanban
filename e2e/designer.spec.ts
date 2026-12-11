@@ -90,7 +90,7 @@ test('criar regra de transição não trava a tela e o destino é combobox', asy
 
   await expect(para).toHaveText('todo, doing');
 
-  // e o painel segue o §11 do DS (superfície card, item selecionado tonal)
+  // o painel do menu: superfície de card, item selecionado tonal
   await para.click();
   const marcado = page.getByRole('menuitemcheckbox', { name: 'todo', exact: true });
   await expect(marcado).toHaveAttribute('aria-checked', 'true');

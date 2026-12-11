@@ -1,7 +1,7 @@
 /**
  * Prepara o dist para PUBLICAÇÃO: remove os source maps e os comentários
- * `//# sourceMappingURL=` pendurados (docs/01 §14 — "só-compilado, strip
- * .map, NÃO minificar", lição do @mosaicoo/svg-engine 0.1.0).
+ * `//# sourceMappingURL=` pendurados. O pacote é só-compilado e NÃO
+ * minificado: minificar o FESM escapa nomes `ɵ` e quebra o Linker do Angular.
  *
  * Sem isto o pacote leva .map desnecessários e os consumidores veem avisos
  * de sourcemap ausente no devtools. Roda no build:release, antes do gate.

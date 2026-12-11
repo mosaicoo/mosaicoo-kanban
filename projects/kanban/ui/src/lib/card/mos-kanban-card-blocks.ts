@@ -75,7 +75,7 @@ export interface KanbanEntryMoveRequest {
 type CustomRenderer = (item: KanbanItem) => string;
 
 /**
- * Renderiza a árvore de blocos DECLARATIVOS de um cartão (docs/01 §4; F5.5).
+ * Renderiza a árvore de blocos DECLARATIVOS de um cartão.
  * Recursivo (o bloco `row` reentra no próprio componente). Estilo é CSS
  * externo: cada bloco recebe classes-base estáveis (`mkb-block-*`,
  * `mkb-variant-*`, `mkb-tone-*`) + as classes do host (atributo `class`).
@@ -608,7 +608,7 @@ export class MosKanbanCardBlocks {
   readonly entryCheck = output<KanbanEntryCheckEvent>();
   readonly entryAction = output<KanbanEntryActionEvent>();
   readonly entryMove = output<KanbanEntryMoveRequest>();
-  /** Ciclo do gesto de arraste de entry (docs/02 §9). */
+  /** Ciclo do gesto de arraste de entry. */
   readonly lifecycle = output<KanbanDragLifecycle>();
 
   private readonly sanitizer = inject(DomSanitizer);

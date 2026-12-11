@@ -28,7 +28,7 @@ import { MkbThemeEditor } from './theme-editor';
  * cartão, dados, tema) com preview ao vivo e importa/exporta no formato que
  * o kanban consome em runtime.
  *
- * Visual: linguagem do Mosaicoo Design System (tela 13a dos Layouts). Os
+ * Visual: tokens --mkbd-* próprios (designer.css). Os
  * tokens caem no DS do host quando embarcado — ver designer.css.
  */
 @Component({
@@ -327,7 +327,7 @@ import { MkbThemeEditor } from './theme-editor';
     }
     .mkbd-json:focus-visible { outline: none; border-color: var(--mkbd-primary); box-shadow: var(--mkbd-focus-ring); }
 
-    /* ---- painel de menu (§11 do DS) ----
+    /* ---- painel de menu ----
      * O overlay do CDK é irmão do app no <body>, fora deste componente: a
      * regra precisa ser global (::ng-deep sem :host) e o tema escuro vem do
      * seletor raiz do DS, não do :host-context daqui. Fica no shell porque

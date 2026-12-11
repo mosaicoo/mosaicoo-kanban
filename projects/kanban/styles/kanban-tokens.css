@@ -1,66 +1,62 @@
 /*
- * @mosaicoo/kanban — Design Tokens (--mkb-*)
+ * @mosaicoo/kanban — default theme (--mkb-* design tokens)
  * ----------------------------------------------------------------------------
- * Este arquivo é OPCIONAL. Os componentes já funcionam sem ele, porque todo
- * uso interno segue a cadeia de fallback (docs/01-arquitetura.md §12):
+ * This file is OPTIONAL. The components work without it, because every style
+ * rule falls back to built-in values:
  *
- *   var(--mkb-token, var(--token-do-DS-mosaicoo, default-embutido))
+ *   var(--mkb-token, var(--generic-host-token, built-in-default))
  *
- * - Dentro da plataforma Mosaicoo: NÃO importe este arquivo — o tema do DS
- *   (claro/escuro via [data-theme]) é herdado automaticamente.
- * - Fora do ecossistema: importe-o para ter o tema default do produto e
- *   redefina os tokens abaixo para personalizar.
- *
- *   import '@mosaicoo/kanban/styles/kanban-tokens.css';
+ * Import it to start from the default theme, then override the tokens you
+ * want to change. See docs/theming.md.
  */
 
 :root {
-  /* Superfícies e bordas */
-  --mkb-surface: #f6f5f8;        /* fundo do board */
-  --mkb-column-bg: #efedf3;      /* fundo de coluna */
-  --mkb-card-bg: #ffffff;        /* fundo de cartão */
+  /* Surfaces and borders */
+  --mkb-surface: #f6f5f8;        /* board background */
+  --mkb-column-bg: #efedf3;      /* column background */
+  --mkb-card-bg: #ffffff;        /* card background */
   --mkb-border: #e3e0ea;
   --mkb-border-strong: #c9c4d4;
 
-  /* Texto */
+  /* Text */
   --mkb-foreground: #241f33;
   --mkb-muted: #6f6a7c;
 
-  /* Marca / realce (violeta Mosaicoo como default de fábrica) */
+  /* Accent */
   --mkb-accent: #5e35b1;
   --mkb-accent-contrast: #ffffff;
 
-  /* Estados */
+  /* States */
   --mkb-danger: #b3261e;
   --mkb-warning: #9a6b00;
   --mkb-success: #1b6e3c;
 
-  /* Forma e tipografia */
+  /* Shape and typography */
   --mkb-radius: 10px;
   --mkb-radius-sm: 6px;
   --mkb-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-  /* Densidade / espaçamentos (docs/02 §10 — configuráveis pelo host) */
-  --mkb-gap: 12px;               /* base p/ colunas e lanes (retrocompat) */
-  --mkb-column-gap: var(--mkb-gap);  /* horizontal entre colunas */
-  --mkb-lane-gap: var(--mkb-gap);    /* vertical entre lanes */
-  --mkb-card-gap: 8px;           /* entre cartões */
-  --mkb-entry-gap: 4px;          /* entre itens internos (entries) do card */
-  --mkb-block-gap: 8px;          /* entre blocos do cartão declarativo */
-  --mkb-fact-gap: 10px;          /* entre fatos inline (facts) */
-  --mkb-card-padding: 10px 12px; /* interno do cartão */
-  --mkb-cell-padding: 4px 8px 10px;  /* interno do container de cartões */
-  --mkb-header-padding: 10px 12px;   /* interno do cabeçalho de coluna/lane */
-  --mkb-lane-label-width: 140px;     /* largura do rótulo da lane na grade */
-  --mkb-column-width: clamp(220px, 26vw, 320px);  /* largura da coluna */
-  /* colunas da grade de lanes: por padrão, MESMA largura das colunas */
+  /* Density and spacing */
+  --mkb-gap: 12px;               /* base for column and lane gaps */
+  --mkb-column-gap: var(--mkb-gap);  /* between columns */
+  --mkb-lane-gap: var(--mkb-gap);    /* between lanes */
+  --mkb-card-gap: 8px;           /* between cards */
+  --mkb-entry-gap: 4px;          /* between card entries */
+  --mkb-block-gap: 8px;          /* between declarative card blocks */
+  --mkb-fact-gap: 10px;          /* between inline facts */
+  --mkb-card-padding: 10px 12px; /* card padding */
+  --mkb-cell-padding: 4px 8px 10px;  /* cell padding */
+  --mkb-header-padding: 10px 12px;   /* column and lane header padding */
+  --mkb-lane-label-width: 140px;     /* lane label width in the grid */
+  --mkb-column-width: clamp(220px, 26vw, 320px);  /* column width */
+  /* swimlane grid columns: same width as regular columns by default */
   --mkb-grid-column-width: var(--mkb-column-width);
 
-  /* Movimento */
+  /* Motion */
   --mkb-dur: 150ms;
-  --mkb-dur-move: 180ms;         /* reordenação/settle (FLIP) */
+  --mkb-dur-move: 180ms;         /* reorder and drop animation */
   --mkb-ease: cubic-bezier(0.2, 0, 0, 1);
 
-  /* Foco (a11y) */
+  /* Focus */
   --mkb-focus-ring: 0 0 0 3px color-mix(in srgb, var(--mkb-accent) 35%, transparent);
 }

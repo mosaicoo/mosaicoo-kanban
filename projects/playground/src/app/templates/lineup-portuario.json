@@ -43,9 +43,9 @@
     { "id": "NAV-101", "status": "esperado", "terminal": "T1 — Granéis", "title": "MV Atlantic Dawn", "badge": "ETA 21/07" },
     { "id": "NAV-102", "status": "fila", "terminal": "T1 — Granéis", "title": "MV Cerrado Star", "badge": "ETA 20/07" },
     { "id": "NAV-103", "status": "atracado", "terminal": "T1 — Granéis", "title": "MV Bahia Trader", "badge": "Berço 2" },
-    { "id": "NAV-104", "status": "esperado", "terminal": "T2 — Contêineres", "title": "MSC Aurora", "badge": "ETA 22/07" },
-    { "id": "NAV-105", "status": "operando", "terminal": "T2 — Contêineres", "title": "Maersk Salvador", "badge": "Berço 5" },
-    { "id": "NAV-106", "status": "concluido", "terminal": "T2 — Contêineres", "title": "CMA CGM Ilhéus", "badge": "Zarpou" },
+    { "id": "NAV-104", "status": "esperado", "terminal": "T2 — Contêineres", "title": "MV Aurora Austral", "badge": "ETA 22/07" },
+    { "id": "NAV-105", "status": "operando", "terminal": "T2 — Contêineres", "title": "MV Coral Salvador", "badge": "Berço 5" },
+    { "id": "NAV-106", "status": "concluido", "terminal": "T2 — Contêineres", "title": "MV Ilhéus Express", "badge": "Zarpou" },
     { "id": "NAV-107", "status": "fila", "terminal": "T3 — Líquidos", "title": "NT Recôncavo", "badge": "ETA 20/07" },
     { "id": "NAV-108", "status": "operando", "terminal": "T3 — Líquidos", "title": "NT Aratu Spirit", "badge": "Berço 8" }
   ]

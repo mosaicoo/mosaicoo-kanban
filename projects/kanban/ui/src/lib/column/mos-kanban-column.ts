@@ -119,7 +119,7 @@ import {
     .mkb-col-grip:active {
       cursor: grabbing;
     }
-    /* meta.color da coluna: cabeçalho tingido + barra de topo (referência) */
+    /* meta.color da coluna: cabeçalho tingido + barra de topo */
     .mkb-col-header.mkb-col-accented {
       background: color-mix(in srgb, var(--mkb-col-accent) 16%, transparent);
       border-top: 3px solid var(--mkb-col-accent);

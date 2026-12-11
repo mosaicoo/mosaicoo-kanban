@@ -1,13 +1,12 @@
 /**
- * Gate de saúde de PRÉ-PUBLICAÇÃO (docs/01 §14; feedback: nunca publicar
- * versão quebrada). Valida o pacote REAL que iria ao npm — estrutura +
+ * Gate de saúde de PRÉ-PUBLICAÇÃO. Valida o pacote REAL que iria ao npm — estrutura +
  * runtime — antes de qualquer publish. Roda em CI (release.yml) e local
  * (`npm run health-gate`). Exit != 0 = aborta o release.
  *
- * Cobre as armadilhas do @mosaicoo/svg-engine:
+ * Cobre:
  *  - .map vazando no pacote (deve ser strip);
  *  - exports map apontando arquivos inexistentes;
- *  - FESM do core quebrado (o bug do 0.1.0: bundle inutilizável em runtime).
+ *  - FESM do core inutilizável em runtime.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';

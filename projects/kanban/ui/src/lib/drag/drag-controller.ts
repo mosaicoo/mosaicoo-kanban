@@ -3,7 +3,7 @@ import { Injectable } from '@angular/core';
 import { CommandResult, KanbanBoard } from '@mosaicoo/kanban/core';
 
 /**
- * Cancelamento por Esc (spike D0/E4): o CDK não cancela drag nativamente.
+ * Cancelamento por Esc: o CDK não cancela drag nativamente.
  * Workaround: Esc arma este flag e dispara um mouseup sintético — o drop
  * acontece, mas os handlers CONSOMEM o flag e não executam comando algum;
  * como a UI renderiza do estado (inalterado), o elemento volta à origem.
@@ -27,8 +27,8 @@ export class DragCancelFlag {
 
 /**
  * Costura entre o GESTO de arrasto e os COMANDOS do core — deliberadamente
- * agnóstica de CDK (docs/01 §6): os componentes traduzem eventos do CDK para
- * estas funções; trocar a engine de drag no futuro não toca em regra alguma.
+ * agnóstica de CDK: os componentes traduzem eventos do CDK para
+ * estas funções; trocar a engine de drag não toca em regra alguma.
  *
  * Preview e commit usam o MESMO caminho (board.canMove / moveItem): o que o
  * indicador de drop mostra é exatamente o que o solto faz.
@@ -38,7 +38,7 @@ export class DragCancelFlag {
  */
 
 /**
- * Id DOM estável da drop list de uma célula (spike D0/E1): as células são
+ * Id DOM estável da drop list de uma célula: as células são
  * conectadas entre si por `cdkDropListConnectedTo` EXPLÍCITO — nada de
  * `cdkDropListGroup`, que auto-conectaria também as listas de reorder de
  * colunas/lanes (ancestrais) e corromperia a detecção de alvo do CDK.
@@ -58,7 +58,7 @@ export function entriesListId(cardId: string, field: string): string {
   return `mkb-entries-${encodeURIComponent(cardId)}--${encodeURIComponent(field)}`;
 }
 
-/** Fase de um gesto de arraste (outputs de ciclo do board — docs/02 §9). */
+/** Fase de um gesto de arraste (outputs de ciclo do board). */
 export interface KanbanDragLifecycle {
   phase: 'start' | 'end';
   kind: 'card' | 'column' | 'lane' | 'entry';

@@ -1,5 +1,5 @@
 /**
- * Guard-rail da superfície pública (modelo do @mosaicoo/svg-engine).
+ * Guard-rail da superfície pública.
  *
  * Congela os exports RUNTIME de cada entry point. Se este teste quebrou,
  * a API pública mudou: ou é intencional (atualize o snapshot abaixo no MESMO

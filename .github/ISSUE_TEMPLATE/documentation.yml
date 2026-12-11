@@ -1,0 +1,21 @@
+name: Documentation
+description: Report missing, unclear or incorrect documentation.
+labels: ['documentation', 'triage']
+body:
+  - type: input
+    id: location
+    attributes:
+      label: Page or section
+      description: A link to the page, or the file and section name.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong or missing
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested change

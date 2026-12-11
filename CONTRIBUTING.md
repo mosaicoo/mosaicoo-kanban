@@ -1,66 +1,61 @@
-# Contribuindo com o mosaicoo-kanban
+# Contributing
 
-Obrigado pelo interesse. Este é um produto da [Mosaicoo](https://github.com/mosaicoo),
-mantido em código aberto sob a licença MIT. Contribuições são bem-vindas
-dentro das diretrizes abaixo.
+Thank you for your interest in `mosaicoo-kanban`. This guide explains how to
+propose changes.
 
-## Antes de começar
+## Before you start
 
-- Leia a **arquitetura**: [docs/01-arquitetura.md](docs/01-arquitetura.md). Duas
-  regras inegociáveis: o `core` é **headless e sem dependências** (nenhuma
-  regra de negócio entra nele) e **domínio é dado** (JSON serializável), nunca
-  código no produto.
-- Para mudanças grandes, **abra uma issue antes** e alinhe a proposta. PRs
-  grandes sem discussão prévia podem ser recusados.
-- Bugs de **segurança** não vão para issue pública — ver [SECURITY.md](SECURITY.md).
+- Read the [architecture overview](docs/architecture.md). Two rules are
+  essential: the `core` entry point stays headless and dependency-free, and
+  domain-specific behavior is expressed as configuration (JSON) and registered
+  functions, never as code inside the library.
+- For a large change, open an issue first to agree on the approach. Large pull
+  requests without prior discussion may be declined.
+- Do not report security problems in public issues. Follow
+  [SECURITY.md](SECURITY.md).
 
-## Fluxo de contribuição
+## Workflow
 
-1. Faça um **fork** e crie um branch a partir de `main`.
-2. Desenvolva seguindo os padrões do projeto (abaixo).
-3. Garanta que **build, testes e lint** passam localmente.
-4. Abra um **Pull Request** contra `main`, preenchendo o template.
-5. O PR passa por **CI automatizado** e **revisão humana** antes do merge.
-   Ninguém faz merge do próprio PR como única aprovação.
+1. Fork the repository and create a branch from `main`.
+2. Make your change, following the standards below.
+3. Run the build and the tests locally (see [Development](docs/development.md)).
+4. Open a pull request against `main` and fill in the template.
+5. CI runs on the pull request, and a maintainer reviews it before merging.
 
-Contribuidores externos operam por fork: PRs de fork **não** têm acesso a
-secrets nem à publicação. Acesso de escrita, publicação e administração são
-exclusivos dos mantenedores da Mosaicoo.
+Pull requests from forks run CI without access to secrets, and they cannot
+publish packages. Write access, releases and repository administration are
+reserved to the maintainers.
 
-## Padrões
+## Standards
 
-- **Commits**: [Conventional Commits](https://www.conventionalcommits.org/) —
-  `feat(scope):`, `fix(scope):`, `docs:`, `chore:`, `!` para breaking change.
-  O CHANGELOG é gerado a partir deles no release; **não edite o CHANGELOG à mão**.
-- **Assinatura de origem (DCO)**: todo commit deve ser assinado com
-  `git commit -s`, que adiciona `Signed-off-by:` — sua declaração de que tem o
-  direito de contribuir aquele código sob a licença do projeto (ver
+- **Commit messages** follow [Conventional Commits](https://www.conventionalcommits.org/)
+  and are written in English: `feat(ui): ...`, `fix(core): ...`, `docs: ...`.
+  Mark breaking changes with `!` after the type or with a `BREAKING CHANGE:`
+  footer. The changelog is generated from these messages at release time, so
+  do not edit `CHANGELOG.md`.
+- **Developer Certificate of Origin.** Sign off every commit with
+  `git commit -s`. The `Signed-off-by` line states that you have the right to
+  submit the code under the project's license (see the
   [Developer Certificate of Origin](https://developercertificate.org/)).
-- **API pública**: se mudar a superfície exportada, atualize
-  `projects/kanban/src/api-surface.spec.ts` **no mesmo commit**. O guard-rail
-  falha de propósito para forçar a decisão de semver.
-- **Estilo**: Prettier (`.prettierrc`) e as convenções do código ao redor.
+- **Public API.** If you add, remove or rename an export, update
+  `projects/kanban/src/api-surface.spec.ts` in the same commit and explain the
+  change in the pull request.
+- **Tests.** Add or update unit tests for behavior changes. Add an end-to-end
+  test when the change is visible in the board or the designer.
+- **Documentation.** Update the README or the guides in `docs/` when you change
+  behavior, configuration options or public APIs. Documentation is written in
+  American English.
+- **Style.** Formatting follows `.prettierrc` and `.editorconfig`. Follow the
+  conventions of the surrounding code.
 
-## Comandos
+## Dependencies
 
-```bash
-npm ci                 # instalação determinística (usa o lockfile)
-npm run build          # builda a biblioteca (dist/kanban)
-npm test               # unitários + guard-rail de API
-npm run e2e            # end-to-end (Playwright) — sobe o playground
-npm start              # serve o playground para inspeção manual
-npm run health-gate    # valida o pacote real (estrutura + runtime)
-```
+Add dependencies sparingly. Each new dependency is assessed for real need,
+active maintenance, a permissive license compatible with MIT, known
+vulnerabilities, bundle impact and supply-chain risk. The `core` entry point
+must keep zero dependencies.
 
-## Novas dependências
+## License
 
-Adicione dependências com parcimônia. Toda nova dependência é avaliada por:
-necessidade real, manutenção ativa, licença compatível (permissiva), ausência
-de vulnerabilidades, impacto no bundle e risco de cadeia de suprimentos. O
-`core` continua com **zero dependências** — isso não se negocia.
-
-## Licença da sua contribuição
-
-Ao enviar um PR, você concorda que sua contribuição é licenciada sob a
-**MIT** do projeto, e confirma (via `Signed-off-by`) que tem o direito
-de fazê-lo. Ver [LICENSE](LICENSE).
+By submitting a pull request, you agree that your contribution is licensed
+under the project's [MIT License](LICENSE).

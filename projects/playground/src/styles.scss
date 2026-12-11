@@ -1,6 +1,5 @@
-/* Playground = consumidor FORA do ecossistema Mosaicoo: importa o tema
- * default do produto (tokens --mkb-*). Dentro da plataforma este import não
- * existe — os componentes herdam o tema do DS pela cadeia de fallback. */
+/* O playground importa o tema default do produto (tokens --mkb-*). Sem este
+ * import, os componentes usam os tokens do host ou os valores embutidos. */
 @use '@angular/material' as mat;
 
 @import '../../kanban/styles/kanban-tokens.css';
@@ -20,9 +19,8 @@ html {
   ));
 }
 
-/* TEMA ESCURO — o playground aqui faz o papel do HOST, como manda o DS do
- * Mosaicoo: um seletor raiz único (`[data-theme]` no <html>). Ele fornece
- * (a) os tokens --color-* do DS, que o Designer consome, e (b) os --mkb-* do
+/* TEMA ESCURO — o playground aqui faz o papel do HOST: um seletor raiz único (`[data-theme]` no <html>). Ele fornece
+ * (a) os tokens genéricos --color-*, que o Designer consome, e (b) os --mkb-* do
  * board. A lib NÃO força dark no preview: o preview mostra o board com os
  * tokens do host, então ele diz a verdade sobre o resultado final. */
 html[data-theme='dark'] {
@@ -79,7 +77,7 @@ body {
   font-family: var(--mkb-font);
 }
 
-/* Classes de bloco do HOST (contrato de estilo da F5.5). Ficam em estilo
+/* Classes de bloco do HOST (contrato de estilo dos blocos). Ficam em estilo
  * GLOBAL de propósito: os componentes da lib usam encapsulamento emulado, então
  * classes custom aplicadas via o atributo `class` dos blocos NÃO seriam
  * alcançadas por um .scss escopado de componente. Estilo mora aqui, não no JSON. */

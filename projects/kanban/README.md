@@ -1,49 +1,66 @@
 # @mosaicoo/kanban
 
-> Flexible board engine and Angular UI for Kanban-style visual organization —
-> configurable columns, swimlanes and dynamic grouping, powered by a headless,
-> zero-dependency core.
+A board engine and Angular components for Kanban-style boards. Columns,
+swimlanes, grouping, rules and card layouts are defined in a JSON
+configuration, and the behavior lives in a headless core with no dependencies.
 
-**Status: pre-release (0.x).** Requires **Angular 22+** (`core`/`common`/`cdk` as peers; `forms` and `material` only for the `designer` entry point). The API is under active construction; see the
-[roadmap](https://github.com/mosaicoo/mosaicoo-kanban/blob/main/docs/01-arquitetura.md).
+## Entry points
 
-## What it is
+| Import path | Contents |
+|---|---|
+| `@mosaicoo/kanban/core` | Headless engine in plain TypeScript: model, state, commands, rules, events, undo/redo. No dependencies. |
+| `@mosaicoo/kanban/ui` | Angular standalone components: board, columns, swimlanes, cards, drag and drop, keyboard support. |
+| `@mosaicoo/kanban/adapters` | Persistence and real-time contracts, plus reference adapters. |
+| `@mosaicoo/kanban/designer` | Optional visual editor for board configurations. |
+| `@mosaicoo/kanban` | Re-exports `core` and `ui`. |
 
-A professional board component that works as a classic Kanban out of the box,
-yet is configurable enough to represent any stage/row/column/grouping-based
-visual model — port lineups, sales pipelines, operational queues — **without
-any business rule living in its core**.
+## Requirements
 
-- **`@mosaicoo/kanban/core`** — headless engine in pure TypeScript with
-  **zero dependencies** (no Angular, no DOM, no RxJS): models, immutable
-  state, commands, movement rules, grouping, sorting, events, undo/redo.
-- **`@mosaicoo/kanban/ui`** — Angular standalone components: board, columns,
-  swimlanes, cards, drag and drop, accessibility.
-- **`@mosaicoo/kanban/adapters`** — persistence/real-time contracts. The
-  library never persists anything on its own; the host provides the adapter.
-- **`@mosaicoo/kanban/designer`** — opt-in visual designer for the board
-  config (`<mos-kanban-designer>`): pipeline, declarative card blocks, sample
-  data and theme tokens, with live preview and import/export. Isolated entry
-  point — only this one needs `@angular/material` + `@angular/forms` (optional
-  peers), so board-only consumers don't pay for them.
+Angular 22 (`@angular/core`, `@angular/common` and `@angular/cdk`). The
+`designer` entry point also needs `@angular/forms` and `@angular/material`,
+which are optional peer dependencies. For Angular 21, use the `0.3.x` line.
 
-## Design principles
+## Installation
 
-1. **Progressive configuration** — a simple Kanban takes ~10 lines; advanced
-   features are opt-in.
-2. **Serializable config** — the whole board definition is JSON: it can be
-   edited by a host configuration screen and stored in a database. Custom code
-   plugs in through a named registry, never inline functions.
-3. **Domains are data** — classic Kanban, port lineup, real-estate pipeline
-   are config templates, not code.
-4. **Theming by design tokens** — every visual detail reads `--mkb-*` custom
-   properties with a fallback chain, so it inherits the Mosaicoo Design System
-   automatically when embedded, and ships its own default theme elsewhere
-   (`import '@mosaicoo/kanban/styles/kanban-tokens.css'`).
-5. **Instance hygiene** — no global state, no module stores: multiple boards
-   (or tenants, at the host's discretion) never leak into each other.
+```bash
+npm install @mosaicoo/kanban @angular/cdk
+```
 
-## License & repository
+## Usage
 
-Released under the [MIT License](LICENSE). Developed by [Mosaicoo](https://github.com/mosaicoo). Source, docs (pt-BR) and
-demos: [mosaicoo/mosaicoo-kanban](https://github.com/mosaicoo/mosaicoo-kanban).
+```ts
+import { Component } from '@angular/core';
+import { createBoard } from '@mosaicoo/kanban/core';
+import { MosKanbanBoard } from '@mosaicoo/kanban/ui';
+
+@Component({
+  selector: 'app-board',
+  imports: [MosKanbanBoard],
+  template: `<mos-kanban-board [board]="board" />`,
+})
+export class BoardComponent {
+  protected readonly board = createBoard({
+    columns: [
+      { id: 'todo', title: 'To do' },
+      { id: 'doing', title: 'Doing', limit: 3 },
+      { id: 'done', title: 'Done' },
+    ],
+    items: [{ id: '1', title: 'First task', column: 'todo' }],
+  });
+}
+```
+
+To use the default theme, add `@mosaicoo/kanban/styles/kanban-tokens.css` to
+the global styles of your application. The components also work without it.
+
+## Documentation
+
+- [Getting started](https://github.com/mosaicoo/mosaicoo-kanban/blob/main/docs/getting-started.md)
+- [Configuration](https://github.com/mosaicoo/mosaicoo-kanban/blob/main/docs/configuration.md)
+- [API reference](https://github.com/mosaicoo/mosaicoo-kanban/blob/main/docs/api.md)
+- [All guides](https://github.com/mosaicoo/mosaicoo-kanban/tree/main/docs)
+- [Changelog](https://github.com/mosaicoo/mosaicoo-kanban/blob/main/CHANGELOG.md)
+
+## License
+
+[MIT](https://github.com/mosaicoo/mosaicoo-kanban/blob/main/LICENSE)

@@ -1,9 +1,8 @@
-# Normalização de fim de linha: o repositório guarda LF; o checkout no Windows
-# pode usar CRLF, mas o que é versionado fica consistente (elimina os avisos
-# "LF will be replaced by CRLF" e diffs espúrios entre SOs).
+# Line endings: the repository stores LF. A Windows checkout may use CRLF, but
+# committed content stays consistent across operating systems.
 * text=auto eol=lf
 
-# Arquivos binários: nunca sofrem conversão de EOL nem normalização.
+# Binary files: never converted or normalized.
 *.png binary
 *.jpg binary
 *.jpeg binary
@@ -14,11 +13,10 @@
 *.ttf binary
 *.eot binary
 
-# Scripts de shell precisam de LF mesmo em checkout Windows.
+# Shell scripts need LF even in a Windows checkout.
 *.sh text eol=lf
 
-# Ruído fora do tarball de código: exclui do `git archive` (download "Source
-# code" da release) o que não é fonte.
+# Excluded from `git archive` (the "Source code" download of a release).
 /.github export-ignore
 /.vscode export-ignore
 /e2e export-ignore

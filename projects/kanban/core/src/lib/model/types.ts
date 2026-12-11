@@ -1,6 +1,6 @@
 /**
  * Modelo do board — TUDO aqui é serializável (JSON): é o que permite editar a
- * configuração numa tela do host e persistir em banco (docs/01 §4). Código
+ * configuração numa tela do host e persistir em banco. Código
  * custom (regras, filtros programáticos) entra por NOME, via KanbanRegistry.
  */
 
@@ -142,7 +142,7 @@ export type KanbanCommand =
   | { type: 'updateItem'; itemId: string; changes: Record<string, unknown> }
   | { type: 'removeItem'; itemId: string }
   | { type: 'moveGroup'; axis: KanbanAxis; groupId: string; index: number }
-  // entries (itens internos de card) — docs/02 §7
+  // entries (itens internos de card)
   | {
       type: 'moveEntry';
       cardId: string;
@@ -216,7 +216,7 @@ export type KanbanAction =
   | 'entry-update';
 
 /**
- * O que o HOST fornece à instância (docs/01 §8) — permissões e locale.
+ * O que o HOST fornece à instância — permissões e locale.
  * Sem noção de tenant: o host entrega o adapter/contexto já contextualizados.
  * `can` roda no preview E no commit (preview == commit) e também protege o
  * undo/redo; NÃO se aplica a eventos remotos (applyRemote), que já

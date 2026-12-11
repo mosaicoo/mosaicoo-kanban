@@ -1,10 +1,10 @@
 /**
- * Modelo DECLARATIVO de cartão — serializável (docs/01 §4). O cartão é uma
+ * Modelo DECLARATIVO de cartão — serializável. O cartão é uma
  * LISTA ORDENADA de blocos tipados; qualquer tipo pode repetir à vontade, em
  * qualquer posição (três `date`, dois `text`… tudo válido). Nenhum campo do
  * item é especial — até o título é só um bloco `text` apontando um campo.
  *
- * Estilo NÃO mora aqui (docs: decisão de F5.5): posicionamento/altura/tema são
+ * Estilo NÃO mora aqui: posicionamento/altura/tema são
  * CSS externo. Cada bloco carrega apenas `class` (combinação de classes do
  * host) e recebe classes-base estáveis (`mkb-block`, `mkb-block-<tipo>`…) que
  * são o CONTRATO de estilo. `tone` é a exceção — carrega SIGNIFICADO
@@ -149,7 +149,7 @@ export interface FactsBlock extends BlockBase {
 }
 
 /**
- * ENTRIES do card (docs/02 §7): renderiza `card[field]: KanbanEntry[]` como
+ * ENTRIES do card: renderiza `card[field]: KanbanEntry[]` como
  * itens internos com capacidades configuráveis — nada de regra de domínio.
  */
 export interface ItemsBlock extends FieldBlockBase {
@@ -172,7 +172,7 @@ export interface ItemsBlock extends FieldBlockBase {
   maxVisible?: number;
 }
 
-/** Faixa de alerta (a faixa amarela "Sem resposta há…" da referência). */
+/** Faixa de alerta (ex.: "Sem resposta há 5 h"). */
 export interface AlertBlock extends FieldBlockBase {
   type: 'alert';
   tone?: KanbanTone;

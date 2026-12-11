@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { KanbanItem } from '@mosaicoo/kanban/core';
 
 /** Cartão DEFAULT (usado quando o consumidor não projeta um template
- * mosKanbanCard): título + id discreto. Visual 100% por tokens. */
+ * mosKanbanCard): título do item, ou o id quando não há título. Visual 100% por tokens. */
 @Component({
   selector: 'mos-kanban-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
