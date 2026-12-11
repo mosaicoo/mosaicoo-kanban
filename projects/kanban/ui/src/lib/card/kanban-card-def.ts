@@ -22,8 +22,8 @@ export class MosKanbanCardDef {
 
   static ngTemplateContextGuard(
     _dir: MosKanbanCardDef,
-    ctx: unknown,
-  ): ctx is KanbanCardContext {
+    _ctx: unknown,
+  ): _ctx is KanbanCardContext {
     return true;
   }
 }

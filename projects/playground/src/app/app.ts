@@ -90,6 +90,8 @@ const TEMPLATES: Record<string, { label: string; config: BoardConfig }> = {
   selector: 'app-root',
   imports: [MosKanbanBoard, MosKanbanDesigner],
   templateUrl: './app.html',
+  // Detecção de mudanças eager mantida pela migração para o Angular 22.
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './app.scss',
 })

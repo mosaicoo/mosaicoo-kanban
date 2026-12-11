@@ -62,6 +62,8 @@ function normalize(text: string): string {
 
     <mat-menu #menu="matMenu" class="mkbd-menu">
       @if (searchable()) {
+        <!-- O clique só impede o menu de fechar; o campo interno é o controle focável. -->
+        <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
         <div class="mkbd-menu-search" (click)="$event.stopPropagation()">
           <input
             #search

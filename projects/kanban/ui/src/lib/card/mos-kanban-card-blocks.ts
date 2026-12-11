@@ -33,7 +33,6 @@ import {
 } from '../drag/drag-controller';
 
 import {
-  CustomFormatter,
   formatDate,
   formatNumber,
   formatText,
@@ -872,7 +871,8 @@ export class MosKanbanCardBlocks {
     if ('variant' in block && block.variant) out.push(`mkb-variant-${block.variant}`);
     if (tone) out.push(`mkb-tone-${tone}`);
     if (block.class) {
-      Array.isArray(block.class) ? out.push(...block.class) : out.push(block.class);
+      if (Array.isArray(block.class)) out.push(...block.class);
+      else out.push(block.class);
     }
     return out;
   }

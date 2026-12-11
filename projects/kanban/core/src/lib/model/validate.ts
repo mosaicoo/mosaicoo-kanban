@@ -130,7 +130,7 @@ function validateBlock(
     err(path, 'deve ser um objeto de bloco');
     return;
   }
-  const b = block as Partial<KanbanBlock> & { [k: string]: unknown };
+  const b = block as Partial<KanbanBlock> & Record<string, unknown>;
   const type = b.type as KanbanBlockType | undefined;
   if (typeof type !== 'string' || !KNOWN_BLOCK_TYPES.has(type)) {
     err(`${path}.type`, `tipo de bloco desconhecido: ${String(type)}`);

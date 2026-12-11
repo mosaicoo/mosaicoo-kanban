@@ -306,6 +306,9 @@ interface MenuState {
         }
 
         @if (menu(); as m) {
+          <!-- O clique só impede o fechamento por clique externo; os itens são
+               botões focáveis e Esc fecha o menu. -->
+          <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
           <div
             class="mkb-menu"
             role="menu"

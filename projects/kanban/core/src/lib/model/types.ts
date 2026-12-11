@@ -280,6 +280,9 @@ export interface EntryUpdateEventData {
   changes?: Record<string, unknown>;
 }
 
+// `type` (não `interface`): o Emitter exige `Record<string, unknown>`, e só
+// alias de objeto tem a assinatura de índice implícita que satisfaz isso.
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions
 export type KanbanEvents = {
   change: BoardState;
   'before:move': CancelableEvent<MoveEventData>;
